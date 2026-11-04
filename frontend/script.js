@@ -1262,13 +1262,17 @@ function bindEvents() {
   $("#alertInterest").addEventListener("keydown", (event) => {
     if (event.key === "Enter") saveAlert();
   });
-  $("#interestBtn").addEventListener("click", () => {
-    const value = $("#interestInput").value.trim();
-    if (value) {
-      $("#alertInterest").value = value;
-      $("#services").scrollIntoView({ behavior: "smooth" });
-    }
-  });
+  // The homepage no longer has a competing interest form in the hero. Keep
+  // this convenience hook for any page variant that still renders it.
+  if ($("#interestBtn") && $("#interestInput")) {
+    $("#interestBtn").addEventListener("click", () => {
+      const value = $("#interestInput").value.trim();
+      if (value) {
+        $("#alertInterest").value = value;
+        $("#services").scrollIntoView({ behavior: "smooth" });
+      }
+    });
+  }
   async function saveAlert() {
     const value = $("#alertInterest").value.trim();
     if (!value) return;
