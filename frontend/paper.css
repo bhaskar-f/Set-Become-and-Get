@@ -1874,3 +1874,8 @@ body:not(.admin-shell) .explore-faqs #faqList details {
 body:not(.admin-shell) .explore-faqs #faqList details:hover { transform: translateY(-4px); border-color: var(--ink); box-shadow: var(--sheet-shadow-up); }
 body:not(.admin-shell) .explore-faqs #faqList details[open] { border-color: var(--ink); }
 body:not(.admin-shell) .explore-faqs #faqList summary { padding: 8px 0; }
+
+/* Shorter screens: tighten the sign-in sheet so it fits without a scrollbar. */
+@media (max-height: 900px) {
+  body:not(.admin-shell) .auth-view { gap: 11px; padding-top: 24px; padding-bottom: 22px; }
+}
