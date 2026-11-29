@@ -27,6 +27,9 @@ test('Vercel builds require an explicit public API URL and embed only that URL',
   assert.ok(fs.existsSync(path.join(root, 'public', 'service-worker.js')));
   assert.ok(fs.existsSync(path.join(root, 'public', 'offline.html')));
   assert.ok(fs.existsSync(path.join(root, 'public', 'logo.png')));
+  const shippedHtml = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
+  for (const asset of shippedHtml.matchAll(/(?:href|src)="\/([\w.-]+\.(?:css|js))"/g))
+    assert.ok(fs.existsSync(path.join(root, 'public', asset[1])), `${asset[1]} is linked from index.html but missing from the build`);
   assert.ok(fs.existsSync(path.join(root, 'public', 'connectivity-check.txt')));
   assert.equal(fs.readFileSync(path.join(root, 'public', 'connectivity-check.txt'), 'utf8').trim(), 'ok');
   for (const asset of ['index.html', 'game.css', 'game.js', 'questions.js', 'storage.js'])
