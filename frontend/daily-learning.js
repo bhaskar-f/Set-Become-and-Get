@@ -214,9 +214,10 @@
       root.querySelector('[data-daily-date]').textContent = Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
       mountDeck(host);
       if (pendingOpen) { pendingOpen = false; openDailyLearning(); }
-      else if (!storage.get(WELCOME_KEY)) {
+      else if (!storage.get(WELCOME_KEY) && !location.search && document.querySelector('#modalBackdrop')?.hidden !== false) {
         storage.set(WELCOME_KEY, '1');
-        setTimeout(openDailyLearning, 600);
+        // Never cover a screen the visitor opened in the meantime (for example sign in).
+        setTimeout(() => { if (document.querySelector('#modalBackdrop')?.hidden !== false) openDailyLearning(); }, 600);
       }
     } catch {
       host.innerHTML = '<p class="daily-empty">Daily Learning is temporarily unavailable.</p>';
