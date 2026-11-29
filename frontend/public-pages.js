@@ -32,7 +32,7 @@
     const active = path === "/jobs" ? "navigation.jobs"
       : path === "/communities" || path.startsWith("/communities/") ? "navigation.communities"
         : path.startsWith("/services") ? "navigation.services" : "navigation.home";
-    const items = [["navigation.home", "/", "home"], ["navigation.jobs", "/jobs", "work"], ["navigation.communities", "/communities", "people"], ["navigation.services", "/services", "list"]];
+    const items = [["navigation.home", "/", "home"], ["navigation.jobs", "/jobs", "work"], ["navigation.tools", "/tools/", "document"], ["navigation.communities", "/communities", "people"], ["navigation.services", "/services", "list"]];
     if (mobileNav) mobileNav.replaceChildren(...items.map(([label, href, symbol]) => {
       const link = document.createElement("a");
       const translated = t(label);
@@ -159,7 +159,23 @@
   function loginFor(destination) { const to = destination.startsWith("/") && !destination.startsWith("//") ? destination : "/dashboard"; window.location.assign(`/?auth=login&returnTo=${encodeURIComponent(to)}`); }
   async function getUser() { try { return (await api("/users/me")).user; } catch (error) { if (error.status !== 401) throw error; try { await api("/auth/refresh", { method: "POST" }); return (await api("/users/me")).user; } catch { return null; } } }
   function setAccount(user) { const account = document.querySelector("#loginBtn"); if (!account) return; const key = !user ? "navigation.signIn" : user.role === "USER" ? "navigation.dashboard" : null; const label = key ? t(key) : `${user.name || "Account"} · ${user.role}`; const text = add(document.createDocumentFragment(), "span", "", label); if (key) text.dataset.i18n = key; if (document.body.classList.contains("public-mobile-shell")) { account.replaceChildren(icon("account", "home-account-icon"), text); if (key) account.dataset.i18nAriaLabel = key; else delete account.dataset.i18nAriaLabel; account.setAttribute("aria-label", label); } else account.replaceChildren(text); account.onclick = () => { if (!user) return loginFor(path); if (user.role === "USER") return window.location.assign("/dashboard"); window.location.assign(user.role === "AUTHOR" ? "/admin/jobs" : "/admin"); }; }
-  function jobCard(parent, job) { const card = add(parent, "article", "public-card public-job-card"); link(card, `/jobs/${encodeURIComponent(job.slug || job._id)}`, job.title, "public-card-title"); add(card, "p", "", job.organization || ""); const facts = [job.board?.name || job.boardName, job.category, job.qualification, job.location, job.applicationDeadline ? t("jobs.deadline", { date: formatDate(job.applicationDeadline) }) : ""].filter(Boolean); if (facts.length) add(card, "p", "public-card-meta", facts.join(" · ")); }
+  function notificationLabel(type) { const value = String(type || "").toUpperCase(); if (value.includes("PUBLISHED") || value.includes("NEW_JOB")) return "New job"; if (value.includes("DEADLINE")) return "Last date"; if (value.includes("UPDATE")) return "Job update"; if (value.includes("RESULT")) return "Result"; if (value.includes("ADMIT")) return "Admit card"; return value ? value.charAt(0) + value.slice(1).toLowerCase().replace(/_/g, " ") : "Update"; }
+  function daysUntil(value) { if (!value) return null; const end = new Date(value); if (Number.isNaN(end.getTime())) return null; const today = new Date(); today.setHours(0, 0, 0, 0); end.setHours(0, 0, 0, 0); return Math.round((end - today) / 86400000); }
+  function jobCard(parent, job) {
+    const card = add(parent, "article", "public-card public-job-card");
+    const left = daysUntil(job.applicationDeadline);
+    const stub = add(card, "div", "notice-stub");
+    const count = add(stub, "div", "notice-count");
+    add(count, "strong", left !== null && left <= 1 ? "is-urgent" : "", left === null ? "—" : String(Math.max(left, 0)));
+    add(count, "span", "", left === null ? "See the notice" : left < 0 ? "Closed" : left <= 0 ? "Last day" : left === 1 ? "day left" : "days left");
+    if (left !== null && left >= 0 && left <= 1) add(stub, "span", "paper-stamp", "LAST CALL");
+    const board = job.board?.name || job.boardName;
+    if (board) add(card, "p", "notice-board", String(board).toUpperCase());
+    link(card, `/jobs/${encodeURIComponent(job.slug || job._id)}`, job.title, "public-card-title");
+    add(card, "p", "", job.organization || "");
+    const facts = [job.qualification, job.location, job.applicationDeadline ? t("jobs.deadline", { date: formatDate(job.applicationDeadline) }) : ""].filter(Boolean);
+    if (facts.length) add(card, "p", "public-card-meta", facts.join(" · "));
+  }
   function pager(parent, meta, onPage, localizedNamespace = null) {
     parent.querySelectorAll(":scope > .public-pagination").forEach(item => item.remove());
     if (!meta || meta.total <= meta.limit) return;
@@ -195,6 +211,14 @@
     field(t("jobs.location"), "location", "text", current.get("location"));
     field(t("jobs.deadlineAfter"), "deadlineAfter", "date", current.get("deadlineAfter"));
     field(t("jobs.deadlineBefore"), "deadlineBefore", "date", current.get("deadlineBefore"));
+    const extraFields = [...form.querySelectorAll(":scope > .public-field")].slice(2);
+    if (extraFields.length) {
+      const more = add(form, "details", "public-more-filters");
+      add(more, "summary", "", "More filters");
+      const moreGrid = add(more, "div", "public-more-grid");
+      extraFields.forEach(fieldLabel => moreGrid.append(fieldLabel));
+      if (extraFields.some(fieldLabel => fieldLabel.querySelector("input, select")?.value)) more.open = true;
+    }
     const actions = add(form, "div", "public-form-actions"); const submit = add(actions, "button", "small-btn", t("jobs.searchJobs")); submit.type = "submit"; link(actions, "/jobs", t("jobs.clearFilters"), "public-text-link");
     const list = add(results, "div", "public-card-list"); notice(list, t("jobs.loading")); const pagination = add(results, "div");
     const load = async pageNumber => {
@@ -273,7 +297,7 @@
           }).catch(() => {});
         } else add(card, "h2", "public-card-title", item.title);
         if (item.message) add(card, "p", "", item.message);
-        add(card, "p", "public-card-meta", `${item.type} · ${new Date(item.createdAt).toLocaleDateString()}`);
+        add(card, "p", "public-card-meta", `${notificationLabel(item.type)} · ${formatDate(item.createdAt, { day: "numeric", month: "short", year: "numeric" })}`);
         if (item.user && !item.read) button(card, "Mark as read", async () => {
           try { await api(`/notifications/${item._id}/read`, { method: "PATCH" }); item.read = true; }
           catch { notice(card, "Could not mark this notification as read.", "is-error"); }
@@ -392,9 +416,11 @@
   async function trackerPage(user) { const wrap = page("Application Tracker", "Track the application status and reminders you have saved to your account."); const list = section(wrap, "Your applications", "/jobs", "Find jobs"); if (!user) { notice(list, "Sign in to use your application tracker."); link(list, `/?auth=login&returnTo=${encodeURIComponent("/services/tracker")}`, "Sign in", "small-btn"); return; } try { const apps = await api("/applications?page=1&limit=100"); if (!apps.length) notice(list, "No applications tracked yet. Find a published job and add it to your tracker."); apps.forEach(app => { const card = add(list, "article", "public-card"); if (app.job) link(card, `/jobs/${encodeURIComponent(app.job.slug || app.job._id)}`, app.job.title, "public-card-title"); const form = add(card, "form", "public-filter-form"); const stateLabel = add(form, "label", "public-field"); add(stateLabel, "span", "", "Status"); const select = add(stateLabel, "select"); statuses.forEach(status => select.append(new Option(status.replaceAll("_", " "), status))); select.value = app.status; const notesLabel = add(form, "label", "public-field"); add(notesLabel, "span", "", "Notes"); const notes = add(notesLabel, "input"); notes.value = app.notes || ""; const save = add(form, "button", "small-btn", "Save update"); save.type = "submit"; const remove = add(form, "button", "public-danger-button", "Remove"); remove.type = "button"; remove.addEventListener("click", async () => { if (!confirm("Remove this application from your tracker?")) return; try { await api(`/applications/${app._id}`, { method: "DELETE" }); card.remove(); } catch (error) { notice(card, error.message, "is-error"); } }); form.addEventListener("submit", async event => { event.preventDefault(); try { await api(`/applications/${app._id}`, { method: "PATCH", body: JSON.stringify({ status: select.value, notes: notes.value }) }); notice(card, "Application updated."); } catch (error) { notice(card, error.message, "is-error"); } }); }); } catch (error) { notice(list, error.message || "Could not load applications.", "is-error"); } }
   async function eligibilityPage() { const wrap = page("Eligibility Checker", "Compare your details with structured recruitment criteria. This is a screening aid, not an official eligibility decision."); const jobs = await apiCollection("/jobs?page=1&limit=100"); const form = add(wrap, "form", "public-filter-form"); form.classList.add("eligibility-form"); const jobLabel = add(form, "label", "public-field"); add(jobLabel, "span", "", "Published recruitment"); const jobSelect = add(jobLabel, "select"); jobs.forEach(job => jobSelect.append(new Option(job.title, job._id))); const postLabel = add(form, "label", "public-field"); add(postLabel, "span", "", "Post"); const postSelect = add(postLabel, "select"); const updatePosts = () => { const job = jobs.find(x => String(x._id) === jobSelect.value); postSelect.replaceChildren(new Option("Recruitment-level criteria", "")); (job?.posts || []).forEach(post => postSelect.append(new Option(post.name || "Post", String(post._id)))); }; jobSelect.addEventListener("change", updatePosts); updatePosts(); const ageLabel = add(form, "label", "public-field"); add(ageLabel, "span", "", "Your age"); const age = add(ageLabel, "input"); age.type = "number"; age.min = "1"; const qualificationLabel = add(form, "label", "public-field"); add(qualificationLabel, "span", "", "Your qualification (optional)"); const qualification = add(qualificationLabel, "input"); const check = add(form, "button", "small-btn eligibility-submit", "Review criteria"); check.type = "submit"; const result = add(wrap, "section", "public-section"); form.addEventListener("submit", event => { event.preventDefault(); const job = jobs.find(x => String(x._id) === jobSelect.value); const post = job?.posts?.find(x => String(x._id) === postSelect.value); if (!job) return; result.replaceChildren(); add(result, "h2", "", "Available criteria"); const min = post?.ageMin ?? job.ageMin, max = post?.ageMax ?? job.ageMax; let assessed = false; if (age.value && (min != null || max != null)) { assessed = true; const matches = Number(age.value) >= (min ?? 0) && Number(age.value) <= (max ?? 120); add(result, "p", "", `Age range ${min ?? "not specified"}–${max ?? "not specified"}: ${matches ? "within the recorded range" : "outside the recorded range"}.`); } const qualRows = post?.qualifications || job?.qualifications || []; if (qualRows.length) { assessed = true; add(result, "p", "", `Qualification criteria: ${qualRows.map(x => [x.name, x.field, x.condition, x.additionalRequirement, x.minimumMarks && `Minimum marks ${x.minimumMarks}`].filter(Boolean).join(" · ")).join("; ")}`); if (qualification.value) add(result, "p", "", "Compare your qualification with each post requirement; the site cannot confirm equivalency."); } else if (job.qualification) { add(result, "p", "", `Recruitment qualification text: ${job.qualification}.`); } if (post?.experienceRequirements?.length) add(result, "p", "", `Experience: ${post.experienceRequirements.map(x => [x.minimumExperience, x.domain, x.description].filter(Boolean).join(" · ")).join("; ")}`); if (post?.mandatoryCertifications?.length) add(result, "p", "", `Mandatory certifications: ${post.mandatoryCertifications.join(", ")}`); add(result, "p", "public-notice", assessed ? "Only the displayed structured criteria were reviewed; other recruitment conditions may apply. Verify the official notice." : "Structured age or qualification criteria are not available for this selection. Check the official notice; eligibility cannot be assessed here."); }); }
   function servicesPage() {
-    const wrap = page("Services", "Choose a focused SetBGet tool.");
-    [["My Job Preparation", "/dashboard", "Saved jobs, applications, alerts, and your profile preferences."], ["Exam Preparation", "/services/preparation", "Find syllabus, previous papers, mock tests, and study material."], ["Study Materials", "/services/preparation", "Browse resources by resource type, board, or exam."], ["Eligibility Checker", "/services/eligibility", "Review available structured recruitment criteria."], ["Job Tracker", "/services/tracker", "Update the application records in your account."], ["FAQs", "/faqs", "Browse published answers."]].forEach(([title, href, description]) => {
-      const card = add(wrap, "article", "public-card");
+    const wrap = page("Services", "Everything SetBGet does for your preparation, in one place.");
+    const grid = add(wrap, "div", "public-card-list public-service-grid");
+    [["My Job Preparation", "/dashboard", "Saved jobs, applications, alerts, and your profile preferences.", "account"], ["File tools", "/tools/", "Resize photos and signatures, make PDFs, convert images and check your age.", "document"], ["Typing Arena", "/typing/", "Test your typing speed and accuracy, and beat your best.", "list"], ["Daily Learning", "/#daily-learning", "Today's current affairs and vocabulary cards.", "list"], ["Exam Preparation", "/services/preparation", "Find syllabus, previous papers, mock tests, and study material.", "list"], ["Eligibility Checker", "/services/eligibility", "Review available structured recruitment criteria.", "list"], ["Job Tracker", "/services/tracker", "Update the application records in your account.", "work"], ["Number Rush", "/number-rush/", "Sixty seconds of quick maths. Works offline.", "list"], ["FAQs", "/faqs", "Browse published answers.", "list"]].forEach(([title, href, description, symbol]) => {
+      const card = add(grid, "article", "public-card public-service-card");
+      const mark = add(card, "span", "public-service-icon"); mark.append(icon(symbol));
       link(card, href, title, "public-card-title");
       add(card, "p", "", description);
     });

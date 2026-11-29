@@ -1095,6 +1095,16 @@ async function loadBoardJobs(slug) {
     );
   }
 }
+function friendlyNoticeType(type) {
+  const value = String(type || "").toUpperCase();
+  if (!/^[A-Z_]+$/.test(value)) return type || "Update";
+  if (value.includes("PUBLISHED") || value.includes("NEW_JOB")) return "New job";
+  if (value.includes("DEADLINE")) return "Last date";
+  if (value.includes("RESULT")) return "Result";
+  if (value.includes("ADMIT")) return "Admit card";
+  if (value.includes("UPDATE")) return "Job update";
+  return value.charAt(0) + value.slice(1).toLowerCase().replace(/_/g, " ");
+}
 function renderNotifications() {
   const container = $("#notificationList");
   container.replaceChildren();
@@ -1102,7 +1112,7 @@ function renderNotifications() {
     const row = node(notice.jobId ? "a" : "div", "update-line");
     if (notice.jobId) row.href = `/jobs/${encodeURIComponent(notice.jobId)}`;
     row.append(
-      node("span", "update-type", notice.label),
+      node("span", "update-type", friendlyNoticeType(notice.label)),
       node("span", "", notice.text),
       node("span", "", "›"),
     );
@@ -1121,23 +1131,100 @@ function renderFaqs() {
     container.append(details);
   });
 }
+const DESK_STAGES = ["Interested", "Applied", "Admit card", "Exam", "Result"];
+function applicationStage(status) {
+  const value = String(status || "").toUpperCase();
+  if (/RESULT|INTERVIEW|SELECTED|REJECTED/.test(value)) return 4;
+  if (/EXAM/.test(value)) return 3;
+  if (/ADMIT/.test(value)) return 2;
+  if (/APPLIED/.test(value) && !/NOT/.test(value)) return 1;
+  return 0;
+}
+function deskEmpty(text, href, label) {
+  const box = node("div", "desk-empty");
+  box.append(node("p", "", text));
+  const action = node("a", "desk-empty-link", label);
+  action.href = href;
+  box.append(action);
+  return box;
+}
 function renderTracker() {
   const container = $("#trackerList");
   if (!container || !state.data) return;
   container.replaceChildren();
   if (!state.applications.length) {
-    container.append(
-      node("div", "empty-tracker", "No applications tracked yet."),
-    );
+    container.append(deskEmpty("No applications yet. Open a job and mark it as applied to track admit cards and results here.", "/jobs", "Find a job to track →"));
+  } else {
+    const list = node("ul", "desk-app-list");
+    state.applications.slice(0, 4).forEach((application) => {
+      const job = jobById(application.id);
+      const stage = applicationStage(application.status);
+      const item = node("li", "desk-app");
+      const title = node("a", "desk-app-title", job?.title || "Tracked job");
+      title.href = job ? `/jobs/${encodeURIComponent(job.slug || job.id)}` : "/dashboard/applications";
+      const steps = node("ol", "desk-steps");
+      steps.setAttribute("aria-label", `Stage: ${DESK_STAGES[stage]}`);
+      DESK_STAGES.forEach((name, index) => {
+        const step = node("li", index < stage ? "is-done" : index === stage ? "is-now" : "");
+        step.title = name;
+        steps.append(step);
+      });
+      item.append(title, steps, node("span", "desk-app-stage", DESK_STAGES[stage]));
+      list.append(item);
+    });
+    container.append(list);
+    if (state.applications.length > 4) {
+      const more = node("a", "desk-empty-link", `See all ${state.applications.length} applications →`);
+      more.href = "/dashboard/applications";
+      container.append(more);
+    }
+  }
+  renderSavedJobs();
+  renderAlertChips();
+}
+function renderSavedJobs() {
+  const container = $("#savedList");
+  if (!container || !state.data) return;
+  container.replaceChildren();
+  if (!state.saved.length) {
+    container.append(deskEmpty("Nothing saved yet. Save jobs you like and they wait for you here.", "/jobs", "Browse jobs →"));
     return;
   }
-  container.append(
-    node(
-      "div",
-      "empty-tracker",
-      `${state.applications.length} application${state.applications.length === 1 ? "" : "s"} tracked. Open the tracker to review them.`,
-    ),
-  );
+  state.saved.slice(0, 3).forEach((id, index) => {
+    const job = jobById(id);
+    const sheet = node("a", "desk-saved-sheet");
+    sheet.href = job ? `/jobs/${encodeURIComponent(job.slug || job.id)}` : "/dashboard/saved";
+    sheet.style.setProperty("--tilt", `${[-1, 0.8, -0.5][index]}deg`);
+    const left = job ? daysLeft(job) : null;
+    sheet.append(
+      node("strong", "", job?.title || "Saved job"),
+      node("span", "", left === null ? "See the notice for dates" : left <= 0 ? "Last day" : `${left} day${left === 1 ? "" : "s"} left`),
+    );
+    container.append(sheet);
+  });
+  if (state.saved.length > 3) {
+    const more = node("a", "desk-empty-link", `See all ${state.saved.length} saved jobs →`);
+    more.href = "/dashboard/saved";
+    container.append(more);
+  }
+}
+function renderAlertChips() {
+  const container = $("#alertChips");
+  if (!container) return;
+  container.replaceChildren();
+  const topics = [...new Set(["SSC", "Railway", "Banking", "Police", "WBCS", "UPSC", ...state.alerts])];
+  topics.forEach((topic) => {
+    const on = state.alerts.some((item) => item.toLowerCase() === topic.toLowerCase());
+    const chip = node("button", `desk-chip${on ? " is-on" : ""}`, on ? `✓ ${topic}` : `+ ${topic}`);
+    chip.type = "button";
+    chip.setAttribute("aria-pressed", String(on));
+    chip.disabled = on;
+    chip.addEventListener("click", () => {
+      $("#alertInterest").value = topic;
+      $("#saveAlertBtn").click();
+    });
+    container.append(chip);
+  });
 }
 function openModal(jobId) {
   const job = jobById(jobId);

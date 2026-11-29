@@ -236,118 +236,117 @@
             <span>›</span></a
           >
         </div>
-        <div class="paper-desk">
-          <div class="workflow-grid">
-            <div class="workflow-box">
-              <div class="mini-label">SAVED JOBS</div>
-              <strong id="savedCount">0</strong>
-              <span>jobs saved</span>
+        <div class="desk-board">
+          <article class="desk-sheet desk-apps" aria-labelledby="deskAppsTitle">
+            <header class="desk-head"><h3 id="deskAppsTitle">Applications</h3><strong id="applicationCount">0</strong></header>
+            <ol class="desk-legend" aria-hidden="true"><li>Interested</li><li>Applied</li><li>Admit card</li><li>Exam</li><li>Result</li></ol>
+            <div id="trackerList" class="tracker-list"></div>
+          </article>
+          <article class="desk-sheet desk-saved" aria-labelledby="deskSavedTitle">
+            <header class="desk-head"><h3 id="deskSavedTitle">Saved jobs</h3><strong id="savedCount">0</strong></header>
+            <div id="savedList" class="desk-saved-list"></div>
+          </article>
+          <article class="desk-sheet desk-alerts alert-panel" aria-labelledby="deskAlertsTitle">
+            <header class="desk-head"><h3 id="deskAlertsTitle">Job alerts</h3><strong id="alertCount">0</strong></header>
+            <p>Tap what you're preparing for. We'll keep matching updates together.</p>
+            <div class="desk-chips" id="alertChips" role="group" aria-label="Quick alert topics"></div>
+            <div class="alert-controls">
+              <label class="visually-hidden" for="alertInterest">Something else you're preparing for</label>
+              <input id="alertInterest" placeholder="Something else, e.g. WBCS" />
+              <button class="small-btn" id="saveAlertBtn" type="button">Add</button>
             </div>
-            <div class="workflow-box">
-              <div class="mini-label">APPLICATIONS</div>
-              <strong id="applicationCount">0</strong>
-              <span>applications tracked</span>
-            </div>
-            <div class="workflow-box">
-              <div class="mini-label">ALERTS</div>
-              <strong id="alertCount">0</strong>
-              <span>job preferences</span>
-            </div>
-          </div>
-          <div class="desk-row">
-            <div class="alert-panel">
-              <label for="alertInterest"><strong>Tell us what you are preparing for</strong>
-                <span>We'll keep matching updates together so you don't miss them.</span></label>
-              <div class="alert-controls">
-                <input id="alertInterest" placeholder="SSC CGL, WBCS, Police…" />
-                <button class="small-btn" id="saveAlertBtn" type="button">Save</button>
-              </div>
-            </div>
-            <div id="trackerList" class="tracker-list">
-              <div class="empty-tracker">
-                No applications tracked yet. Use “More Info” on a job to add one.
-              </div>
-            </div>
-          </div>
+          </article>
         </div>
       </section>
 
-      <section class="section paper-explore" aria-label="More on SetBGet">
-        <div class="explore-grid">
-          <article id="updates" class="explore-sheet">
-            <a class="sheet-heading" href="/notifications"><h2>Recent updates</h2><span aria-hidden="true">→</span></a>
-            <div class="updates-box" id="notificationList"></div>
+      <section class="section paper-explore" aria-labelledby="exploreTitle">
+        <div class="section-heading"><h2 id="exploreTitle" class="paper-plain-heading">Also on SetBGet</h2></div>
+        <div class="explore-layout">
+          <article id="updates" class="explore-sheet explore-updates">
+            <a class="sheet-heading" href="/notifications"><h3>Latest updates</h3><span aria-hidden="true">→</span></a>
+            <div class="updates-box" id="notificationList" data-empty="No new updates yet. New notices appear here first."></div>
           </article>
-          <article id="boardsSection" class="explore-sheet">
-            <a class="sheet-heading" href="/boards" aria-label="View all boards" data-i18n-aria-label="boards.viewAllAria"><h2 data-i18n="boards.title">Government Boards</h2><span aria-hidden="true">→</span></a>
-            <div class="boards-row" id="boardsList"></div>
-          </article>
-          <article id="preparation" class="explore-sheet">
-            <a class="sheet-heading" href="/services/preparation" aria-label="Explore preparation resources" data-i18n-aria-label="examPreparation.exploreAria"><h2 data-i18n="examPreparation.title">Exam Preparation</h2><span aria-hidden="true">→</span></a>
-            <div class="prep-grid" id="preparationList"></div>
-          </article>
-          <article id="communities" class="explore-sheet explore-wide">
-            <a class="sheet-heading" href="/communities"><h2>Communities</h2><span aria-hidden="true">→</span></a>
-            <div class="community-carousel">
-              <button class="carousel-arrow" id="communityPrev" type="button" aria-label="Previous communities">‹</button>
-              <div class="community-viewport">
-                <div class="community-track" id="communityTrack"></div>
-              </div>
-              <button class="carousel-arrow" id="communityNext" type="button" aria-label="Next communities">›</button>
-            </div>
-          </article>
-          <article class="explore-sheet eligibility-section">
-            <a class="sheet-heading" href="/services/eligibility"><h2>Eligibility Checker</h2><span aria-hidden="true">→</span></a>
-            <p>Check whether you qualify using a job's structured criteria.</p>
-            <a class="small-btn" href="/services/eligibility">Check eligibility</a>
-          </article>
-          <article id="faqs" class="explore-sheet explore-wide">
-            <a class="sheet-heading" href="/faqs"><h2>FAQs</h2><span aria-hidden="true">→</span></a>
-            <div id="faqList"></div>
-          </article>
+          <div class="explore-side">
+            <article class="explore-sheet explore-elig eligibility-section">
+              <span class="paper-stamp explore-elig-stamp" aria-hidden="true">CHECK FIRST</span>
+              <h3>Can you apply?</h3>
+              <p>Check a job's age and qualification rules before you fill the form.</p>
+              <a class="paper-cta" href="/services/eligibility">Check eligibility <span aria-hidden="true">→</span></a>
+            </article>
+            <article id="boardsSection" class="explore-sheet">
+              <a class="sheet-heading" href="/boards" aria-label="View all boards" data-i18n-aria-label="boards.viewAllAria"><h3 data-i18n="boards.title">Government Boards</h3><span aria-hidden="true">→</span></a>
+              <div class="boards-row" id="boardsList" data-empty="Boards will appear here soon."></div>
+            </article>
+          </div>
         </div>
+        <article id="preparation" class="explore-sheet explore-prep">
+          <a class="sheet-heading" href="/services/preparation" aria-label="Explore preparation resources" data-i18n-aria-label="examPreparation.exploreAria"><h3 data-i18n="examPreparation.title">Exam Preparation</h3><span aria-hidden="true">→</span></a>
+          <div class="prep-grid" id="preparationList" data-empty="Study material, papers and syllabus will appear here."></div>
+        </article>
+        <article id="communities" class="explore-sheet explore-communities">
+          <a class="sheet-heading" href="/communities"><h3>Communities</h3><span aria-hidden="true">→</span></a>
+          <div class="community-carousel">
+            <button class="carousel-arrow" id="communityPrev" type="button" aria-label="Previous communities">‹</button>
+            <div class="community-viewport">
+              <div class="community-track" id="communityTrack" data-empty="Groups will appear here soon."></div>
+            </div>
+            <button class="carousel-arrow" id="communityNext" type="button" aria-label="Next communities">›</button>
+          </div>
+        </article>
+        <article id="faqs" class="explore-sheet explore-faqs">
+          <a class="sheet-heading" href="/faqs"><h3>Questions people ask</h3><span aria-hidden="true">→</span></a>
+          <div id="faqList" data-empty="Answers to common questions will appear here."></div>
+        </article>
       </section>
     </main>
 
-    <footer class="site-footer">
-      <div class="footer-brand">
-        <a class="brand-mark" href="/" aria-label="SetBGet home"
-          ><img src="/logo.png" alt="SetBGet"
-        /></a>
-      </div>
-      <div class="footer-links">
-        <a href="/" data-i18n="navigation.home">Home</a><a href="/jobs" data-i18n="navigation.jobs">Jobs</a
-        ><a href="/communities" data-i18n="navigation.communities">Communities</a><a href="/services" data-i18n="navigation.services">Services</a
-        ><a href="/notifications" data-i18n="navigation.notifications">Notifications</a><a href="/faqs" data-i18n="navigation.faqs">FAQs</a
-        ><a href="#daily-learning">Daily Learning</a><a href="/privacy">Privacy Policy</a
-        ><a href="/terms">Terms of Service</a>
-        <div class="footer-links footer-about-links">
-          <a href="/about">About SetBGet</a><a href="/contact">Contact Us</a>
+    <footer class="site-footer paper-footer">
+      <div class="paper-footer-top">
+        <div class="paper-footer-brand">
+          <a class="brand-mark" href="/" aria-label="SetBGet home"><img src="/logo.png" alt="SetBGet" /></a>
+          <p>Government job notices, made simple. Find the job, get your papers ready and practise.</p>
         </div>
+        <nav class="paper-footer-columns" aria-label="Site links">
+          <div>
+            <h2>Jobs</h2>
+            <a href="/jobs" data-i18n="navigation.jobs">Jobs</a>
+            <a href="/boards" data-i18n="boards.navLabel">Boards</a>
+            <a href="/notifications" data-i18n="navigation.notifications">Notifications</a>
+            <a href="/services/tracker">Application Tracker</a>
+          </div>
+          <div>
+            <h2>Prepare</h2>
+            <a href="#daily-learning">Daily Learning</a>
+            <a href="/services/preparation" data-i18n="examPreparation.title">Exam Preparation</a>
+            <a href="/services/eligibility">Eligibility Checker</a>
+            <a href="/tools/" data-i18n="navigation.tools">Tools</a>
+          </div>
+          <div>
+            <h2>Play</h2>
+            <a href="/typing/" data-i18n="navigation.typingArena">Typing Arena</a>
+            <a href="/number-rush/" data-i18n="navigation.numberRush">Number Rush</a>
+            <a href="/communities" data-i18n="navigation.communities">Communities</a>
+          </div>
+          <div>
+            <h2>SetBGet</h2>
+            <a href="/about">About SetBGet</a>
+            <a href="/contact">Contact Us</a>
+            <a href="/faqs" data-i18n="navigation.faqs">FAQs</a>
+            <a href="/services" data-i18n="navigation.services">Services</a>
+          </div>
+        </nav>
       </div>
-      <div class="footer-links">
-          <a href="/services/preparation" data-i18n="examPreparation.title">Exam Preparation</a
-        ><a href="/services/eligibility">Eligibility Checker</a
-        ><a href="/services/tracker">Application Tracker</a
-          ><a href="/boards" data-i18n="boards.navLabel">Boards</a>
-      </div>
-      <div class="footer-placeholder">
-        <a class="footer-resource-link" href="/boards"
-          data-i18n="boards.browseBoards" >Browse Government Boards</a
-        >
+      <div class="paper-footer-bottom">
+        <nav class="public-legal-links" aria-label="About and legal information">
+          <a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a>
+        </nav>
+        <p>SetBGet is not a government website. Always apply on the official site.</p>
+        <button class="back-top" id="backTop" type="button">
+          Back to top
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>
+        </button>
       </div>
     </footer>
-
-    <nav class="public-legal-links" aria-label="About and legal information">
-      <a href="/about">About</a><a href="/contact">Contact Us</a
-      ><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
-    </nav>
-
-    <div class="back-top-wrap">
-      <button class="back-top" id="backTop" type="button">
-        Back to Top <span>⌃</span>
-      </button>
-    </div>
 
     <nav
       class="mobile-bottom-nav"
