@@ -61,11 +61,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=42dot+Sans:wght@300..800&family=Inria+Sans:wght@400;700&family=Mada:wght@400;500;600;700&family=Madimi+One&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wght@500..800&family=Anek+Bangla:wght@500..800&family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Mono:wght@500&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/daily-learning.css" />
+    <link rel="stylesheet" href="/paper.css" />
     <!-- Favicon -->
     <link rel="icon" href="/favicon.ico" type="image/x-icon" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
@@ -103,6 +104,7 @@
       <nav class="main-nav" aria-label="Main navigation" data-i18n-aria-label="accessibility.mainNavigation">
         <a href="/" data-i18n="navigation.home">Home</a>
         <a href="/jobs" data-i18n="navigation.jobs">Jobs</a>
+        <a href="/tools/" data-i18n="navigation.tools">Tools</a>
         <a href="/communities" data-i18n="navigation.communities">Communities</a>
         <details class="services-menu">
           <summary aria-haspopup="true">
@@ -120,6 +122,7 @@
             <a role="menuitem" href="/faqs" data-i18n="navigation.faqs">FAQs</a>
             <div class="services-menu-group" role="group" aria-labelledby="brainGamesMenuLabel">
               <span id="brainGamesMenuLabel" class="services-menu-category" data-i18n="navigation.brainGames">Brain Games</span>
+              <a role="menuitem" href="/typing/" data-i18n="navigation.typingArena">Typing Arena</a>
               <a role="menuitem" href="/number-rush/" data-i18n="navigation.numberRush">Number Rush</a>
             </div>
             
@@ -142,58 +145,42 @@
     <main id="publicPageRoot" hidden></main>
 
     <main id="home" class="page">
-      <section class="hero">
+      <section class="hero paper-hero">
         <div class="hero-copy">
-          <h1>Don’t get Lost on your Job<br />Preparation</h1>
-          <p>
-            Focus on preparation <span>·</span> Save Your Time
-            <span>·</span> Apply From your Home
+          <h1>Every government job notice, <mark>made simple</mark>.</h1>
+          <p class="paper-lede">
+            Find the job, read what matters, get your papers ready and practise. All in one place.
           </p>
-        </div>
-        <div class="hero-update">
-          <h3>help us get you updated</h3>
-          <div class="hero-search">
+          <form
+            class="search-row"
+            id="jobQuickSearch"
+            action="/jobs"
+            method="get"
+            role="search"
+          >
+            <label class="visually-hidden" for="jobSearch">Search government jobs</label>
             <input
-              id="interestInput"
-              type="text"
-              placeholder="What Job Are You Interested in?"
+              id="jobSearch"
+              name="q"
+              type="search"
+              placeholder="Search SSC, Railway, Police…"
             />
-            <button id="interestBtn" aria-label="Save job interest">›</button>
+            <button class="square-action" id="searchBtn" type="submit">
+              Search
+            </button>
+          </form>
+          <div class="filter-row" aria-label="Filter by board">
+            <button class="filter-btn" data-filter="all" data-i18n="boards.allBoardsFilter">All</button>
+            <span id="boardFilterButtons"></span>
           </div>
         </div>
-      </section>
-
-      <!-- Added without changing the visual language: search/filter block -->
-      <section class="compact-search">
-        <div class="section-title">
-          <span>Find Your Job</span>
-        </div>
-        <form
-          class="search-row"
-          id="jobQuickSearch"
-          action="/jobs"
-          method="get"
-        >
-          <input
-            id="jobSearch"
-            name="q"
-            type="search"
-            placeholder="Search jobs, exams, departments..."
-          />
-          <button class="square-action" id="searchBtn" type="submit">
-            Search
-          </button>
-        </form>
-        <div class="filter-row">
-          <button class="filter-btn" data-filter="all" data-i18n="boards.allBoardsFilter">All</button>
-          <span id="boardFilterButtons"></span>
-        </div>
+        <div class="notice-deck" id="noticeDeck" aria-label="Latest job notices" aria-live="polite"></div>
       </section>
 
       <section id="jobs" class="section jobs-section">
         <div class="section-heading">
           <a class="arrow-square" href="/jobs" aria-label="Explore all jobs"
-            ><h2>Explore Jobs</h2>
+            ><h2>Closing soon</h2>
             <span>›</span></a
           >
         </div>
@@ -201,166 +188,124 @@
         <div id="jobList" aria-live="polite"></div>
       </section>
 
-      <!-- Added product workflow -->
-      <section id="workflow" class="section workflow-section">
+      <section id="tools" class="section paper-tools" aria-labelledby="toolsTitle">
         <div class="section-heading">
-          <a
-            class="arrow-square"
-            id="dashboardBtn"
-            href="/dashboard"
-            aria-label="Open My Job Preparation"
-            ><h2>My Job Preparation</h2>
+          <a class="arrow-square" href="/tools/"
+            ><h2 id="toolsTitle">Get your papers ready</h2>
             <span>›</span></a
           >
         </div>
-        <div class="workflow-grid">
-          <div class="workflow-box">
-            <div class="mini-label">SAVED JOBS</div>
-            <strong id="savedCount">0</strong>
-            <span>jobs saved</span>
+        <p class="paper-section-lede">Everything happens on your device. Nothing is uploaded.</p>
+        <div class="tool-cards">
+          <a class="tool-card" href="/tools/#resize">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="6" width="32" height="36" rx="3"></rect><circle cx="24" cy="20" r="6"></circle><path d="M14 36c2-6 18-6 20 0"></path></svg>
+            <strong>Photo and signature</strong><span>Resize to the exam's exact size</span>
+          </a>
+          <a class="tool-card" href="/tools/#pdf">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><path d="M16 24h16M16 31h16M24 19v17"></path></svg>
+            <strong>Make one PDF</strong><span>Join PDFs or turn photos into a PDF</span>
+          </a>
+          <a class="tool-card" href="/tools/#convert">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18h26l-6-6M40 30H14l6 6"></path></svg>
+            <strong>Convert images</strong><span>JPG, PNG and WEBP</span>
+          </a>
+          <a class="tool-card" href="/tools/#age">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="10" width="32" height="30" rx="3"></rect><path d="M8 18h32M16 6v8M32 6v8"></path></svg>
+            <strong>Age on cut-off date</strong><span>Check an age limit quickly</span>
+          </a>
+        </div>
+      </section>
+
+      <div id="dailyLearningSlot"></div>
+
+      <section class="section paper-typing" aria-labelledby="typingTitle">
+        <div class="typing-sheet">
+          <div class="typing-copy">
+            <h2 id="typingTitle">Typing Arena</h2>
+            <p>Test your speed, beat your best and see which letters to practise.</p>
+            <a class="paper-cta" href="/typing/">Start typing <span aria-hidden="true">→</span></a>
           </div>
-          <div class="workflow-box">
-            <div class="mini-label">APPLICATIONS</div>
-            <strong id="applicationCount">0</strong>
-            <span>applications tracked</span>
+          <p class="typing-demo" aria-hidden="true"><span class="typing-done"></span><span class="typing-caret"></span><span class="typing-rest">the quick brown fox jumps over the lazy dog</span></p>
+        </div>
+      </section>
+
+      <section id="services" class="section paper-desk-section" aria-labelledby="deskTitle">
+        <div class="section-heading">
+          <a class="arrow-square" id="dashboardBtn" href="/dashboard" aria-label="Open My Job Preparation"
+            ><h2 id="deskTitle">My Job Preparation</h2>
+            <span>›</span></a
+          >
+        </div>
+        <div class="paper-desk">
+          <div class="workflow-grid">
+            <div class="workflow-box">
+              <div class="mini-label">SAVED JOBS</div>
+              <strong id="savedCount">0</strong>
+              <span>jobs saved</span>
+            </div>
+            <div class="workflow-box">
+              <div class="mini-label">APPLICATIONS</div>
+              <strong id="applicationCount">0</strong>
+              <span>applications tracked</span>
+            </div>
+            <div class="workflow-box">
+              <div class="mini-label">ALERTS</div>
+              <strong id="alertCount">0</strong>
+              <span>job preferences</span>
+            </div>
           </div>
-          <div class="workflow-box">
-            <div class="mini-label">ALERTS</div>
-            <strong id="alertCount">0</strong>
-            <span>job preferences</span>
-          </div>
-        </div>
-      </section>
-
-      <section id="communities" class="section community-section">
-        <div class="section-heading">
-          <a
-            class="arrow-square"
-            href="/communities"
-            aria-label="Explore all communities"
-          >
-            <h2>Connect With Communities</h2>
-            <span>›</span></a
-          >
-        </div>
-
-        <div class="community-carousel">
-          <button class="carousel-arrow" id="communityPrev">‹</button>
-          <div class="community-viewport">
-            <div class="community-track" id="communityTrack"></div>
-          </div>
-          <button class="carousel-arrow" id="communityNext">›</button>
-        </div>
-      </section>
-
-      <section id="preparation" class="section preparation-section">
-        <div class="section-heading">
-          <a
-            class="arrow-square"
-            href="/services/preparation"
-            aria-label="Explore preparation resources" data-i18n-aria-label="examPreparation.exploreAria"
-          >
-            <h2 data-i18n="examPreparation.title">Exam Preparation</h2>
-            <span>›</span></a
-          >
-        </div>
-        <div class="prep-grid" id="preparationList"></div>
-      </section>
-
-      <section id="boardsSection" class="section boards-section">
-        <div class="section-heading">
-          <a class="arrow-square" href="/boards" aria-label="View all boards" data-i18n-aria-label="boards.viewAllAria"
-            ><h2 data-i18n="boards.title">Government Boards</h2>
-            <span>›</span></a
-          >
-        </div>
-        <div class="boards-row" id="boardsList"></div>
-      </section>
-
-      <section id="updates" class="section updates-section">
-        <div class="section-heading">
-          <a
-            class="arrow-square"
-            href="/notifications"
-            aria-label="Explore notifications"
-            ><h2>Recent Notifications</h2>
-            <span>›</span></a
-          >
-        </div>
-        <div class="updates-box" id="notificationList"></div>
-      </section>
-
-      <section id="tracker" class="section tracker-section">
-        <div class="section-heading">
-          <a
-            class="arrow-square"
-            href="/services/tracker"
-            aria-label="Open application tracker"
-            ><h2>Application Tracker</h2>
-            <span>›</span></a
-          >
-        </div>
-        <div id="trackerList" class="tracker-list">
-          <div class="empty-tracker">
-            No applications tracked yet. Use “More Info” on a job to add one.
+          <div class="desk-row">
+            <div class="alert-panel">
+              <label for="alertInterest"><strong>Tell us what you are preparing for</strong>
+                <span>We'll keep matching updates together so you don't miss them.</span></label>
+              <div class="alert-controls">
+                <input id="alertInterest" placeholder="SSC CGL, WBCS, Police…" />
+                <button class="small-btn" id="saveAlertBtn" type="button">Save</button>
+              </div>
+            </div>
+            <div id="trackerList" class="tracker-list">
+              <div class="empty-tracker">
+                No applications tracked yet. Use “More Info” on a job to add one.
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <section class="section alerts-section" id="services">
-        <div class="section-heading">
-          <a
-            class="arrow-square"
-            href="/dashboard#preferences"
-            aria-label="Manage job alerts"
-            ><h2>Job Alerts</h2>
-            <span>›</span></a
-          >
+      <section class="section paper-explore" aria-label="More on SetBGet">
+        <div class="explore-grid">
+          <article id="updates" class="explore-sheet">
+            <a class="sheet-heading" href="/notifications"><h2>Recent updates</h2><span aria-hidden="true">→</span></a>
+            <div class="updates-box" id="notificationList"></div>
+          </article>
+          <article id="boardsSection" class="explore-sheet">
+            <a class="sheet-heading" href="/boards" aria-label="View all boards" data-i18n-aria-label="boards.viewAllAria"><h2 data-i18n="boards.title">Government Boards</h2><span aria-hidden="true">→</span></a>
+            <div class="boards-row" id="boardsList"></div>
+          </article>
+          <article id="preparation" class="explore-sheet">
+            <a class="sheet-heading" href="/services/preparation" aria-label="Explore preparation resources" data-i18n-aria-label="examPreparation.exploreAria"><h2 data-i18n="examPreparation.title">Exam Preparation</h2><span aria-hidden="true">→</span></a>
+            <div class="prep-grid" id="preparationList"></div>
+          </article>
+          <article id="communities" class="explore-sheet explore-wide">
+            <a class="sheet-heading" href="/communities"><h2>Communities</h2><span aria-hidden="true">→</span></a>
+            <div class="community-carousel">
+              <button class="carousel-arrow" id="communityPrev" type="button" aria-label="Previous communities">‹</button>
+              <div class="community-viewport">
+                <div class="community-track" id="communityTrack"></div>
+              </div>
+              <button class="carousel-arrow" id="communityNext" type="button" aria-label="Next communities">›</button>
+            </div>
+          </article>
+          <article class="explore-sheet eligibility-section">
+            <a class="sheet-heading" href="/services/eligibility"><h2>Eligibility Checker</h2><span aria-hidden="true">→</span></a>
+            <p>Check whether you qualify using a job's structured criteria.</p>
+            <a class="small-btn" href="/services/eligibility">Check eligibility</a>
+          </article>
+          <article id="faqs" class="explore-sheet explore-wide">
+            <a class="sheet-heading" href="/faqs"><h2>FAQs</h2><span aria-hidden="true">→</span></a>
+            <div id="faqList"></div>
+          </article>
         </div>
-        <div class="alert-panel">
-          <div>
-            <strong>Tell us what you are preparing for</strong>
-            <p>
-              We'll keep your selected job types together so you don't miss
-              important updates.
-            </p>
-          </div>
-          <div class="alert-controls">
-            <input id="alertInterest" placeholder="SSC CGL, WBCS, Police..." />
-            <button class="small-btn" id="saveAlertBtn">Save</button>
-          </div>
-        </div>
-      </section>
-
-      <section class="section eligibility-section">
-        <div class="section-heading">
-          <a
-            class="arrow-square"
-            href="/services/eligibility"
-            aria-label="Open eligibility checker"
-            ><h2>Eligibility Checker</h2>
-            <span>›</span></a
-          >
-        </div>
-        <div class="eligibility-panel eligibility-preview">
-          <p>
-            Check whether you're eligible for a job using the recruitment's
-            available structured criteria.
-          </p>
-          <a class="small-btn" href="/services/eligibility"
-            >Open Eligibility Checker →</a
-          >
-        </div>
-      </section>
-
-      <section id="faqs" class="section faqs-section">
-        <div class="section-heading">
-          <a class="arrow-square" href="/faqs" aria-label="Explore all FAQs">
-            <h2>FAQs</h2>
-            <span>›</span></a
-          >
-        </div>
-        <div id="faqList"></div>
       </section>
     </main>
 
@@ -423,6 +368,7 @@
     <script src="/i18n.js" defer></script>
     <script src="/script.js" defer></script>
     <script src="/daily-learning.js" defer></script>
+    <script src="/paper-ui.js" defer></script>
     <script src="/job-content.js" defer></script>
     <script src="/job-content-language.js" defer></script>
     <script src="/youtube-video.js" defer></script>

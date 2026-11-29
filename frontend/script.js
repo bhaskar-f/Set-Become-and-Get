@@ -880,26 +880,36 @@ function renderJobs() {
       job.tags.includes(state.category);
     return categoryMatch && (!query || haystack.includes(query));
   });
-  matches.slice(0, 5).forEach((job) => {
-    const card = node("article", "job-card");
+  matches.slice(0, 5).forEach((job, index) => {
+    const left = daysLeft(job);
+    const card = node("article", "job-card paper-notice");
+    card.style.setProperty("--tilt", `${[-0.8, 0.6, -0.4, 0.9, -0.6][index % 5]}deg`);
+    card.style.setProperty("--delay", `${index * 60}ms`);
     card.dataset.jobId = job.id;
     card.dataset.jobUrl = `/jobs/${encodeURIComponent(job.slug || job.id)}`;
     card.tabIndex = 0;
     card.setAttribute("role", "link");
     card.setAttribute("aria-label", `View ${job.title}`);
-    const jobIcon = node("div", "job-icon");
-    jobIcon.append(icon(job.icon));
+    const stub = node("div", "notice-stub");
+    const count = node("div", "notice-count");
+    count.append(
+      node("strong", left !== null && left <= 1 ? "is-urgent" : "", left === null ? "—" : String(Math.max(left, 0))),
+      node("span", "", left === null ? "See official notice" : left <= 0 ? "Last day" : left === 1 ? "day left" : "days left"),
+    );
+    stub.append(count);
+    if (left !== null && left <= 1) stub.append(node("span", "paper-stamp", "LAST CALL"));
     const info = node("div", "job-info");
     info.append(
+      node("div", "notice-board", (job.boardName || job.board || "Notice").toUpperCase()),
       node("div", "job-name", job.title),
       node("div", "job-org", job.organization),
     );
     const actions = node("div", "job-actions");
-    actions.append(node("span", "deadline", `Last Apply : ${job.deadline}`));
+    actions.append(node("span", "deadline", `Last date: ${job.deadline}`));
     const view = node("a", "small-btn details-btn", "More Info");
     view.href = card.dataset.jobUrl;
     actions.append(view);
-    card.append(jobIcon, info, actions);
+    card.append(stub, info, actions);
     container.append(card);
   });
   if (!matches.length)
@@ -910,6 +920,66 @@ function renderJobs() {
         "No jobs match your search. Try another term or board.",
       ),
     );
+  renderNoticeDeck(matches);
+}
+function daysLeft(job) {
+  if (!job.applicationDeadline) return null;
+  const end = new Date(job.applicationDeadline);
+  if (Number.isNaN(end.getTime())) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  end.setHours(0, 0, 0, 0);
+  return Math.round((end - today) / 86400000);
+}
+let noticeIndex = 0;
+let noticeList = [];
+function renderNoticeDeck(list, direction = 0) {
+  const deck = $("#noticeDeck");
+  if (!deck) return;
+  noticeList = list || [];
+  if (noticeIndex >= noticeList.length) noticeIndex = 0;
+  deck.replaceChildren();
+  const stack = node("div", "deck-stack");
+  if (noticeList.length > 1) stack.append(node("div", "deck-sheet deck-back-one"), node("div", "deck-sheet deck-back-two"));
+  if (!noticeList.length) {
+    const empty = node("div", "deck-sheet deck-top deck-empty");
+    empty.append(node("strong", "", "No notices match"), node("span", "", "Try another exam or board."));
+    stack.append(empty);
+    deck.append(stack);
+    return;
+  }
+  const job = noticeList[noticeIndex];
+  const url = `/jobs/${encodeURIComponent(job.slug || job.id)}`;
+  const left = daysLeft(job);
+  const top = node("a", `deck-sheet deck-top${direction > 0 ? " deal-next" : direction < 0 ? " deal-prev" : ""}`);
+  top.href = url;
+  const head = node("span", "deck-head");
+  head.append(
+    node("span", "", `${(job.boardName || job.board || "Recruitment").toUpperCase()} NOTICE`),
+    node("span", "deck-flag", left !== null && left <= 3 && left >= 0 ? "CLOSING SOON" : "NEW"),
+  );
+  const facts = node("span", "deck-facts");
+  [["Last date", job.deadline], ["Qualification", job.qualification || "See notice"], ["Location", job.location || "See notice"]].forEach(([label, value]) => {
+    const row = node("span", "deck-fact");
+    row.append(node("span", "", label), node("b", "", value));
+    facts.append(row);
+  });
+  top.append(head, node("strong", "deck-title", job.title), node("span", "deck-org", job.organization), facts, node("span", "paper-stamp deck-stamp", "PUBLISHED"));
+  stack.append(top);
+  const controls = node("div", "deck-controls");
+  const prev = node("button", "deck-arrow", "←");
+  prev.type = "button";
+  prev.setAttribute("aria-label", "Previous notice");
+  const next = node("button", "deck-arrow", "→");
+  next.type = "button";
+  next.setAttribute("aria-label", "Next notice");
+  const position = node("span", "deck-position", `${noticeIndex + 1} of ${noticeList.length}`);
+  prev.addEventListener("click", () => { noticeIndex = (noticeIndex - 1 + noticeList.length) % noticeList.length; renderNoticeDeck(noticeList, -1); });
+  next.addEventListener("click", () => { noticeIndex = (noticeIndex + 1) % noticeList.length; renderNoticeDeck(noticeList, 1); });
+  controls.append(prev, position, next);
+  const all = node("a", "deck-all", "See all jobs →");
+  all.href = "/jobs";
+  deck.append(stack, controls, all);
 }
 function renderCommunities() {
   const container = $("#communityTrack");
@@ -995,6 +1065,7 @@ function mapApiJob(job) {
     location: job.location || "",
     qualification: job.qualification || "",
     icon: job.category === "police" ? "shield" : "document",
+    applicationDeadline: job.applicationDeadline || null,
     deadline: job.applicationDeadline
       ? (window.SetBGetI18n?.formatDate(job.applicationDeadline, {
           day: "numeric", month: "short", year: "numeric",
@@ -1262,7 +1333,7 @@ function bindEvents() {
   $("#alertInterest").addEventListener("keydown", (event) => {
     if (event.key === "Enter") saveAlert();
   });
-  $("#interestBtn").addEventListener("click", () => {
+  $("#interestBtn")?.addEventListener("click", () => {
     const value = $("#interestInput").value.trim();
     if (value) {
       $("#alertInterest").value = value;
@@ -1474,6 +1545,7 @@ if (
     const links = [
       ["navigation.home", "/", "home"],
       ["navigation.jobs", "/jobs", "work"],
+      ["navigation.tools", "/tools/", "document"],
       ["navigation.communities", "/communities", "people"],
       ["navigation.services", "/services", "list"],
     ];

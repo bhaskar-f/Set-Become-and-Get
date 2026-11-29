@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Free file tools for government job applications: resize photos and signatures, make PDFs, convert images and check your age on the cut-off date. Files never leave your device." />
+    <link rel="canonical" href="https://www.setbget.in/tools/" />
+    <title>File tools for job applications | SetBGet</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="/paper.css" />
+    <script defer src="/analytics.js"></script>
+    <script defer src="/tools/tools.js"></script>
+  </head>
+  <body class="paper-standalone">
+    <header class="paper-page-header">
+      <a class="paper-brand" href="/" aria-label="SetBGet home"><img src="/logo.png" alt="SetBGet" /></a>
+      <nav class="paper-page-nav" aria-label="Main navigation">
+        <a href="/jobs">Jobs</a>
+        <a href="/tools/" aria-current="page">Tools</a>
+        <a href="/typing/">Typing Arena</a>
+        <a href="/communities">Communities</a>
+      </nav>
+      <span class="paper-privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>Files stay on your device</span>
+    </header>
+
+    <main class="paper-page">
+      <h1>File tools</h1>
+      <p class="paper-page-lede">Get your application papers ready. Nothing is uploaded; everything happens in your browser.</p>
+
+      <div class="tool-tabs" role="tablist" aria-label="Choose a tool">
+        <button type="button" role="tab" id="tab-resize" aria-controls="panel-resize" data-tab="resize">Photo and signature</button>
+        <button type="button" role="tab" id="tab-pdf" aria-controls="panel-pdf" data-tab="pdf">Make one PDF</button>
+        <button type="button" role="tab" id="tab-convert" aria-controls="panel-convert" data-tab="convert">Convert images</button>
+        <button type="button" role="tab" id="tab-age" aria-controls="panel-age" data-tab="age">Age on cut-off date</button>
+      </div>
+
+      <!-- Photo and signature -->
+      <section class="tool-panel" role="tabpanel" id="panel-resize" aria-labelledby="tab-resize" data-panel="resize">
+        <div class="tool-settings">
+          <div class="tool-chips" role="group" aria-label="What are you resizing">
+            <button type="button" class="tool-chip" data-kind="photo" aria-pressed="true">Photo</button>
+            <button type="button" class="tool-chip" data-kind="signature" aria-pressed="false">Signature</button>
+          </div>
+          <label class="tool-field">Size rule
+            <select id="resizePreset"></select>
+          </label>
+          <div class="tool-numbers">
+            <label class="tool-field">Width (px)<input id="resizeWidth" type="number" min="20" max="4000" inputmode="numeric" /></label>
+            <label class="tool-field">Height (px)<input id="resizeHeight" type="number" min="20" max="4000" inputmode="numeric" /></label>
+            <label class="tool-field">Min KB<input id="resizeMin" type="number" min="1" max="5000" inputmode="numeric" /></label>
+            <label class="tool-field">Max KB<input id="resizeMax" type="number" min="1" max="5000" inputmode="numeric" /></label>
+          </div>
+          <p class="tool-note">Sizes vary by exam. Always copy the size from the official notice.</p>
+        </div>
+
+        <div class="tool-work">
+          <label class="tool-drop" id="resizeDrop">
+            <input id="resizeFile" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
+            <span class="tool-drop-empty" id="resizeEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 32V10M15 19l9-9 9 9M8 32v8h32v-8"></path></svg>
+              <strong>Choose your <span data-noun>photo</span></strong>
+              <span>JPG, PNG or WEBP. Tap to pick, or drop a file here.</span>
+            </span>
+            <img id="resizeSource" alt="" hidden />
+            <span class="tool-drop-info" id="resizeSourceInfo" hidden></span>
+          </label>
+
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label">READY FILE</span>
+            <p class="tool-waiting" id="resizeWaiting">Your resized <span data-noun>photo</span> will appear here.</p>
+            <div id="resizeOutput" hidden>
+              <div class="tool-result-row">
+                <img id="resizePreview" alt="Resized preview" />
+                <p><strong id="resizeKb">0</strong> KB<br /><span id="resizeDims"></span></p>
+              </div>
+              <div class="tool-meter" aria-hidden="true"><span id="resizeBand"></span><span id="resizeNeedle"></span></div>
+              <p id="resizeVerdict"></p>
+              <div class="tool-adjust">
+                <label class="tool-field">Zoom<input id="resizeZoom" type="range" min="100" max="250" value="100" /></label>
+                <label class="tool-field">Move left or right<input id="resizeX" type="range" min="0" max="100" value="50" /></label>
+                <label class="tool-field">Move up or down<input id="resizeY" type="range" min="0" max="100" value="50" /></label>
+              </div>
+              <a class="tool-download" id="resizeDownload" download>Download</a>
+            </div>
+            <span class="paper-stamp tool-stamp" id="resizeStamp" hidden>FITS</span>
+          </section>
+        </div>
+      </section>
+
+      <!-- PDF -->
+      <section class="tool-panel" role="tabpanel" id="panel-pdf" aria-labelledby="tab-pdf" data-panel="pdf" hidden>
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="pdfFiles" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp" class="visually-hidden" />
+            <span class="tool-drop-empty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><path d="M16 24h16M16 31h16M24 19v17"></path></svg>
+              <strong>Add PDFs or photos</strong>
+              <span>Certificates, marksheets or scanned pages. Add as many as you need.</span>
+            </span>
+          </label>
+          <section class="tool-result">
+            <span class="tool-result-label">PAGES IN ORDER</span>
+            <p class="tool-waiting" id="pdfEmpty">Added files appear here. Use the arrows to change the order.</p>
+            <ol class="tool-list" id="pdfList"></ol>
+            <button type="button" class="tool-action" id="pdfMake" disabled>Make one PDF</button>
+            <p id="pdfStatus" aria-live="polite"></p>
+            <a class="tool-download" id="pdfDownload" download="setbget-documents.pdf" hidden>Download PDF</a>
+          </section>
+        </div>
+        <p class="tool-note">Photos are placed one per A4 page. Password-protected PDFs cannot be joined.</p>
+      </section>
+
+      <!-- Convert -->
+      <section class="tool-panel" role="tabpanel" id="panel-convert" aria-labelledby="tab-convert" data-panel="convert" hidden>
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="convertFile" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
+            <span class="tool-drop-empty" id="convertEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18h26l-6-6M40 30H14l6 6"></path></svg>
+              <strong>Choose an image</strong>
+              <span>JPG, PNG or WEBP.</span>
+            </span>
+            <img id="convertSource" alt="" hidden />
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label">CONVERT TO</span>
+            <div class="tool-chips" role="group" aria-label="Output format">
+              <button type="button" class="tool-chip" data-format="image/jpeg" aria-pressed="true">JPG</button>
+              <button type="button" class="tool-chip" data-format="image/png" aria-pressed="false">PNG</button>
+              <button type="button" class="tool-chip" data-format="image/webp" aria-pressed="false">WEBP</button>
+            </div>
+            <label class="tool-field" id="convertQualityField">Quality <span id="convertQualityValue">90</span>%<input id="convertQuality" type="range" min="30" max="100" value="90" /></label>
+            <p id="convertInfo" class="tool-waiting">Pick an image to convert.</p>
+            <a class="tool-download" id="convertDownload" download hidden>Download</a>
+          </section>
+        </div>
+      </section>
+
+      <!-- Age -->
+      <section class="tool-panel" role="tabpanel" id="panel-age" aria-labelledby="tab-age" data-panel="age" hidden>
+        <form class="tool-age" id="ageForm">
+          <label class="tool-field">Your date of birth<input id="ageDob" type="date" required /></label>
+          <label class="tool-field">Cut-off date from the notice<input id="ageCutoff" type="date" required /></label>
+          <label class="tool-field">Minimum age (optional)<input id="ageMin" type="number" min="0" max="80" inputmode="numeric" /></label>
+          <label class="tool-field">Maximum age (optional)<input id="ageMax" type="number" min="0" max="80" inputmode="numeric" /></label>
+          <button type="submit" class="tool-action">Calculate</button>
+        </form>
+        <section class="tool-result tool-age-result" aria-live="polite">
+          <p class="tool-waiting" id="ageEmpty">Your exact age on the cut-off date appears here.</p>
+          <div id="ageOutput" hidden>
+            <p class="tool-age-years"><strong id="ageYears"></strong> years</p>
+            <p id="ageDetail"></p>
+            <span class="paper-stamp" id="ageStamp" hidden></span>
+          </div>
+          <p class="tool-note">Category relaxations (for example SC, ST, OBC, PwBD) are not added. Check them in the notice.</p>
+        </section>
+      </section>
+    </main>
+
+    <footer class="paper-page-footer">
+      <a href="/">Home</a><a href="/jobs">Jobs</a><a href="/typing/">Typing Arena</a><a href="/faqs">FAQs</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
+    </footer>
+  </body>
+</html>

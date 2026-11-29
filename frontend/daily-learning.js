@@ -7,7 +7,9 @@
   root.innerHTML = '<div class="section-heading"><div class="daily-learning-heading"><span class="daily-kicker">YOUR DAILY EDGE</span><h2>Daily Learning</h2><p>Small steps. Stronger preparation.</p></div><span class="daily-date" id="dailyLearningDate"></span></div><div class="daily-tabs" role="tablist" aria-label="Daily learning categories"><button type="button" class="daily-tab is-active" role="tab" aria-selected="true" data-deck="affairs">Current Affairs <span id="dailyAffairsCount">0</span></button><button type="button" class="daily-tab" role="tab" aria-selected="false" data-deck="vocabulary">Daily Vocabulary <span id="dailyVocabularyCount">10</span></button></div><div class="daily-deck" id="dailyLearningDeck" aria-live="polite"><p class="daily-empty">Loading today’s learning cards…</p></div>';
   const home = document.querySelector('#home');
   if (!home) return;
-  home.insertBefore(root, home.querySelector('#jobs'));
+  const slot = home.querySelector('#dailyLearningSlot');
+  if (slot) slot.replaceWith(root);
+  else home.insertBefore(root, home.querySelector('#jobs'));
   let data = null, active = 'affairs', index = 0, startX = 0, pendingOpen = false;
   const $ = (s) => root.querySelector(s);
   const esc = (v) => String(v || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
