@@ -24,7 +24,7 @@
   if(userWorkspaceRoute)document.body.classList.add("user-workspace-route");
   const mobilePublicRoute = !userWorkspaceRoute && (
     path === "/jobs" || path === "/communities" || path.startsWith("/communities/") ||
-    path === "/services" || path.startsWith("/services/") || ["/privacy", "/terms", "/about", "/contact"].includes(path)
+    path === "/services" || path.startsWith("/services/") || ["/privacy", "/terms", "/about", "/contact", "/faqs", "/boards", "/notifications"].includes(path)
   );
   if (mobilePublicRoute) {
     document.body.classList.add("public-mobile-shell");
@@ -84,7 +84,7 @@
     setMeta('meta[name="twitter:url"]', "content", canonical, { tag: "meta", key: "name", keyValue: "twitter:url" });
     return wrap;
   }
-  function section(parent, title, href, linkText = "Explore all") { const block = add(parent, "section", "public-section"); const head = add(block, "div", "public-section-heading"); add(head, "h2", "", title); link(head, href, `${linkText} →`, "public-text-link"); return block; }
+  function section(parent, title, href, linkText = "Explore all") { const block = add(parent, "section", "public-section"); const head = add(block, "div", "public-section-heading"); add(head, "h2", "", title); const target = new URL(href, window.location.origin); const samePage = (target.pathname.replace(/\/+$/, "") || "/") === path && !target.hash && !target.search; if (!samePage) link(head, href, `${linkText} →`, "public-text-link"); return block; }
   function notice(parent, text, kind = "") { return add(parent, "p", `public-notice ${kind}`, text); }
   const legalContent = {
     "/privacy": {
@@ -309,7 +309,7 @@
   async function faqsPage() {
     const params = new URLSearchParams(location.search);
     const wrap = page("FAQs", "Answers to common questions about SetBGet.");
-    const area = section(wrap, "All FAQs", "/faqs", "FAQs");
+    const area = add(wrap, "section", "public-section public-faq-section");
     const list = add(area, "div", "public-faq-list");
     notice(list, "Loading FAQs…");
     try {
@@ -417,22 +417,40 @@
   async function eligibilityPage() { const wrap = page("Eligibility Checker", "Compare your details with structured recruitment criteria. This is a screening aid, not an official eligibility decision."); const jobs = await apiCollection("/jobs?page=1&limit=100"); const form = add(wrap, "form", "public-filter-form"); form.classList.add("eligibility-form"); const jobLabel = add(form, "label", "public-field"); add(jobLabel, "span", "", "Published recruitment"); const jobSelect = add(jobLabel, "select"); jobs.forEach(job => jobSelect.append(new Option(job.title, job._id))); const postLabel = add(form, "label", "public-field"); add(postLabel, "span", "", "Post"); const postSelect = add(postLabel, "select"); const updatePosts = () => { const job = jobs.find(x => String(x._id) === jobSelect.value); postSelect.replaceChildren(new Option("Recruitment-level criteria", "")); (job?.posts || []).forEach(post => postSelect.append(new Option(post.name || "Post", String(post._id)))); }; jobSelect.addEventListener("change", updatePosts); updatePosts(); const ageLabel = add(form, "label", "public-field"); add(ageLabel, "span", "", "Your age"); const age = add(ageLabel, "input"); age.type = "number"; age.min = "1"; const qualificationLabel = add(form, "label", "public-field"); add(qualificationLabel, "span", "", "Your qualification (optional)"); const qualification = add(qualificationLabel, "input"); const check = add(form, "button", "small-btn eligibility-submit", "Review criteria"); check.type = "submit"; const result = add(wrap, "section", "public-section"); form.addEventListener("submit", event => { event.preventDefault(); const job = jobs.find(x => String(x._id) === jobSelect.value); const post = job?.posts?.find(x => String(x._id) === postSelect.value); if (!job) return; result.replaceChildren(); add(result, "h2", "", "Available criteria"); const min = post?.ageMin ?? job.ageMin, max = post?.ageMax ?? job.ageMax; let assessed = false; if (age.value && (min != null || max != null)) { assessed = true; const matches = Number(age.value) >= (min ?? 0) && Number(age.value) <= (max ?? 120); add(result, "p", "", `Age range ${min ?? "not specified"}–${max ?? "not specified"}: ${matches ? "within the recorded range" : "outside the recorded range"}.`); } const qualRows = post?.qualifications || job?.qualifications || []; if (qualRows.length) { assessed = true; add(result, "p", "", `Qualification criteria: ${qualRows.map(x => [x.name, x.field, x.condition, x.additionalRequirement, x.minimumMarks && `Minimum marks ${x.minimumMarks}`].filter(Boolean).join(" · ")).join("; ")}`); if (qualification.value) add(result, "p", "", "Compare your qualification with each post requirement; the site cannot confirm equivalency."); } else if (job.qualification) { add(result, "p", "", `Recruitment qualification text: ${job.qualification}.`); } if (post?.experienceRequirements?.length) add(result, "p", "", `Experience: ${post.experienceRequirements.map(x => [x.minimumExperience, x.domain, x.description].filter(Boolean).join(" · ")).join("; ")}`); if (post?.mandatoryCertifications?.length) add(result, "p", "", `Mandatory certifications: ${post.mandatoryCertifications.join(", ")}`); add(result, "p", "public-notice", assessed ? "Only the displayed structured criteria were reviewed; other recruitment conditions may apply. Verify the official notice." : "Structured age or qualification criteria are not available for this selection. Check the official notice; eligibility cannot be assessed here."); }); }
   function servicesPage() {
     const wrap = page("Services", "Everything SetBGet does for your preparation, in one place.");
-    const grid = add(wrap, "div", "public-card-list public-service-grid");
-    [["My Job Preparation", "/dashboard", "Saved jobs, applications, alerts, and your profile preferences.", "account"], ["File tools", "/tools/", "Resize photos and signatures, make PDFs, convert images and check your age.", "document"], ["Typing Arena", "/typing/", "Test your typing speed and accuracy, and beat your best.", "list"], ["Daily Learning", "/#daily-learning", "Today's current affairs and vocabulary cards.", "list"], ["Exam Preparation", "/services/preparation", "Find syllabus, previous papers, mock tests, and study material.", "list"], ["Eligibility Checker", "/services/eligibility", "Review available structured recruitment criteria.", "list"], ["Job Tracker", "/services/tracker", "Update the application records in your account.", "work"], ["Number Rush", "/number-rush/", "Sixty seconds of quick maths. Works offline.", "list"], ["FAQs", "/faqs", "Browse published answers.", "list"]].forEach(([title, href, description, symbol]) => {
-      const card = add(grid, "article", "public-card public-service-card");
-      const mark = add(card, "span", "public-service-icon"); mark.append(icon(symbol));
-      link(card, href, title, "public-card-title");
-      add(card, "p", "", description);
+    const groups = [
+      ["Apply", "From saving a job to tracking your application.", [
+        ["My Job Preparation", "/dashboard", "Saved jobs, applications, alerts and your profile preferences.", "account"],
+        ["Eligibility Checker", "/services/eligibility", "Check a job's criteria before you apply.", "list"],
+        ["File tools", "/tools/", "Photos, signatures and PDFs ready for the form.", "document"],
+        ["Job Tracker", "/services/tracker", "Update the stage of each application.", "work"],
+      ]],
+      ["Prepare", "Study a little every day.", [
+        ["Daily Learning", "/#daily-learning", "Today's current affairs and vocabulary cards.", "list"],
+        ["Exam Preparation", "/services/preparation", "Syllabus, previous papers, mock tests and study material.", "document"],
+      ]],
+      ["Play", "Build speed while you take a break.", [
+        ["Typing Arena", "/typing/", "Test your typing speed and accuracy.", "list"],
+        [t("navigation.numberRush"), "/number-rush/", t("navigation.numberRushDescription"), "list"],
+      ]],
+      ["Help", "Answers to common questions.", [
+        ["FAQs", "/faqs", "Browse published answers.", "list"],
+      ]],
+    ];
+    groups.forEach(([name, note, items]) => {
+      const group = add(wrap, "section", "service-group");
+      const head = add(group, "div", "service-group-head");
+      add(head, "h2", "", name);
+      add(head, "p", "", note);
+      const list = add(group, "div", "service-list");
+      items.forEach(([title, href, description, symbol]) => {
+        const row = link(list, href, "", "service-row");
+        const mark = add(row, "span", "service-row-icon"); mark.append(icon(symbol));
+        const text = add(row, "span", "service-row-text");
+        add(text, "strong", "", title);
+        add(text, "span", "", description);
+        const arrow = add(row, "span", "service-row-arrow", "→"); arrow.setAttribute("aria-hidden", "true");
+      });
     });
-    const gamesSection = add(wrap, "section", "public-section");
-    const headingRow = add(gamesSection, "div", "public-section-heading");
-    const gamesHeading = add(headingRow, "h2", "", t("navigation.brainGames"));
-    gamesHeading.dataset.i18n = "navigation.brainGames";
-    const gameCard = add(gamesSection, "article", "public-card");
-    const gameLink = link(gameCard, "/number-rush/", t("navigation.numberRush"), "public-card-title");
-    gameLink.dataset.i18n = "navigation.numberRush";
-    const description = add(gameCard, "p", "", t("navigation.numberRushDescription"));
-    description.dataset.i18n = "navigation.numberRushDescription";
   }
   async function workspaceUnreadCount(){try{const result=await api("/notifications/unread-count");const badge=root.querySelector(".user-notification-count");const summary=root.querySelector(".user-notification-trigger");if(!badge||!summary)return;const count=Math.max(0,Number(result.count)||0);badge.hidden=count===0;badge.textContent=count>99?"99+":String(count);summary.setAttribute("aria-label",count?`Notifications, ${count} unread`:"Notifications");}catch(error){const badge=root.querySelector(".user-notification-count");if(badge)badge.hidden=true;const summary=root.querySelector(".user-notification-trigger");if(summary)summary.title=error.message||"Unread count unavailable";}}
   function notificationJobPath(item){return item?.link&&/^[a-f\d]{24}$/i.test(String(item.jobId||""))?`/jobs/${encodeURIComponent(String(item.jobId))}`:null;}

@@ -5,6 +5,7 @@
   const STORAGE = "setbget_locale";
   const D = {
     en: {
+      "nav.home": "Home", "nav.services": "Services",
       "nav.jobs": "Jobs", "nav.tools": "Tools", "nav.typing": "Typing Arena", "nav.communities": "Communities",
       "foot.home": "Home", "foot.faqs": "FAQs", "foot.privacy": "Privacy", "foot.terms": "Terms", "foot.numberRush": "Number Rush",
       privacy: "Files stay on your device",
@@ -53,6 +54,7 @@
       typingNote: "English typing practice. Not an official exam score. Your best score is saved on this device.",
     },
     hi: {
+      "nav.home": "होम", "nav.services": "सेवाएँ",
       "nav.jobs": "नौकरियाँ", "nav.tools": "टूल्स", "nav.typing": "टाइपिंग एरीना", "nav.communities": "समुदाय",
       "foot.home": "होम", "foot.faqs": "सामान्य प्रश्न", "foot.privacy": "गोपनीयता", "foot.terms": "शर्तें", "foot.numberRush": "नंबर रश",
       privacy: "फ़ाइलें आपके डिवाइस पर ही रहती हैं",
@@ -101,6 +103,7 @@
       typingNote: "अंग्रेज़ी टाइपिंग अभ्यास। यह आधिकारिक परीक्षा स्कोर नहीं है। आपका सबसे अच्छा स्कोर इसी डिवाइस पर सहेजा जाता है।",
     },
     bn: {
+      "nav.home": "হোম", "nav.services": "পরিষেবা",
       "nav.jobs": "চাকরি", "nav.tools": "টুলস", "nav.typing": "টাইপিং অ্যারেনা", "nav.communities": "কমিউনিটি",
       "foot.home": "হোম", "foot.faqs": "প্রশ্নোত্তর", "foot.privacy": "গোপনীয়তা", "foot.terms": "শর্তাবলী", "foot.numberRush": "নাম্বার রাশ",
       privacy: "ফাইল আপনার ডিভাইসেই থাকে",

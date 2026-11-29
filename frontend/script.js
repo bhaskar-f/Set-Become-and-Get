@@ -164,7 +164,10 @@ function showMessage(message) {
   if (!notice) {
     notice = node("div", "app-notice");
     notice.id = "appNotice";
-    $("#modalContent").append(notice);
+    notice.setAttribute("role", "status");
+    const authSwitchPoint = $("#modalContent .auth-view .auth-form");
+    if (authSwitchPoint) authSwitchPoint.before(notice);
+    else ($("#modalContent .auth-view") || $("#modalContent")).append(notice);
   }
   notice.textContent = message;
 }
@@ -264,22 +267,52 @@ function openLoginPrompt() {
   showMessage("Please sign in to continue.");
 }
 function renderAuth(mode = "login", options = {}) {
-  const content = $("#modalContent");
-  content.replaceChildren();
+  const content = node("div", "auth-view");
+  $("#modalContent").replaceChildren(content);
   const titles = {
-    login: "Login to SetBGet",
-    register: "Create your SetBGet account",
+    login: "Welcome back",
+    register: "Create your account",
     forgot: "Forgot password?",
     otp: "Sign in with mobile OTP",
     reset: "Reset your password",
     verify: "Verify your email",
   };
-  content.append(node("h2", "", titles[mode] || titles.login));
+  const intros = {
+    login: "Save jobs, track applications and get reminders.",
+    register: "Save jobs, track applications and get reminders.",
+    forgot: "We'll email you a link to set a new password.",
+    reset: "Choose a new password for your account.",
+  };
+  const brand = node("a", "auth-brand");
+  brand.href = "/";
+  brand.setAttribute("aria-label", "SetBGet home");
+  const logo = node("img");
+  logo.src = "/logo.png";
+  logo.alt = "SetBGet";
+  brand.append(logo);
+  const heading = node("h2", "", titles[mode] || titles.login);
+  heading.id = "authTitle";
+  // The logo sits outside the animated sheet so it does not move with it.
+  content.before(brand);
+  content.append(heading);
+  if (intros[mode]) content.append(node("p", "auth-intro", intros[mode]));
+  if (mode === "login" || mode === "register") {
+    const google = node("a", "auth-google");
+    google.href = `${API_BASE}/auth/google`;
+    google.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+    const googleLabel = node("span", "", "Continue with Google");
+    google.append(googleLabel);
+    google.addEventListener("click", () => {
+      googleLabel.textContent = "Connecting to Google...";
+      google.setAttribute("aria-disabled", "true");
+    }, { once: true });
+    content.append(google, node("p", "auth-divider", "or with email"));
+  }
   const form = node("form", "auth-form");
   form.noValidate = true;
   const fields = {};
   if (mode === "register") {
-    fields.name = authField(form, "Full Name", "name", "text", {
+    fields.name = authField(form, "Full name", "name", "text", {
       autocomplete: "name",
       maxLength: 100,
     });
@@ -326,6 +359,10 @@ function renderAuth(mode = "login", options = {}) {
     fields.password = authField(form, "Password", "password", "password", {
       autocomplete: "current-password",
     });
+    const forgot = node("button", "auth-forgot", "Forgot password?");
+    forgot.type = "button";
+    forgot.addEventListener("click", () => renderAuth("forgot"));
+    form.append(forgot);
   } else if (mode === "forgot")
     fields.email = authField(form, "Email", "email", "email", {
       autocomplete: "email",
@@ -429,8 +466,8 @@ function renderAuth(mode = "login", options = {}) {
       "button",
       "small-btn",
       {
-        login: "Sign In",
-        register: "Create Account",
+        login: "Sign in",
+        register: "Create account",
         forgot: "Send Reset Link",
         reset: "Reset Password",
         otp: options.otpStep === "verify" ? "Verify OTP" : "Send OTP",
@@ -592,17 +629,28 @@ function renderAuth(mode = "login", options = {}) {
     button.addEventListener("click", fn);
     links.append(button);
   };
-  if (mode === "login") {
-    link("Create an account", () => renderAuth("register"));
-    link("Forgot password?", () => renderAuth("forgot"));
-    links.append(node("span", "auth-coming-soon", "Phone sign-in · Coming Soon"));
-    const google = node("a", "", "Continue with Google");
-    google.href = `${API_BASE}/auth/google`;
-    google.addEventListener("click", () => {
-      google.textContent = "Connecting to Google...";
-      google.setAttribute("aria-disabled", "true");
-    }, { once: true });
-    links.append(google);
+  const switchLine = (lead, label, next) => {
+    const line = node("p", "auth-switch", `${lead} `);
+    const button = node("button", "", label);
+    button.type = "button";
+    button.addEventListener("click", () => renderAuth(next));
+    line.append(button);
+    content.append(line);
+  };
+  if (mode === "login" || mode === "register") {
+    const phone = node("button", "auth-coming-soon", "Phone sign-in · coming soon");
+    phone.type = "button";
+    phone.disabled = true;
+    content.append(phone);
+    if (mode === "login") switchLine("New to SetBGet?", "Create an account", "register");
+    else switchLine("Already have an account?", "Sign in", "login");
+    const legal = node("p", "auth-legal", "By continuing you agree to the ");
+    const terms = node("a", "", "Terms");
+    terms.href = "/terms";
+    const privacy = node("a", "", "Privacy Policy");
+    privacy.href = "/privacy";
+    legal.append(terms, " and ", privacy, ".");
+    content.append(legal);
   } else if (mode === "otp") {
     if (options.otpStep === "verify") {
       let remaining = 60;
@@ -645,8 +693,13 @@ function renderAuth(mode = "login", options = {}) {
     link("Back to sign in", () => renderAuth("login"));
   if (links.childElementCount) content.append(links);
   $("#modalBackdrop").hidden = false;
+  const modal = $("#modalBackdrop .modal");
+  modal?.setAttribute("aria-labelledby", "authTitle");
+  if (modal) modal.scrollTop = 0;
   const focus = content.querySelector("input:not([type=hidden])");
-  if (focus) focus.focus();
+  // On touch screens, don't pop the keyboard over the page as it opens.
+  if (focus && !window.matchMedia("(pointer: coarse)").matches)
+    focus.focus({ preventScroll: true });
 }
 function renderPlaceholder(title) {
   const content = $("#modalContent");
@@ -996,7 +1049,9 @@ function renderCommunities() {
       "small-btn join-btn",
       state.joined.includes(community.id) ? "Joined" : "Join",
     );
+    join.type = "button";
     join.dataset.communityId = community.id;
+    join.setAttribute("aria-pressed", String(state.joined.includes(community.id)));
     card.append(image, title, description, join);
     container.append(card);
   });
@@ -1401,6 +1456,7 @@ function bindEvents() {
         ? [...state.joined, id]
         : state.joined.filter((item) => item !== id);
       button.textContent = joining ? "Joined" : "Join";
+      button.setAttribute("aria-pressed", String(joining));
     } catch (error) {
       showMessage(friendlyAuthError(error));
     }
