@@ -8,7 +8,9 @@
     "test:e2e": "node --test --test-concurrency=1 e2e/*.e2e.js"
   },
   "dependencies": {
-    "@vercel/analytics": "^2.0.1"
+    "@vercel/analytics": "^2.0.1",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

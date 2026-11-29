@@ -1,90 +1,231 @@
+/* Daily Learning: a swipeable card deck.
+   Swipe or drag right = "Got it", left = "Review again" (the card comes back at the end).
+   Buttons and the arrow keys do the same. The popup opens only on a visitor's first visit. */
 (() => {
   if (!['/', '/index.html'].includes(location.pathname)) return;
   const API = window.JPEDIA_CONFIG?.API_BASE_URL || '/api';
+  const WELCOME_KEY = 'setbget-daily-learning-welcomed';
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const storage = {
+    get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+    set(key, value) { try { localStorage.setItem(key, value); } catch { /* storage unavailable */ } },
+  };
+
   const root = document.createElement('section');
   root.className = 'section daily-learning-section';
   root.id = 'daily-learning';
-  root.innerHTML = '<div class="section-heading"><div class="daily-learning-heading"><span class="daily-kicker">YOUR DAILY EDGE</span><h2>Daily Learning</h2><p>Small steps. Stronger preparation.</p></div><span class="daily-date" id="dailyLearningDate"></span></div><div class="daily-tabs" role="tablist" aria-label="Daily learning categories"><button type="button" class="daily-tab is-active" role="tab" aria-selected="true" data-deck="affairs">Current Affairs <span id="dailyAffairsCount">0</span></button><button type="button" class="daily-tab" role="tab" aria-selected="false" data-deck="vocabulary">Daily Vocabulary <span id="dailyVocabularyCount">10</span></button></div><div class="daily-deck" id="dailyLearningDeck" aria-live="polite"><p class="daily-empty">Loading today’s learning cards…</p></div>';
+  root.innerHTML = '<div class="section-heading"><div class="daily-learning-heading"><span class="daily-kicker">YOUR DAILY EDGE</span><h2>Daily Learning</h2><p>Swipe right if you knew it, left to see it again.</p></div><span class="daily-date" data-daily-date></span></div><div class="daily-host"><p class="daily-empty">Loading today’s learning cards…</p></div>';
   const home = document.querySelector('#home');
   if (!home) return;
-  home.insertBefore(root, home.querySelector('#jobs'));
-  let data = null, active = 'affairs', index = 0, startX = 0, pendingOpen = false;
-  const $ = (s) => root.querySelector(s);
-  const esc = (v) => String(v || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const items = () => active === 'affairs' ? (data?.currentAffairs || []) : (data?.vocabulary || []);
-  function render() {
-    const list = items(), deck = $('#dailyLearningDeck');
-    if (!list.length) { deck.innerHTML = '<p class="daily-empty">No cards have been published for today yet. Please check back soon.</p>'; return; }
-    index = Math.max(0, Math.min(index, list.length - 1));
-    const item = list[index];
-    const body = active === 'affairs'
-      ? `${item.imageUrl ? `<img class="daily-card-image" src="${esc(item.imageUrl)}" alt="Illustration for ${esc(item.title)}" loading="lazy">` : ''}<span class="daily-card-label">CURRENT AFFAIRS · ${index + 1} / ${list.length}</span><h3>${esc(item.title)}</h3><span class="daily-subheading">DETAILED EXPLANATION</span><p class="daily-card-copy">${esc(item.summary)}</p>${item.whyItMatters ? `<div class="daily-why"><span>WHY IT MATTERS</span><p>${esc(item.whyItMatters)}</p></div>` : ''}${(item.importantTakeaways?.length ? item.importantTakeaways : (item.takeaway ? [item.takeaway] : [])).length ? `<div class="daily-takeaway"><span>IMPORTANT TAKEAWAYS</span><ul>${(item.importantTakeaways?.length ? item.importantTakeaways : [item.takeaway]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}${item.source ? `<div class="daily-source">Source: ${esc(item.source)} ${item.sourceUrl ? `· <a href="${esc(item.sourceUrl)}" target="_blank" rel="noopener noreferrer">Read source ↗</a>` : ''}</div>` : ''}`
-      : `${item.imageUrl ? `<img class="daily-card-image daily-vocab-image" src="${esc(item.imageUrl)}" alt="Illustration for ${esc(item.word)}" loading="lazy">` : ''}<span class="daily-card-label">WORD OF THE DAY · ${index + 1} / ${list.length}</span><div class="daily-word-line"><h3>${esc(item.word)}</h3><span>${esc(item.partOfSpeech)}</span></div>${item.pronunciation ? `<p class="daily-pronunciation">${esc(item.pronunciation)}</p>` : ''}<p class="daily-meaning">${esc(item.meaning)}</p><div class="daily-example"><span>IN A SENTENCE</span><p>“${esc(item.example)}”</p></div>${item.synonyms ? `<p class="daily-synonyms"><b>Synonyms:</b> ${esc(item.synonyms)}</p>` : ''}`
-    deck.innerHTML = `<article class="daily-card" tabindex="0"><div class="daily-card-content">${body}</div><div class="daily-card-footer"><span>SWIPE TO EXPLORE</span><div class="daily-controls"><button type="button" data-step="-1" aria-label="Previous card" ${index===0?'disabled':''}>←</button><span>${index+1} / ${list.length}</span><button type="button" data-step="1" aria-label="Next card" ${index===list.length-1?'disabled':''}>→</button></div></div></article>`;
-    deck.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => move(Number(b.dataset.step))));
+  const slot = home.querySelector('#dailyLearningSlot');
+  if (slot) slot.replaceWith(root);
+  else home.insertBefore(root, home.querySelector('#jobs'));
+
+  let data = null;
+  let pendingOpen = false;
+
+  function cardBody(kind, item) {
+    if (kind === 'affairs') {
+      const takeaways = item.importantTakeaways?.length ? item.importantTakeaways : (item.takeaway ? [item.takeaway] : []);
+      return `${item.imageUrl ? `<img class="daily-card-image" src="${esc(item.imageUrl)}" alt="Illustration for ${esc(item.title)}" loading="lazy" draggable="false">` : ''}
+        <h3>${esc(item.title)}</h3>
+        <p class="daily-card-copy">${esc(item.summary)}</p>
+        ${item.whyItMatters ? `<div class="daily-why"><span>WHY IT MATTERS</span><p>${esc(item.whyItMatters)}</p></div>` : ''}
+        ${takeaways.length ? `<div class="daily-takeaway"><span>IMPORTANT TAKEAWAYS</span><ul>${takeaways.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+        ${item.source ? `<div class="daily-source">Source: ${esc(item.source)}${item.sourceUrl ? ` · <a href="${esc(item.sourceUrl)}" target="_blank" rel="noopener noreferrer">Read source ↗</a>` : ''}</div>` : ''}`;
+    }
+    return `${item.imageUrl ? `<img class="daily-card-image daily-vocab-image" src="${esc(item.imageUrl)}" alt="Illustration for ${esc(item.word)}" loading="lazy" draggable="false">` : ''}
+      <div class="daily-word-line"><h3>${esc(item.word)}</h3><span>${esc(item.partOfSpeech)}</span></div>
+      ${item.pronunciation ? `<p class="daily-pronunciation">${esc(item.pronunciation)}</p>` : ''}
+      <p class="daily-meaning">${esc(item.meaning)}</p>
+      ${item.example ? `<div class="daily-example"><span>IN A SENTENCE</span><p>“${esc(item.example)}”</p></div>` : ''}
+      ${item.synonyms ? `<p class="daily-synonyms"><b>Synonyms:</b> ${esc(item.synonyms)}</p>` : ''}`;
   }
-  function move(step) { const next = index + step; if (next < 0 || next >= items().length) return; index = next; render(); }
-  root.querySelectorAll('.daily-tab').forEach(tab => tab.addEventListener('click', () => {
-    active = tab.dataset.deck; index = 0;
-    root.querySelectorAll('.daily-tab').forEach(t => { const on = t === tab; t.classList.toggle('is-active', on); t.setAttribute('aria-selected', String(on)); });
-    render();
-  }));
-  const deck = $('#dailyLearningDeck');
-  deck.addEventListener('touchstart', e => { startX = e.changedTouches[0].clientX; }, { passive: true });
-  deck.addEventListener('touchend', e => { const delta = e.changedTouches[0].clientX - startX; if (Math.abs(delta) > 45) move(delta < 0 ? 1 : -1); }, { passive: true });
-  deck.addEventListener('keydown', e => { if (e.key === 'ArrowRight') move(1); if (e.key === 'ArrowLeft') move(-1); });
+
+  // Builds one interactive deck inside `host`. Used on the page and in the popup.
+  function mountDeck(host) {
+    const decks = {
+      affairs: { label: 'Current Affairs', items: data.currentAffairs || [] },
+      vocabulary: { label: 'Daily Vocabulary', items: data.vocabulary || [] },
+    };
+    let kind = decks.affairs.items.length ? 'affairs' : 'vocabulary';
+    let queue = [];
+    let known = 0;
+    let reviewed = new Set();
+
+    host.innerHTML = `
+      <div class="daily-tabs" role="tablist" aria-label="Daily learning categories">
+        ${Object.entries(decks).map(([id, deck]) => `<button type="button" class="daily-tab" role="tab" data-deck="${id}">${deck.label} <span>${deck.items.length}</span></button>`).join('')}
+      </div>
+      <div class="swipe-deck" tabindex="0" aria-label="Learning cards. Use the left and right arrow keys or the buttons."><div class="swipe-stack"></div></div>
+      <div class="swipe-actions">
+        <button type="button" class="swipe-btn swipe-again" data-answer="again" aria-label="Review again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"></path></svg><span>Review again</span></button>
+        <p class="swipe-progress" aria-live="polite"></p>
+        <button type="button" class="swipe-btn swipe-known" data-answer="known" aria-label="Got it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg><span>Got it</span></button>
+      </div>`;
+    const stack = host.querySelector('.swipe-stack');
+    const deckEl = host.querySelector('.swipe-deck');
+    const progress = host.querySelector('.swipe-progress');
+    const actions = host.querySelector('.swipe-actions');
+
+    function start(nextKind) {
+      kind = nextKind;
+      queue = decks[kind].items.map((item, index) => ({ item, index }));
+      known = 0;
+      reviewed = new Set();
+      host.querySelectorAll('.daily-tab').forEach((tab) => {
+        const on = tab.dataset.deck === kind;
+        tab.classList.toggle('is-active', on);
+        tab.setAttribute('aria-selected', String(on));
+      });
+      render();
+    }
+
+    function render() {
+      stack.replaceChildren();
+      const total = decks[kind].items.length;
+      if (!total) {
+        stack.innerHTML = '<p class="daily-empty">No cards in this set today. Please check back soon.</p>';
+        actions.hidden = true;
+        return;
+      }
+      if (!queue.length) {
+        stack.innerHTML = `<div class="swipe-done"><span class="paper-stamp">DONE FOR TODAY</span><strong>You knew ${known} of ${total}.</strong><p>New cards arrive tomorrow.</p><button type="button" class="small-btn" data-restart>Go through again</button></div>`;
+        stack.querySelector('[data-restart]').addEventListener('click', () => start(kind));
+        actions.hidden = true;
+        progress.textContent = '';
+        return;
+      }
+      actions.hidden = false;
+      queue.slice(0, 3).reverse().forEach((entry, reverseIndex, shown) => {
+        const depth = shown.length - 1 - reverseIndex;
+        const card = document.createElement('article');
+        card.className = `daily-card swipe-card${depth === 0 ? ' is-top' : ''}`;
+        card.style.setProperty('--depth', depth);
+        card.innerHTML = `<span class="daily-card-label">${kind === 'affairs' ? 'CURRENT AFFAIRS' : 'WORD OF THE DAY'} · ${entry.index + 1} / ${total}${reviewed.has(entry.index) ? ' · AGAIN' : ''}</span>
+          <div class="daily-card-content">${cardBody(kind, entry.item)}</div>
+          <span class="swipe-hint swipe-hint-known" aria-hidden="true">GOT IT</span>
+          <span class="swipe-hint swipe-hint-again" aria-hidden="true">AGAIN</span>`;
+        if (depth > 0) card.setAttribute('aria-hidden', 'true');
+        stack.append(card);
+        if (depth === 0) enableDrag(card);
+      });
+      const toReview = [...reviewed].filter((i) => queue.some((q) => q.index === i)).length;
+      progress.textContent = `${known} of ${total} known${toReview ? ` · ${toReview} to review` : ''}`;
+    }
+
+    function answer(result, card = stack.querySelector('.swipe-card.is-top')) {
+      if (!card || card.dataset.leaving) return;
+      card.dataset.leaving = '1';
+      const entry = queue.shift();
+      if (result === 'known') known += 1;
+      else { reviewed.add(entry.index); queue.push(entry); }
+      const direction = result === 'known' ? 1 : -1;
+      if (reducedMotion()) { render(); return; }
+      card.classList.add(result === 'known' ? 'show-known' : 'show-again');
+      card.style.transition = 'transform 320ms cubic-bezier(.2,.8,.2,1), opacity 320ms';
+      card.style.transform = `translateX(${direction * 130}%) rotate(${direction * 18}deg)`;
+      card.style.opacity = '0';
+      setTimeout(render, 300);
+    }
+
+    function enableDrag(card) {
+      let startX = 0, startY = 0, dx = 0, dragging = false, pointer = null;
+      card.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0 || event.target.closest('a, button')) return;
+        pointer = event.pointerId;
+        startX = event.clientX;
+        startY = event.clientY;
+        dx = 0;
+        dragging = false;
+      });
+      card.addEventListener('pointermove', (event) => {
+        if (event.pointerId !== pointer) return;
+        const moveX = event.clientX - startX;
+        if (!dragging) {
+          if (Math.abs(moveX) < 8 || Math.abs(moveX) < Math.abs(event.clientY - startY)) return;
+          dragging = true;
+          card.setPointerCapture(pointer);
+          card.classList.add('is-dragging');
+        }
+        dx = moveX;
+        card.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+        card.style.setProperty('--known', Math.max(0, Math.min(1, dx / 110)));
+        card.style.setProperty('--again', Math.max(0, Math.min(1, -dx / 110)));
+      });
+      const end = (event) => {
+        if (event.pointerId !== pointer) return;
+        pointer = null;
+        card.classList.remove('is-dragging');
+        if (!dragging) return;
+        dragging = false;
+        if (Math.abs(dx) > 110) answer(dx > 0 ? 'known' : 'again', card);
+        else {
+          card.style.transition = 'transform 300ms cubic-bezier(.2,.8,.2,1)';
+          card.style.transform = '';
+          card.style.setProperty('--known', 0);
+          card.style.setProperty('--again', 0);
+          setTimeout(() => { card.style.transition = ''; }, 300);
+        }
+      };
+      card.addEventListener('pointerup', end);
+      card.addEventListener('pointercancel', end);
+    }
+
+    host.querySelectorAll('.daily-tab').forEach((tab) => tab.addEventListener('click', () => start(tab.dataset.deck)));
+    host.querySelectorAll('[data-answer]').forEach((button) => button.addEventListener('click', () => answer(button.dataset.answer)));
+    deckEl.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') { event.preventDefault(); answer('known'); }
+      if (event.key === 'ArrowLeft') { event.preventDefault(); answer('again'); }
+    });
+    start(kind);
+  }
+
+  function openDailyLearning() {
+    if (!data) { pendingOpen = true; root.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    const backdrop = document.querySelector('#modalBackdrop');
+    const content = document.querySelector('#modalContent');
+    if (!backdrop || !content) { root.scrollIntoView({ behavior: 'smooth' }); return; }
+    content.replaceChildren();
+    const title = document.createElement('h2');
+    title.textContent = 'Your Daily Learning';
+    const intro = document.createElement('p');
+    intro.className = 'daily-modal-intro';
+    intro.textContent = 'Swipe right if you knew it, left to see it again. It takes two minutes.';
+    const host = document.createElement('div');
+    host.className = 'daily-modal-content';
+    content.append(title, intro, host);
+    mountDeck(host);
+    backdrop.hidden = false;
+  }
+
   async function init() {
+    const host = root.querySelector('.daily-host');
     try {
       const response = await fetch(`${API}/daily-learning/today`);
       const result = await response.json();
-      if (!response.ok || result.success === false || !result.data) { $('#dailyLearningDeck').innerHTML = '<p class="daily-empty">Today’s cards will appear here once published.</p>'; return; }
-      data = result.data;
-      $('#dailyLearningDate').textContent = new Date(data.date + 'T00:00:00+05:30').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-      $('#dailyAffairsCount').textContent = data.currentAffairs.length;
-      $('#dailyVocabularyCount').textContent = data.vocabulary.length;
-      render();
-      const key = 'setbget-daily-learning-seen';
-      if (pendingOpen) {
-        pendingOpen = false;
-        localStorage.setItem(key, data.date);
-        openDailyLearning();
-      } else if (localStorage.getItem(key) !== data.date) {
-        localStorage.setItem(key, data.date);
-        setTimeout(() => openDailyLearning(), 450);
+      if (!response.ok || result.success === false || !result.data) {
+        host.innerHTML = '<p class="daily-empty">Today’s cards will appear here once published.</p>';
+        return;
       }
-    } catch { $('#dailyLearningDeck').innerHTML = '<p class="daily-empty">Daily Learning is temporarily unavailable.</p>'; }
-  }
-  function openDailyLearning() {
-    if (!data || !Array.isArray(data.currentAffairs) || !Array.isArray(data.vocabulary)) {
-      pendingOpen = true;
-      root.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return;
+      data = result.data;
+      const date = new Date(`${data.date}T00:00:00+05:30`);
+      root.querySelector('[data-daily-date]').textContent = Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+      mountDeck(host);
+      if (pendingOpen) { pendingOpen = false; openDailyLearning(); }
+      else if (!storage.get(WELCOME_KEY)) {
+        storage.set(WELCOME_KEY, '1');
+        setTimeout(openDailyLearning, 600);
+      }
+    } catch {
+      host.innerHTML = '<p class="daily-empty">Daily Learning is temporarily unavailable.</p>';
     }
-    const backdrop = document.querySelector('#modalBackdrop'), content = document.querySelector('#modalContent');
-    if (!backdrop || !content) { root.scrollIntoView({ behavior: 'smooth' }); return; }
-    content.replaceChildren();
-    const title = document.createElement('h2'); title.textContent = 'Your Daily Learning';
-    const intro = document.createElement('p'); intro.className = 'daily-modal-intro'; intro.textContent = 'Two quick sessions to keep your preparation moving.';
-    const clone = root.cloneNode(true); clone.removeAttribute('id'); clone.classList.add('daily-modal-content');
-    content.append(title, intro, clone);
-    const modalDeck = clone.querySelector('#dailyLearningDeck'); modalDeck.removeAttribute('id');
-    const modalTabs = clone.querySelectorAll('.daily-tab');
-    const modalState = { active: 'affairs', index: 0 };
-    function modalRender() {
-      const list = modalState.active === 'affairs' ? data.currentAffairs : data.vocabulary;
-      const item = list[modalState.index];
-      const card = clone.querySelector('.daily-deck');
-      const details = modalState.active === 'affairs'
-        ? `${item.imageUrl ? `<img class="daily-card-image" src="${esc(item.imageUrl)}" alt="Illustration for ${esc(item.title)}" loading="lazy">` : ''}<span class="daily-card-label">CURRENT AFFAIRS · ${modalState.index+1} / ${list.length}</span><h3>${esc(item.title)}</h3><span class="daily-subheading">DETAILED EXPLANATION</span><p class="daily-card-copy">${esc(item.summary)}</p>${item.whyItMatters ? `<div class="daily-why"><span>WHY IT MATTERS</span><p>${esc(item.whyItMatters)}</p></div>` : ''}${(item.importantTakeaways?.length ? item.importantTakeaways : (item.takeaway ? [item.takeaway] : [])).length ? `<div class="daily-takeaway"><span>IMPORTANT TAKEAWAYS</span><ul>${(item.importantTakeaways?.length ? item.importantTakeaways : [item.takeaway]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}${item.source ? `<div class="daily-source">Source: ${esc(item.source)} ${item.sourceUrl ? `· <a href="${esc(item.sourceUrl)}" target="_blank" rel="noopener noreferrer">Read source ↗</a>` : ''}</div>` : ''}`
-        : `${item.imageUrl ? `<img class="daily-card-image daily-vocab-image" src="${esc(item.imageUrl)}" alt="Illustration for ${esc(item.word)}" loading="lazy">` : ''}<span class="daily-card-label">WORD OF THE DAY · ${modalState.index+1} / ${list.length}</span><div class="daily-word-line"><h3>${esc(item.word)}</h3><span>${esc(item.partOfSpeech)}</span></div>${item.pronunciation ? `<p class="daily-pronunciation">${esc(item.pronunciation)}</p>` : ''}<p class="daily-meaning">${esc(item.meaning)}</p><div class="daily-example"><span>IN A SENTENCE</span><p>“${esc(item.example)}”</p></div>${item.synonyms ? `<p class="daily-synonyms"><b>Synonyms:</b> ${esc(item.synonyms)}</p>` : ''}`
-      card.innerHTML = `<article class="daily-card"><div class="daily-card-content">${details}</div><div class="daily-card-footer"><span>SWIPE TO EXPLORE</span><div class="daily-controls"><button data-step="-1" ${modalState.index===0?'disabled':''}>←</button><span>${modalState.index+1} / ${list.length}</span><button data-step="1" ${modalState.index===list.length-1?'disabled':''}>→</button></div></div></article>`;
-      card.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => { modalState.index = Math.max(0, Math.min(list.length-1, modalState.index + Number(b.dataset.step))); modalRender(); }));
-    }
-    modalTabs.forEach(tab => tab.addEventListener('click', () => { modalState.active = tab.dataset.deck; modalState.index = 0; modalTabs.forEach(t => { const on=t===tab; t.classList.toggle('is-active',on); t.setAttribute('aria-selected',String(on)); }); modalRender(); }));
-    let x=0; modalDeck.addEventListener('touchstart',e=>{x=e.changedTouches[0].clientX},{passive:true}); modalDeck.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-x;if(Math.abs(d)>45){const list=modalState.active==='affairs'?data.currentAffairs:data.vocabulary;modalState.index=Math.max(0,Math.min(list.length-1,modalState.index+(d<0?1:-1)));modalRender()}},{passive:true});
-    modalRender(); backdrop.hidden = false;
   }
-  document.addEventListener('click', e => { if (e.target.closest('a[href="#daily-learning"]')) { e.preventDefault(); openDailyLearning(); } });
+
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('a[href="#daily-learning"]')) { event.preventDefault(); openDailyLearning(); }
+  });
   window.addEventListener('setbget:daily-learning-open', openDailyLearning);
   init();
 })();

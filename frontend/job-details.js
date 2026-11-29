@@ -757,6 +757,7 @@
     const items = [
       ["navigation.home", "/", "home"],
       ["navigation.jobs", "/jobs", "work"],
+      ["navigation.tools", "/tools/", "document"],
       ["navigation.communities", "/communities", "people"],
       ["navigation.services", "/services", "list"],
     ];
@@ -885,6 +886,19 @@
         parsedDeadline.getTime() < Date.now(),
       );
     const header = el("header", "job-detail-header");
+    if (parsedDeadline && !Number.isNaN(parsedDeadline.getTime())) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const end = new Date(parsedDeadline);
+      end.setHours(0, 0, 0, 0);
+      const left = Math.round((end - today) / 86400000);
+      const countdown = el("div", "job-detail-countdown");
+      countdown.append(
+        el("strong", left <= 3 ? "is-urgent" : "", closed ? "0" : String(Math.max(left, 0))),
+        el("span", "", closed ? "Applications closed" : left <= 0 ? "Last day to apply" : `day${left === 1 ? "" : "s"} left to apply`),
+      );
+      header.append(countdown);
+    }
     if (job.organization)
       header.append(el("p", "job-detail-eyebrow", job.organization));
     header.append(el("h1", "", job.title));
