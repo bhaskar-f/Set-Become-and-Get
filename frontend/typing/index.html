@@ -8,63 +8,74 @@
     <title>Typing Arena: free typing test | SetBGet</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wght@500..800&family=Anek+Bangla:wght@500..800&family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link rel="icon" href="/favicon.ico" type="image/x-icon" />
     <link rel="stylesheet" href="/paper.css" />
     <script defer src="/analytics.js"></script>
+    <script defer src="/page-i18n.js"></script>
+    <script defer src="/paper-ui.js"></script>
     <script defer src="/typing/typing.js"></script>
   </head>
   <body class="paper-standalone">
     <header class="paper-page-header">
       <a class="paper-brand" href="/" aria-label="SetBGet home"><img src="/logo.png" alt="SetBGet" /></a>
       <nav class="paper-page-nav" aria-label="Main navigation">
-        <a href="/jobs">Jobs</a>
-        <a href="/tools/">Tools</a>
-        <a href="/typing/" aria-current="page">Typing Arena</a>
-        <a href="/communities">Communities</a>
+        <a href="/jobs" data-t="nav.jobs">Jobs</a>
+        <a href="/tools/" data-t="nav.tools">Tools</a>
+        <a href="/typing/" aria-current="page" data-t="nav.typing">Typing Arena</a>
+        <a href="/communities" data-t="nav.communities">Communities</a>
       </nav>
-      <span class="paper-privacy">Best: <strong id="typingBest">0</strong> WPM</span>
+      <label class="locale-selector-label">
+        <select id="localeSelector" aria-label="Language">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
+          <option value="bn">বাংলা</option>
+        </select>
+      </label>
     </header>
 
     <main class="paper-page">
       <div class="typing-top">
-        <h1>Typing Arena</h1>
+        <div>
+          <h1 data-t="typingTitle">Typing Arena</h1>
+          <p class="paper-privacy"><span data-t="best">Best</span>: <strong id="typingBest">0</strong> WPM</p>
+        </div>
         <div class="tool-chips" role="group" aria-label="Test length">
-          <button type="button" class="tool-chip" data-length="30" aria-pressed="false">30 sec</button>
-          <button type="button" class="tool-chip" data-length="60" aria-pressed="true">1 min</button>
-          <button type="button" class="tool-chip" data-length="120" aria-pressed="false">2 min</button>
+          <button type="button" class="tool-chip" data-length="30" aria-pressed="false" data-t="len30">30 sec</button>
+          <button type="button" class="tool-chip" data-length="60" aria-pressed="true" data-t="len60">1 min</button>
+          <button type="button" class="tool-chip" data-length="120" aria-pressed="false" data-t="len120">2 min</button>
         </div>
       </div>
 
       <section id="typingStage">
         <div class="typing-stats" aria-live="off">
-          <p><strong id="typingTime" class="is-red">60</strong> seconds</p>
-          <p><strong id="typingWpm">0</strong> WPM</p>
-          <p><strong id="typingAcc">100</strong>% accuracy</p>
+          <p><strong id="typingTime" class="is-red">60</strong> <span data-t="seconds">seconds</span></p>
+          <p><strong id="typingWpm">0</strong> <span data-t="wpm">WPM</span></p>
+          <p><strong id="typingAcc">100</strong><span data-t="accuracy">% accuracy</span></p>
         </div>
         <div class="typing-paper" aria-hidden="true"><p id="typingWords"></p></div>
-        <label class="tool-field typing-input">Type here. The timer starts with your first key.
-          <input id="typingInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Start typing" />
+        <label class="tool-field typing-input"><span data-t="typeHere">Type here. The timer starts with your first key.</span>
+          <input id="typingInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Start typing" data-t-placeholder="startTyping" />
         </label>
-        <button type="button" class="typing-restart" id="typingRestart">Restart (Esc)</button>
+        <button type="button" class="typing-restart" id="typingRestart" data-t="restart">Restart (Esc)</button>
       </section>
 
       <section id="typingResult" class="typing-slip" hidden aria-live="polite">
-        <span class="tool-result-label">RESULT SLIP · <span id="slipLength">60</span> SECONDS</span>
-        <p class="slip-wpm"><strong id="slipWpm">0</strong> words per minute</p>
+        <span class="tool-result-label" id="slipLabel">RESULT SLIP · 60 SECONDS</span>
+        <p class="slip-wpm"><strong id="slipWpm">0</strong> <span data-t="wordsPerMinute">words per minute</span></p>
         <dl class="slip-facts">
-          <dt>Accuracy</dt><dd id="slipAcc">0%</dd>
-          <dt>Correct words</dt><dd id="slipWords">0</dd>
-          <dt>Letters to practise</dt><dd id="slipWeak">none</dd>
+          <dt data-t="accuracyLabel">Accuracy</dt><dd id="slipAcc">0%</dd>
+          <dt data-t="correctWords">Correct words</dt><dd id="slipWords">0</dd>
+          <dt data-t="practise">Letters to practise</dt><dd id="slipWeak">none</dd>
         </dl>
-        <span class="paper-stamp slip-stamp" id="slipBest" hidden>NEW BEST</span>
-        <button type="button" class="tool-action" id="typingAgain">Type again</button>
+        <span class="paper-stamp slip-stamp" id="slipBest" hidden data-t="newBest">NEW BEST</span>
+        <button type="button" class="tool-action" id="typingAgain" data-t="typeAgain">Type again</button>
       </section>
-      <p class="tool-note">Practice only. Not an official exam score. Your best score is saved on this device.</p>
+      <p class="tool-note" data-t="typingNote">English typing practice. Not an official exam score. Your best score is saved on this device.</p>
     </main>
 
     <footer class="paper-page-footer">
-      <a href="/">Home</a><a href="/jobs">Jobs</a><a href="/tools/">Tools</a><a href="/number-rush/">Number Rush</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
+      <a href="/" data-t="foot.home">Home</a><a href="/jobs" data-t="nav.jobs">Jobs</a><a href="/tools/" data-t="nav.tools">Tools</a><a href="/number-rush/" data-t="foot.numberRush">Number Rush</a><a href="/privacy" data-t="foot.privacy">Privacy</a><a href="/terms" data-t="foot.terms">Terms</a>
     </footer>
   </body>
 </html>

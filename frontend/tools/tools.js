@@ -1,6 +1,7 @@
 // File tools. Every file is processed in the browser and never uploaded.
 // The PDF library (/tools/pdf.js) loads only when someone makes a PDF.
 (() => {
+const T = (key, values) => (window.SetBGetPageI18n ? window.SetBGetPageI18n.t(key, values) : key);
 let pdfLibrary = null;
 function loadPdfLibrary() {
   if (window.SetBGetPDF) return Promise.resolve(window.SetBGetPDF);
@@ -9,7 +10,7 @@ function loadPdfLibrary() {
       const script = document.createElement("script");
       script.src = "/tools/pdf.js";
       script.onload = () => resolve(window.SetBGetPDF);
-      script.onerror = () => { pdfLibrary = null; reject(new Error("The PDF tool could not load. Check your connection and try again.")); };
+      script.onerror = () => { pdfLibrary = null; reject(new Error("pdf-library-load-failed")); };
       document.head.append(script);
     });
   }
@@ -75,26 +76,33 @@ function dropTarget(label, input, onFiles) {
 /* ---------- Photo and signature ---------- */
 const PRESETS = {
   photo: [
-    { id: "p-a", label: "Common: 200 × 230 px, 20–50 KB", w: 200, h: 230, min: 20, max: 50 },
-    { id: "p-b", label: "Common: 413 × 531 px, 20–50 KB", w: 413, h: 531, min: 20, max: 50 },
-    { id: "p-c", label: "Passport style: 350 × 450 px, 20–100 KB", w: 350, h: 450, min: 20, max: 100 },
+    { id: "p-a", tag: "presetCommon", w: 200, h: 230, min: 20, max: 50 },
+    { id: "p-b", tag: "presetCommon", w: 413, h: 531, min: 20, max: 50 },
+    { id: "p-c", tag: "presetPassport", w: 350, h: 450, min: 20, max: 100 },
   ],
   signature: [
-    { id: "s-a", label: "Common: 140 × 60 px, 10–20 KB", w: 140, h: 60, min: 10, max: 20 },
-    { id: "s-b", label: "Common: 350 × 150 px, 10–20 KB", w: 350, h: 150, min: 10, max: 20 },
-    { id: "s-c", label: "Larger: 500 × 200 px, 10–40 KB", w: 500, h: 200, min: 10, max: 40 },
+    { id: "s-a", tag: "presetCommon", w: 140, h: 60, min: 10, max: 20 },
+    { id: "s-b", tag: "presetCommon", w: 350, h: 150, min: 10, max: 20 },
+    { id: "s-c", tag: "presetLarger", w: 500, h: 200, min: 10, max: 40 },
   ],
 };
-const resize = { kind: "photo", image: null };
+const resize = { kind: "photo", image: null, posX: 0.5, posY: 0.5 };
 const presetSelect = $("#resizePreset");
 const fields = { w: $("#resizeWidth"), h: $("#resizeHeight"), min: $("#resizeMin"), max: $("#resizeMax") };
+const presetLabel = (preset) => `${T(preset.tag)}: ${preset.w} × ${preset.h} px, ${preset.min}–${preset.max} KB`;
 
-function fillPresets() {
+function fillPresets(keepSelection = false) {
+  const selected = presetSelect.value;
   presetSelect.replaceChildren(
-    ...PRESETS[resize.kind].map((preset) => new Option(preset.label, preset.id)),
-    new Option("My own size", "custom"),
+    ...PRESETS[resize.kind].map((preset) => new Option(presetLabel(preset), preset.id)),
+    new Option(T("presetCustom"), "custom"),
   );
-  applyPreset(PRESETS[resize.kind][0]);
+  if (keepSelection && selected) presetSelect.value = selected;
+  else applyPreset(PRESETS[resize.kind][0]);
+}
+function kindText() {
+  $("#resizeChoose").textContent = T(`choose_${resize.kind}`);
+  if (!$("#resizeWaiting").hidden && !resize.image) $("#resizeWaiting").textContent = T(`wait_${resize.kind}`);
 }
 function applyPreset(preset) {
   fields.w.value = preset.w;
@@ -111,8 +119,41 @@ function rule() {
   return { w, h, min, max };
 }
 
+// Where the photo sits inside a frame of width fw and height fh (cover, then zoom, then the drag position).
+function placement(fw, fh) {
+  const image = resize.image;
+  const zoom = Number($("#resizeZoom").value) / 100;
+  const scale = Math.max(fw / image.naturalWidth, fh / image.naturalHeight) * zoom;
+  const w = image.naturalWidth * scale;
+  const h = image.naturalHeight * scale;
+  return { x: (fw - w) * resize.posX, y: (fh - h) * resize.posY, w, h };
+}
+function layoutCrop() {
+  if (!resize.image) return;
+  const r = rule();
+  const frame = $("#resizeFrame");
+  frame.style.aspectRatio = `${r.w} / ${r.h}`;
+  const rect = frame.getBoundingClientRect();
+  if (!rect.width) return;
+  const box = placement(rect.width, rect.height);
+  const img = $("#resizeCropImg");
+  img.style.width = `${box.w}px`;
+  img.style.height = `${box.h}px`;
+  img.style.transform = `translate(${box.x}px, ${box.y}px)`;
+}
+function nudge(dxPixels, dyPixels) {
+  const rect = $("#resizeFrame").getBoundingClientRect();
+  const box = placement(rect.width, rect.height);
+  const spareX = rect.width - box.w;
+  const spareY = rect.height - box.h;
+  if (spareX) resize.posX = Math.min(1, Math.max(0, resize.posX + dxPixels / spareX));
+  if (spareY) resize.posY = Math.min(1, Math.max(0, resize.posY + dyPixels / spareY));
+  layoutCrop();
+  rerun();
+}
 async function runResize() {
   if (!resize.image) return;
+  layoutCrop();
   const r = rule();
   const image = resize.image;
   const canvas = document.createElement("canvas");
@@ -121,14 +162,9 @@ async function runResize() {
   const context = canvas.getContext("2d");
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, r.w, r.h);
-  const zoom = Number($("#resizeZoom").value) / 100;
-  const scale = Math.max(r.w / image.naturalWidth, r.h / image.naturalHeight) * zoom;
-  const dw = image.naturalWidth * scale;
-  const dh = image.naturalHeight * scale;
-  const x = (r.w - dw) * (Number($("#resizeX").value) / 100);
-  const y = (r.h - dh) * (Number($("#resizeY").value) / 100);
+  const box = placement(r.w, r.h);
   context.imageSmoothingQuality = "high";
-  context.drawImage(image, x, y, dw, dh);
+  context.drawImage(image, box.x, box.y, box.w, box.h);
 
   let best = await toBlob(canvas, "image/jpeg", 0.95);
   if (best.size > r.max * 1024) {
@@ -143,33 +179,64 @@ async function runResize() {
   const size = kb(best.size);
   const fits = size >= r.min && size <= r.max;
   const url = setUrl("resize", best);
-  $("#resizePreview").src = url;
   $("#resizeKb").textContent = size;
   $("#resizeDims").textContent = `${r.w} × ${r.h} px · JPG`;
   const scaleMax = Math.max(r.max * 1.6, size * 1.1);
   $("#resizeBand").style.cssText = `left:${(r.min / scaleMax) * 100}%;width:${((r.max - r.min) / scaleMax) * 100}%`;
   $("#resizeNeedle").style.left = `${Math.min(100, (size / scaleMax) * 100)}%`;
   $("#resizeVerdict").textContent = fits
-    ? `Inside the ${r.min}–${r.max} KB range.`
+    ? T("verdictFits", { min: r.min, max: r.max })
     : size > r.max
-      ? `Still above ${r.max} KB. Try a smaller width and height.`
-      : `Below ${r.min} KB. Try a clearer original or a larger size.`;
+      ? T("verdictBig", { max: r.max })
+      : T("verdictSmall", { min: r.min });
   const download = $("#resizeDownload");
   download.href = url;
   download.download = `setbget-${resize.kind}-${r.w}x${r.h}.jpg`;
-  download.textContent = `Download ${resize.kind}`;
+  download.textContent = T(`download_${resize.kind}`);
   const stamp = $("#resizeStamp");
   stamp.hidden = !fits;
   if (fits) { stamp.style.animation = "none"; void stamp.offsetWidth; stamp.style.animation = ""; }
   $("#resizeWaiting").hidden = true;
+  const wasHidden = $("#resizeOutput").hidden;
   $("#resizeOutput").hidden = false;
+  if (wasHidden) layoutCrop();
 }
 const rerun = debounce(runResize);
+
+{
+  const frame = $("#resizeFrame");
+  let last = null;
+  frame.addEventListener("pointerdown", (event) => {
+    if (!resize.image) return;
+    last = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    frame.setPointerCapture(event.pointerId);
+    frame.classList.add("is-dragging");
+  });
+  frame.addEventListener("pointermove", (event) => {
+    if (!last || event.pointerId !== last.id) return;
+    const dx = event.clientX - last.x;
+    const dy = event.clientY - last.y;
+    last.x = event.clientX;
+    last.y = event.clientY;
+    nudge(dx, dy);
+  });
+  const end = () => { last = null; frame.classList.remove("is-dragging"); };
+  frame.addEventListener("pointerup", end);
+  frame.addEventListener("pointercancel", end);
+  frame.addEventListener("keydown", (event) => {
+    const step = event.shiftKey ? 24 : 8;
+    const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    if (!moves[event.key]) return;
+    event.preventDefault();
+    nudge(...moves[event.key]);
+  });
+  window.addEventListener("resize", debounce(layoutCrop, 100));
+}
 
 $$("[data-kind]").forEach((chip) => chip.addEventListener("click", () => {
   resize.kind = chip.dataset.kind;
   $$("[data-kind]").forEach((item) => item.setAttribute("aria-pressed", String(item === chip)));
-  $$("[data-noun]").forEach((item) => { item.textContent = resize.kind; });
+  kindText();
   fillPresets();
   runResize();
 }));
@@ -179,7 +246,7 @@ presetSelect.addEventListener("change", () => {
   runResize();
 });
 Object.values(fields).forEach((input) => input.addEventListener("input", () => { presetSelect.value = "custom"; rerun(); }));
-["#resizeZoom", "#resizeX", "#resizeY"].forEach((id) => $(id).addEventListener("input", rerun));
+$("#resizeZoom").addEventListener("input", () => { layoutCrop(); rerun(); });
 dropTarget($("#resizeDrop"), $("#resizeFile"), async ([file]) => {
   try {
     const { image, url } = await loadImage(file);
@@ -188,21 +255,24 @@ dropTarget($("#resizeDrop"), $("#resizeFile"), async ([file]) => {
     resize.image = image;
     const source = $("#resizeSource");
     source.src = url;
-    source.alt = `Your original ${resize.kind}`;
+    source.alt = "";
     source.hidden = false;
     $("#resizeEmpty").hidden = true;
     const info = $("#resizeSourceInfo");
-    info.textContent = `${image.naturalWidth} × ${image.naturalHeight} px · ${Math.round(file.size / 1024)} KB · tap to change`;
+    info.textContent = `${image.naturalWidth} × ${image.naturalHeight} px · ${Math.round(file.size / 1024)} KB · ${T("tapToChange")}`;
     info.hidden = false;
-    ["#resizeZoom"].forEach((id) => { $(id).value = 100; });
-    ["#resizeX", "#resizeY"].forEach((id) => { $(id).value = 50; });
+    $("#resizeZoom").value = 100;
+    resize.posX = 0.5;
+    resize.posY = 0.5;
+    $("#resizeCropImg").src = url;
     await runResize();
   } catch (error) {
     $("#resizeWaiting").hidden = false;
-    $("#resizeWaiting").textContent = error.message;
+    $("#resizeWaiting").textContent = T("chooseImageHint");
   }
 });
 fillPresets();
+kindText();
 
 /* ---------- Make one PDF ---------- */
 let pdfItems = [];
@@ -213,15 +283,15 @@ function renderPdfList() {
     const name = document.createElement("span");
     name.textContent = file.name;
     const meta = document.createElement("small");
-    meta.textContent = `${file.type === "application/pdf" ? "PDF" : "Image"} · ${Math.max(1, Math.round(file.size / 1024))} KB`;
+    meta.textContent = `${file.type === "application/pdf" ? T("kindPdf") : T("kindImage")} · ${Math.max(1, Math.round(file.size / 1024))} KB`;
     const text = document.createElement("span");
     text.className = "tool-list-text";
     text.append(name, meta);
-    const buttons = [["↑", "Move up", -1], ["↓", "Move down", 1], ["✕", "Remove", 0]].map(([label, aria, move]) => {
+    const buttons = [["↑", "moveUp", -1], ["↓", "moveDown", 1], ["✕", "remove", 0]].map(([label, aria, move]) => {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = label;
-      button.setAttribute("aria-label", `${aria}: ${file.name}`);
+      button.setAttribute("aria-label", `${T(aria)}: ${file.name}`);
       button.disabled = (move === -1 && index === 0) || (move === 1 && index === pdfItems.length - 1);
       button.addEventListener("click", () => {
         if (move === 0) pdfItems.splice(index, 1);
@@ -251,7 +321,7 @@ $("#pdfMake").addEventListener("click", async () => {
   const status = $("#pdfStatus");
   const button = $("#pdfMake");
   button.disabled = true;
-  status.textContent = "Putting your pages together…";
+  status.textContent = T("pdfWorking");
   try {
     const { PDFDocument } = await loadPdfLibrary();
     const output = await PDFDocument.create();
@@ -275,13 +345,13 @@ $("#pdfMake").addEventListener("click", async () => {
     const link = $("#pdfDownload");
     link.href = setUrl("pdf", blob);
     link.hidden = false;
-    status.textContent = `Done: ${output.getPageCount()} page${output.getPageCount() === 1 ? "" : "s"}, ${kb(blob.size)} KB.`;
+    status.textContent = T("pdfDone", { n: output.getPageCount(), kb: kb(blob.size) });
   } catch (error) {
     status.textContent = /encrypt/i.test(error.message)
-      ? "One PDF is password-protected and cannot be joined."
-      : /could not load/.test(error.message)
-        ? error.message
-        : "Something went wrong with one of the files. Remove it and try again.";
+      ? T("pdfLocked")
+      : /load-failed/.test(error.message)
+        ? T("pdfLoadFailed")
+        : T("pdfFailed");
   } finally {
     button.disabled = pdfItems.length === 0;
   }
@@ -305,7 +375,7 @@ async function runConvert() {
   const quality = Number($("#convertQuality").value) / 100;
   const blob = await toBlob(canvas, convert.format, quality);
   if (!blob || (convert.format === "image/webp" && blob.type !== "image/webp")) {
-    $("#convertInfo").textContent = "This browser cannot make WEBP files. Choose JPG or PNG.";
+    $("#convertInfo").textContent = T("noWebp");
     $("#convertDownload").hidden = true;
     return;
   }
@@ -313,9 +383,11 @@ async function runConvert() {
   const link = $("#convertDownload");
   link.href = setUrl("convert", blob);
   link.download = `${convert.name}.${extension}`;
-  link.textContent = `Download ${extension.toUpperCase()}`;
+  link.textContent = T("downloadExt", { ext: extension.toUpperCase() });
   link.hidden = false;
-  $("#convertInfo").textContent = `${image.naturalWidth} × ${image.naturalHeight} px · ${kb(blob.size)} KB`;
+  const info = $("#convertInfo");
+  delete info.dataset.t;
+  info.textContent = `${image.naturalWidth} × ${image.naturalHeight} px · ${kb(blob.size)} KB`;
 }
 const rerunConvert = debounce(runConvert);
 $$("[data-format]").forEach((chip) => chip.addEventListener("click", () => {
@@ -334,12 +406,110 @@ dropTarget($("#convertFile").closest("label"), $("#convertFile"), async ([file])
     convert.name = file.name.replace(/\.[^.]+$/, "") || "image";
     const source = $("#convertSource");
     source.src = url;
-    source.alt = "Image to convert";
+    source.alt = "";
     source.hidden = false;
     $("#convertEmpty").hidden = true;
     await runConvert();
   } catch (error) {
-    $("#convertInfo").textContent = error.message;
+    $("#convertInfo").textContent = T("chooseImageHint");
+  }
+});
+
+/* ---------- Compress PDF ---------- */
+let pdfJs = null;
+async function loadPdfJs() {
+  if (!pdfJs) {
+    pdfJs = import("/tools/pdfjs/pdf.min.mjs").then((library) => {
+      library.GlobalWorkerOptions.workerSrc = "/tools/pdfjs/pdf.worker.min.mjs";
+      return library;
+    }).catch((error) => { pdfJs = null; throw error; });
+  }
+  return pdfJs;
+}
+const LEVELS = { light: { scale: 1.6, quality: 0.78 }, balanced: { scale: 1.25, quality: 0.62 }, strong: { scale: 1, quality: 0.45 } };
+const compress = { file: null, level: "balanced" };
+async function compressOnce(library, PDFDocument, bytes, scale, quality, onPage) {
+  const task = library.getDocument({ data: bytes.slice(0), isEvalSupported: false });
+  const source = await task.promise;
+  const output = await PDFDocument.create();
+  for (let number = 1; number <= source.numPages; number++) {
+    onPage(number, source.numPages);
+    const page = await source.getPage(number);
+    const size = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: context, viewport }).promise;
+    const jpeg = await output.embedJpg(new Uint8Array(await (await toBlob(canvas, "image/jpeg", quality)).arrayBuffer()));
+    output.addPage([size.width, size.height]).drawImage(jpeg, { x: 0, y: 0, width: size.width, height: size.height });
+    page.cleanup();
+  }
+  await task.destroy();
+  return new Blob([await output.save()], { type: "application/pdf" });
+}
+$$("[data-level]").forEach((chip) => chip.addEventListener("click", () => {
+  compress.level = chip.dataset.level;
+  $$("[data-level]").forEach((item) => item.setAttribute("aria-pressed", String(item === chip)));
+}));
+dropTarget($("#compressFile").closest("label"), $("#compressFile"), ([file]) => {
+  if (file.type !== "application/pdf") { $("#compressStatus").textContent = T("compressNotPdf"); return; }
+  compress.file = file;
+  $("#compressEmpty").hidden = true;
+  const info = $("#compressSourceInfo");
+  info.textContent = `${file.name} · ${kb(file.size)} KB · ${T("tapToChange")}`;
+  info.hidden = false;
+  $("#compressRun").disabled = false;
+  $("#compressDownload").hidden = true;
+  $("#compressStamp").hidden = true;
+  $("#compressStatus").textContent = "";
+});
+$("#compressRun").addEventListener("click", async () => {
+  if (!compress.file) return;
+  const button = $("#compressRun");
+  const status = $("#compressStatus");
+  const target = Number($("#compressTarget").value) || 0;
+  button.disabled = true;
+  $("#compressStamp").hidden = true;
+  $("#compressDownload").hidden = true;
+  status.textContent = T("compressLoading");
+  try {
+    const [library, { PDFDocument }] = await Promise.all([loadPdfJs(), loadPdfLibrary()]);
+    const bytes = new Uint8Array(await compress.file.arrayBuffer());
+    let { scale, quality } = LEVELS[compress.level];
+    let blob = null;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      blob = await compressOnce(library, PDFDocument, bytes, scale, quality, (page, total) => {
+        status.textContent = T(attempt ? "compressTrying" : "compressPage", { page, total });
+      });
+      if (!target || blob.size <= target * 1024) break;
+      scale = Math.max(0.7, scale * 0.8);
+      quality = Math.max(0.3, quality - 0.12);
+    }
+    const before = kb(compress.file.size);
+    const after = kb(blob.size);
+    const link = $("#compressDownload");
+    if (blob.size >= compress.file.size) {
+      status.textContent = T("compressAlready", { before });
+      return;
+    }
+    link.href = setUrl("compress", blob);
+    link.download = `${compress.file.name.replace(/\.pdf$/i, "")}-compressed.pdf`;
+    link.hidden = false;
+    const stamp = $("#compressStamp");
+    stamp.hidden = false;
+    stamp.style.animation = "none";
+    void stamp.offsetWidth;
+    stamp.style.animation = "";
+    status.textContent = T("compressResult", { before, after, pct: Math.round((1 - blob.size / compress.file.size) * 100) }) + (target && after > target ? T("compressStill", { target }) : "");
+  } catch (error) {
+    console.error("Compress PDF failed:", error);
+    status.textContent = /password/i.test(error?.name || error?.message || "") ? T("compressLocked") : T("compressFailed");
+  } finally {
+    button.disabled = !compress.file;
   }
 });
 
@@ -365,24 +535,35 @@ $("#ageForm").addEventListener("submit", (event) => {
   $("#ageOutput").hidden = false;
   if (birth > cutoff) {
     $("#ageYears").textContent = "0";
-    $("#ageDetail").textContent = "The date of birth is after the cut-off date. Check both dates.";
+    $("#ageDetail").textContent = T("ageAfter");
     stamp.hidden = true;
     return;
   }
   const age = ageOn(birth, cutoff);
-  const dateText = cutoff.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const localeTag = { en: "en-GB", hi: "hi-IN", bn: "bn-IN" }[window.SetBGetPageI18n?.locale] || "en-GB";
+  const dateText = cutoff.toLocaleDateString(localeTag, { day: "numeric", month: "long", year: "numeric" });
   $("#ageYears").textContent = age.years;
-  $("#ageDetail").textContent = `${age.years} years, ${age.months} months and ${age.days} days on ${dateText}.`;
+  $("#ageDetail").textContent = T("ageDetail", { y: age.years, m: age.months, d: age.days, date: dateText });
   const min = $("#ageMin").value === "" ? null : Number($("#ageMin").value);
   const max = $("#ageMax").value === "" ? null : Number($("#ageMax").value);
   if (min === null && max === null) { stamp.hidden = true; return; }
   const tooYoung = min !== null && age.years < min;
   const tooOld = max !== null && age.years > max;
-  stamp.textContent = tooYoung || tooOld ? "OUTSIDE LIMIT" : "WITHIN LIMIT";
+  stamp.textContent = tooYoung || tooOld ? T("outside") : T("within");
   stamp.classList.toggle("is-ink", !(tooYoung || tooOld));
   stamp.hidden = false;
   stamp.style.animation = "none";
   void stamp.offsetWidth;
   stamp.style.animation = "";
+});
+
+// Refresh text made by this script when the language changes.
+document.addEventListener("setbget:localechange", () => {
+  fillPresets(true);
+  kindText();
+  if (resize.image) runResize();
+  if (pdfItems.length) renderPdfList();
+  if (convert.image) runConvert();
+  if (!$("#ageOutput").hidden) $("#ageForm").requestSubmit();
 });
 })();

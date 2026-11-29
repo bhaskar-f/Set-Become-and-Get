@@ -2,6 +2,7 @@
 (() => {
   const BANK = "the public service notice says that every candidate should read the rules with care before the last date and keep a copy of the form with the fee receipt for future use during the selection process of the board time work home state exam paper date office result list post apply skill study learn today water light river train school number answer letter report record order people country city village value level point focus steady quick simple clear right begin finish keep make take give read write type speed practice target goal daily morning evening change power field group member support system detail section rule law court bank road health energy market food plan test rank score merit seat vacancy".split(" ");
   const $ = (selector) => document.querySelector(selector);
+  const T = (key, values) => (window.SetBGetPageI18n ? window.SetBGetPageI18n.t(key, values) : key);
   const STORE = "setbget-typing-best";
   const readBest = () => { try { return Number(localStorage.getItem(STORE)) || 0; } catch { return 0; } };
   const saveBest = (value) => { try { localStorage.setItem(STORE, String(value)); } catch { /* storage unavailable */ } };
@@ -69,11 +70,11 @@
     const isBest = score > best && score > 0;
     if (isBest) saveBest(score);
     $("#typingBest").textContent = Math.max(best, score);
-    $("#slipLength").textContent = length;
+    $("#slipLabel").textContent = T("resultSlip", { n: length });
     $("#slipWpm").textContent = score;
     $("#slipAcc").textContent = `${accuracy()}%`;
     $("#slipWords").textContent = state.results.filter(Boolean).length;
-    $("#slipWeak").textContent = Object.keys(state.miss).sort((a, b) => state.miss[b] - state.miss[a]).slice(0, 4).join("  ") || "none";
+    $("#slipWeak").textContent = Object.keys(state.miss).sort((a, b) => state.miss[b] - state.miss[a]).slice(0, 4).join("  ") || T("none");
     $("#slipBest").hidden = !isBest;
     $("#typingInput").disabled = true;
     $("#typingStage").hidden = true;

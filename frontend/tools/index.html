@@ -3,57 +3,67 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Free file tools for government job applications: resize photos and signatures, make PDFs, convert images and check your age on the cut-off date. Files never leave your device." />
+    <meta name="description" content="Free file tools for government job applications: resize photos and signatures, make and compress PDFs, convert images and check your age on the cut-off date. Files never leave your device." />
     <link rel="canonical" href="https://www.setbget.in/tools/" />
     <title>File tools for job applications | SetBGet</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wght@500..800&family=Anek+Bangla:wght@500..800&family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&display=swap" rel="stylesheet" />
     <link rel="icon" href="/favicon.ico" type="image/x-icon" />
     <link rel="stylesheet" href="/paper.css" />
     <script defer src="/analytics.js"></script>
+    <script defer src="/page-i18n.js"></script>
+    <script defer src="/paper-ui.js"></script>
     <script defer src="/tools/tools.js"></script>
   </head>
   <body class="paper-standalone">
     <header class="paper-page-header">
       <a class="paper-brand" href="/" aria-label="SetBGet home"><img src="/logo.png" alt="SetBGet" /></a>
       <nav class="paper-page-nav" aria-label="Main navigation">
-        <a href="/jobs">Jobs</a>
-        <a href="/tools/" aria-current="page">Tools</a>
-        <a href="/typing/">Typing Arena</a>
-        <a href="/communities">Communities</a>
+        <a href="/jobs" data-t="nav.jobs">Jobs</a>
+        <a href="/tools/" aria-current="page" data-t="nav.tools">Tools</a>
+        <a href="/typing/" data-t="nav.typing">Typing Arena</a>
+        <a href="/communities" data-t="nav.communities">Communities</a>
       </nav>
-      <span class="paper-privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>Files stay on your device</span>
+      <label class="locale-selector-label">
+        <select id="localeSelector" aria-label="Language">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
+          <option value="bn">বাংলা</option>
+        </select>
+      </label>
     </header>
 
     <main class="paper-page">
-      <h1>File tools</h1>
-      <p class="paper-page-lede">Get your application papers ready. Nothing is uploaded; everything happens in your browser.</p>
+      <h1 data-t="toolsTitle">File tools</h1>
+      <p class="paper-page-lede"><span data-t="toolsLede">Get your application papers ready. Nothing is uploaded; everything happens in your browser.</span>
+        <span class="paper-privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg><span data-t="privacy">Files stay on your device</span></span></p>
 
       <div class="tool-tabs" role="tablist" aria-label="Choose a tool">
-        <button type="button" role="tab" id="tab-resize" aria-controls="panel-resize" data-tab="resize">Photo and signature</button>
-        <button type="button" role="tab" id="tab-pdf" aria-controls="panel-pdf" data-tab="pdf">Make one PDF</button>
-        <button type="button" role="tab" id="tab-convert" aria-controls="panel-convert" data-tab="convert">Convert images</button>
-        <button type="button" role="tab" id="tab-age" aria-controls="panel-age" data-tab="age">Age on cut-off date</button>
+        <button type="button" role="tab" id="tab-resize" aria-controls="panel-resize" data-tab="resize" data-t="tabResize">Photo and signature</button>
+        <button type="button" role="tab" id="tab-pdf" aria-controls="panel-pdf" data-tab="pdf" data-t="tabPdf">Make one PDF</button>
+        <button type="button" role="tab" id="tab-compress" aria-controls="panel-compress" data-tab="compress" data-t="tabCompress">Compress PDF</button>
+        <button type="button" role="tab" id="tab-convert" aria-controls="panel-convert" data-tab="convert" data-t="tabConvert">Convert images</button>
+        <button type="button" role="tab" id="tab-age" aria-controls="panel-age" data-tab="age" data-t="tabAge">Age on cut-off date</button>
       </div>
 
       <!-- Photo and signature -->
       <section class="tool-panel" role="tabpanel" id="panel-resize" aria-labelledby="tab-resize" data-panel="resize">
         <div class="tool-settings">
           <div class="tool-chips" role="group" aria-label="What are you resizing">
-            <button type="button" class="tool-chip" data-kind="photo" aria-pressed="true">Photo</button>
-            <button type="button" class="tool-chip" data-kind="signature" aria-pressed="false">Signature</button>
+            <button type="button" class="tool-chip" data-kind="photo" aria-pressed="true" data-t="kindPhoto">Photo</button>
+            <button type="button" class="tool-chip" data-kind="signature" aria-pressed="false" data-t="kindSignature">Signature</button>
           </div>
-          <label class="tool-field">Size rule
+          <label class="tool-field"><span data-t="sizeRule">Size rule</span>
             <select id="resizePreset"></select>
           </label>
           <div class="tool-numbers">
-            <label class="tool-field">Width (px)<input id="resizeWidth" type="number" min="20" max="4000" inputmode="numeric" /></label>
-            <label class="tool-field">Height (px)<input id="resizeHeight" type="number" min="20" max="4000" inputmode="numeric" /></label>
-            <label class="tool-field">Min KB<input id="resizeMin" type="number" min="1" max="5000" inputmode="numeric" /></label>
-            <label class="tool-field">Max KB<input id="resizeMax" type="number" min="1" max="5000" inputmode="numeric" /></label>
+            <label class="tool-field"><span data-t="width">Width (px)</span><input id="resizeWidth" type="number" min="20" max="4000" inputmode="numeric" /></label>
+            <label class="tool-field"><span data-t="height">Height (px)</span><input id="resizeHeight" type="number" min="20" max="4000" inputmode="numeric" /></label>
+            <label class="tool-field"><span data-t="minKb">Min KB</span><input id="resizeMin" type="number" min="1" max="5000" inputmode="numeric" /></label>
+            <label class="tool-field"><span data-t="maxKb">Max KB</span><input id="resizeMax" type="number" min="1" max="5000" inputmode="numeric" /></label>
           </div>
-          <p class="tool-note">Sizes vary by exam. Always copy the size from the official notice.</p>
+          <p class="tool-note" data-t="sizeNote">Sizes vary by exam. Always copy the size from the official notice.</p>
         </div>
 
         <div class="tool-work">
@@ -61,56 +71,84 @@
             <input id="resizeFile" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
             <span class="tool-drop-empty" id="resizeEmpty">
               <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 32V10M15 19l9-9 9 9M8 32v8h32v-8"></path></svg>
-              <strong>Choose your <span data-noun>photo</span></strong>
-              <span>JPG, PNG or WEBP. Tap to pick, or drop a file here.</span>
+              <strong id="resizeChoose">Choose your photo</strong>
+              <span data-t="dropHint">JPG, PNG or WEBP. Tap to pick, or drop a file here.</span>
             </span>
             <img id="resizeSource" alt="" hidden />
             <span class="tool-drop-info" id="resizeSourceInfo" hidden></span>
           </label>
 
           <section class="tool-result" aria-live="polite">
-            <span class="tool-result-label">READY FILE</span>
-            <p class="tool-waiting" id="resizeWaiting">Your resized <span data-noun>photo</span> will appear here.</p>
+            <span class="tool-result-label" data-t="readyFile">READY FILE</span>
+            <p class="tool-waiting" id="resizeWaiting">Your resized photo will appear here.</p>
             <div id="resizeOutput" hidden>
               <div class="tool-result-row">
-                <img id="resizePreview" alt="Resized preview" />
+                <div class="crop-frame" id="resizeFrame" tabindex="0" role="img" data-t-aria="cropAria" aria-label="Your framed picture. Drag to move it, or use the arrow keys.">
+                  <img id="resizeCropImg" alt="" draggable="false" />
+                </div>
                 <p><strong id="resizeKb">0</strong> KB<br /><span id="resizeDims"></span></p>
               </div>
+              <p class="tool-note" data-t="cropHint">Drag the picture inside the frame to position it. Arrow keys work too.</p>
+              <label class="tool-field"><span data-t="zoom">Zoom</span><input id="resizeZoom" type="range" min="100" max="300" value="100" /></label>
               <div class="tool-meter" aria-hidden="true"><span id="resizeBand"></span><span id="resizeNeedle"></span></div>
               <p id="resizeVerdict"></p>
-              <div class="tool-adjust">
-                <label class="tool-field">Zoom<input id="resizeZoom" type="range" min="100" max="250" value="100" /></label>
-                <label class="tool-field">Move left or right<input id="resizeX" type="range" min="0" max="100" value="50" /></label>
-                <label class="tool-field">Move up or down<input id="resizeY" type="range" min="0" max="100" value="50" /></label>
-              </div>
               <a class="tool-download" id="resizeDownload" download>Download</a>
             </div>
-            <span class="paper-stamp tool-stamp" id="resizeStamp" hidden>FITS</span>
+            <span class="paper-stamp tool-stamp" id="resizeStamp" hidden data-t="fits">FITS</span>
           </section>
         </div>
       </section>
 
-      <!-- PDF -->
+      <!-- Make one PDF -->
       <section class="tool-panel" role="tabpanel" id="panel-pdf" aria-labelledby="tab-pdf" data-panel="pdf" hidden>
         <div class="tool-work">
           <label class="tool-drop">
             <input id="pdfFiles" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp" class="visually-hidden" />
             <span class="tool-drop-empty">
               <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><path d="M16 24h16M16 31h16M24 19v17"></path></svg>
-              <strong>Add PDFs or photos</strong>
-              <span>Certificates, marksheets or scanned pages. Add as many as you need.</span>
+              <strong data-t="addFiles">Add PDFs or photos</strong>
+              <span data-t="addFilesHint">Certificates, marksheets or scanned pages. Add as many as you need.</span>
             </span>
           </label>
           <section class="tool-result">
-            <span class="tool-result-label">PAGES IN ORDER</span>
-            <p class="tool-waiting" id="pdfEmpty">Added files appear here. Use the arrows to change the order.</p>
+            <span class="tool-result-label" data-t="pagesOrder">PAGES IN ORDER</span>
+            <p class="tool-waiting" id="pdfEmpty" data-t="pdfEmpty">Added files appear here. Use the arrows to change the order.</p>
             <ol class="tool-list" id="pdfList"></ol>
-            <button type="button" class="tool-action" id="pdfMake" disabled>Make one PDF</button>
+            <button type="button" class="tool-action" id="pdfMake" disabled data-t="makePdf">Make one PDF</button>
             <p id="pdfStatus" aria-live="polite"></p>
-            <a class="tool-download" id="pdfDownload" download="setbget-documents.pdf" hidden>Download PDF</a>
+            <a class="tool-download" id="pdfDownload" download="setbget-documents.pdf" hidden data-t="downloadPdf">Download PDF</a>
           </section>
         </div>
-        <p class="tool-note">Photos are placed one per A4 page. Password-protected PDFs cannot be joined.</p>
+        <p class="tool-note" data-t="pdfNote">Photos are placed one per A4 page. Password-protected PDFs cannot be joined.</p>
+      </section>
+
+      <!-- Compress PDF -->
+      <section class="tool-panel" role="tabpanel" id="panel-compress" aria-labelledby="tab-compress" data-panel="compress" hidden>
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="compressFile" type="file" accept="application/pdf" class="visually-hidden" />
+            <span class="tool-drop-empty" id="compressEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><path d="M24 18v14M18 26l6 6 6-6"></path></svg>
+              <strong data-t="compressPick">Choose a PDF</strong>
+              <span data-t="compressPickHint">For example a certificate that is over the upload limit.</span>
+            </span>
+            <span class="tool-drop-info" id="compressSourceInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="howSmall">HOW SMALL</span>
+            <div class="tool-chips" role="group" aria-label="Compression strength">
+              <button type="button" class="tool-chip" data-level="light" aria-pressed="false" data-t="levelLight">Light</button>
+              <button type="button" class="tool-chip" data-level="balanced" aria-pressed="true" data-t="levelBalanced">Balanced</button>
+              <button type="button" class="tool-chip" data-level="strong" aria-pressed="false" data-t="levelStrong">Strong</button>
+            </div>
+            <label class="tool-field"><span data-t="keepUnder">Keep under (KB, optional)</span><input id="compressTarget" type="number" min="20" max="20000" inputmode="numeric" placeholder="300" /></label>
+            <button type="button" class="tool-action" id="compressRun" disabled data-t="compressRun">Compress PDF</button>
+            <p id="compressStatus"></p>
+            <a class="tool-download" id="compressDownload" download hidden data-t="downloadPdf">Download PDF</a>
+            <span class="paper-stamp tool-stamp" id="compressStamp" hidden data-t="smaller">SMALLER</span>
+          </section>
+        </div>
+        <p class="tool-note" data-t="compressNote">Compression turns each page into a picture, so text can no longer be selected. Check that the result is still easy to read before you upload it.</p>
       </section>
 
       <!-- Convert -->
@@ -120,20 +158,20 @@
             <input id="convertFile" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
             <span class="tool-drop-empty" id="convertEmpty">
               <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18h26l-6-6M40 30H14l6 6"></path></svg>
-              <strong>Choose an image</strong>
-              <span>JPG, PNG or WEBP.</span>
+              <strong data-t="chooseImage">Choose an image</strong>
+              <span data-t="chooseImageHint">JPG, PNG or WEBP.</span>
             </span>
             <img id="convertSource" alt="" hidden />
           </label>
           <section class="tool-result" aria-live="polite">
-            <span class="tool-result-label">CONVERT TO</span>
+            <span class="tool-result-label" data-t="convertTo">CONVERT TO</span>
             <div class="tool-chips" role="group" aria-label="Output format">
               <button type="button" class="tool-chip" data-format="image/jpeg" aria-pressed="true">JPG</button>
               <button type="button" class="tool-chip" data-format="image/png" aria-pressed="false">PNG</button>
               <button type="button" class="tool-chip" data-format="image/webp" aria-pressed="false">WEBP</button>
             </div>
-            <label class="tool-field" id="convertQualityField">Quality <span id="convertQualityValue">90</span>%<input id="convertQuality" type="range" min="30" max="100" value="90" /></label>
-            <p id="convertInfo" class="tool-waiting">Pick an image to convert.</p>
+            <label class="tool-field" id="convertQualityField"><span><span data-t="quality">Quality</span> <span id="convertQualityValue">90</span>%</span><input id="convertQuality" type="range" min="30" max="100" value="90" /></label>
+            <p id="convertInfo" class="tool-waiting" data-t="convertWaiting">Pick an image to convert.</p>
             <a class="tool-download" id="convertDownload" download hidden>Download</a>
           </section>
         </div>
@@ -142,26 +180,26 @@
       <!-- Age -->
       <section class="tool-panel" role="tabpanel" id="panel-age" aria-labelledby="tab-age" data-panel="age" hidden>
         <form class="tool-age" id="ageForm">
-          <label class="tool-field">Your date of birth<input id="ageDob" type="date" required /></label>
-          <label class="tool-field">Cut-off date from the notice<input id="ageCutoff" type="date" required /></label>
-          <label class="tool-field">Minimum age (optional)<input id="ageMin" type="number" min="0" max="80" inputmode="numeric" /></label>
-          <label class="tool-field">Maximum age (optional)<input id="ageMax" type="number" min="0" max="80" inputmode="numeric" /></label>
-          <button type="submit" class="tool-action">Calculate</button>
+          <label class="tool-field"><span data-t="dob">Your date of birth</span><input id="ageDob" type="date" required /></label>
+          <label class="tool-field"><span data-t="cutoff">Cut-off date from the notice</span><input id="ageCutoff" type="date" required /></label>
+          <label class="tool-field"><span data-t="minAge">Minimum age (optional)</span><input id="ageMin" type="number" min="0" max="80" inputmode="numeric" /></label>
+          <label class="tool-field"><span data-t="maxAge">Maximum age (optional)</span><input id="ageMax" type="number" min="0" max="80" inputmode="numeric" /></label>
+          <button type="submit" class="tool-action" data-t="calculate">Calculate</button>
         </form>
         <section class="tool-result tool-age-result" aria-live="polite">
-          <p class="tool-waiting" id="ageEmpty">Your exact age on the cut-off date appears here.</p>
+          <p class="tool-waiting" id="ageEmpty" data-t="ageEmpty">Your exact age on the cut-off date appears here.</p>
           <div id="ageOutput" hidden>
-            <p class="tool-age-years"><strong id="ageYears"></strong> years</p>
+            <p class="tool-age-years"><strong id="ageYears"></strong> <span data-t="years">years</span></p>
             <p id="ageDetail"></p>
             <span class="paper-stamp" id="ageStamp" hidden></span>
           </div>
-          <p class="tool-note">Category relaxations (for example SC, ST, OBC, PwBD) are not added. Check them in the notice.</p>
+          <p class="tool-note" data-t="relaxNote">Category relaxations (for example SC, ST, OBC, PwBD) are not added. Check them in the notice.</p>
         </section>
       </section>
     </main>
 
     <footer class="paper-page-footer">
-      <a href="/">Home</a><a href="/jobs">Jobs</a><a href="/typing/">Typing Arena</a><a href="/faqs">FAQs</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
+      <a href="/" data-t="foot.home">Home</a><a href="/jobs" data-t="nav.jobs">Jobs</a><a href="/typing/" data-t="nav.typing">Typing Arena</a><a href="/faqs" data-t="foot.faqs">FAQs</a><a href="/privacy" data-t="foot.privacy">Privacy</a><a href="/terms" data-t="foot.terms">Terms</a>
     </footer>
   </body>
 </html>
