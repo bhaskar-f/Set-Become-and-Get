@@ -52,9 +52,6 @@ esbuild.buildSync({
 });
 for (const name of ['index.html', 'typing.js'])
   fs.copyFileSync(path.join(root, 'typing', name), path.join(output, 'typing', name));
-fs.mkdirSync(path.join(output, 'typing', 'academy'), { recursive: true });
-for (const name of ['index.html', 'academy.css', 'academy.js'])
-  fs.copyFileSync(path.join(root, 'typing', name === 'index.html' ? 'academy/index.html' : name), path.join(output, 'typing', 'academy', name));
 // PDF rendering for "Compress PDF" (patched pdfjs-dist), loaded only when used.
 fs.mkdirSync(path.join(output, 'tools', 'pdfjs'), { recursive: true });
 for (const name of ['pdf.min.mjs', 'pdf.worker.min.mjs'])
@@ -63,7 +60,7 @@ for (const name of ['pdf.min.mjs', 'pdf.worker.min.mjs'])
 // it for a year without asking again, and every release is still picked up at once.
 const versionedAsset = new Map();
 const keepAddress = new Set(['/analytics.js', '/offline-connectivity.js', '/api-config.js']);
-for (const page of ['index.html', path.join('tools', 'index.html'), path.join('typing', 'index.html'), path.join('typing', 'academy', 'index.html')]) {
+for (const page of ['index.html', path.join('tools', 'index.html'), path.join('typing', 'index.html')]) {
   const pagePath = path.join(output, page);
   const html = fs.readFileSync(pagePath, 'utf8').replace(/(href|src)="(\/[\w./-]+\.(?:css|js))"/g, (match, attribute, asset) => {
     if (keepAddress.has(asset) || !fs.existsSync(path.join(output, asset))) return match;
@@ -89,7 +86,7 @@ for (const page of ['index.html', path.join('tools', 'index.html'), path.join('t
 }
 fs.writeFileSync(path.join(output, 'api-config.js'), `window.JPEDIA_CONFIG = Object.freeze({ API_BASE_URL: ${JSON.stringify(apiBase.replace(/\/$/, ''))} });\n`);
 const canonicalHost = 'https://www.setbget.in';
-const publicRoutes = ['/', '/jobs', '/communities', '/faqs', '/boards', '/services', '/services/preparation', '/services/eligibility', '/privacy', '/terms', '/about', '/contact', '/tools/', '/typing/', '/typing/academy/'];
+const publicRoutes = ['/', '/jobs', '/communities', '/faqs', '/boards', '/services', '/services/preparation', '/services/eligibility', '/privacy', '/terms', '/about', '/contact', '/tools/', '/typing/'];
 const escapeXml = value => String(value).replace(/[<>&'\"]/g, char => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '\"': '&quot;' })[char]);
 async function writeSitemap() {
   const urls = new Set(publicRoutes.map(route => `${canonicalHost}${route}`));
