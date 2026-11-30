@@ -3059,6 +3059,17 @@
     );
     return payload;
   }
+  // The three addresses behind the job page's buttons. Text links inside the article do not fill these.
+  const JOB_LINKS = [
+    ["officialNotificationUrl", "Official notification URL"],
+    ["officialApplyUrl", "Official apply URL"],
+    ["officialWebsite", "Official website"],
+  ];
+  const withScheme = (value) => {
+    const text = String(value || "").trim();
+    return !text || /^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`;
+  };
+  const readJobLinks = (form) => Object.fromEntries(JOB_LINKS.map(([name]) => [name, withScheme(form.elements[name].value)]));
   function previewJob(job, readOnly = false) {
     const dialog = el("dialog", "admin-dialog admin-job-preview"),
       article = el("article", "admin-preview-content");
@@ -3074,6 +3085,8 @@
     if (job.title) article.append(el("h1", "", job.title));
     if (job.organization || job.board?.name || job.board)
       article.append(el("p", "", `${job.organization || ""}${job.board?.name ? `${job.organization ? " · " : ""}${job.board.name}` : job.board ? `${job.organization ? " · " : ""}Board selected` : ""}`));
+    article.append(el("h2", "", "Links on the job page"));
+    JOB_LINKS.forEach(([name, label]) => article.append(el("p", "", `${label}: ${job[name] || "Not added"}`)));
     const addRows = (title, headers, items) => {
       if (!items?.length) return;
       article.append(
@@ -3227,6 +3240,13 @@
       ? Array.isArray(templateData?.contentDocument) ? templateData.contentDocument : []
       : job.contentDocument?.length ? job.contentDocument : legacyDocument(job);
     const initialTranslations = isNew ? templateData?.contentTranslations || {} : job.contentTranslations || {};
+    const linkPanel = el("section", "admin-repeater");
+    linkPanel.append(
+      el("h2", "", "Job links"),
+      el("p", "admin-muted", "These fill the buttons and official links on the job page. A link typed inside the article stays only in the article."),
+    );
+    JOB_LINKS.forEach(([name, label]) => field(linkPanel, label, name, "text", job?.[name] || "", { inputmode: "url", placeholder: "https://" }));
+    form.append(linkPanel);
     const blocksEditor = addDocumentEditor(
       form,
       initialDocument,
@@ -3270,7 +3290,7 @@
         const contentTranslations = { ...(job.contentTranslations || {}) };
         for (const [locale, values] of Object.entries(previewTranslations || {}))
           contentTranslations[locale] = { ...(contentTranslations[locale] || {}), ...values };
-        previewJob({ ...job, contentDocument: readDocument(blocksEditor), contentTranslations });
+        previewJob({ ...job, ...readJobLinks(form), contentDocument: readDocument(blocksEditor), contentTranslations });
       }
       catch (error) { feedback.replaceChildren(notice(error.message, "is-error")); }
     }, "is-secondary"));
@@ -3281,7 +3301,7 @@
           save.disabled = true;
           feedback.replaceChildren();
           try {
-            await api(`/jobs/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ contentDocument: readDocument(blocksEditor), ...(blocksEditor.readTranslations() ? { contentTranslations: blocksEditor.readTranslations() } : {}) }) });
+            await api(`/jobs/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ ...readJobLinks(form), contentDocument: readDocument(blocksEditor), ...(blocksEditor.readTranslations() ? { contentTranslations: blocksEditor.readTranslations() } : {}) }) });
             await api(`/jobs/${encodeURIComponent(id)}/submit-review`, { method: "POST" });
             feedback.replaceChildren(notice("Submitted for review."));
             setTimeout(() => location.assign("/admin/jobs"), 700);
@@ -3298,7 +3318,7 @@
       feedback.replaceChildren();
       try {
         const richTranslations = blocksEditor.readTranslations();
-        const payload = { contentDocument: readDocument(blocksEditor), ...(richTranslations ? { contentTranslations: richTranslations } : {}) };
+        const payload = { ...readJobLinks(form), contentDocument: readDocument(blocksEditor), ...(richTranslations ? { contentTranslations: richTranslations } : {}) };
         const response = isNew
           ? await api("/jobs", { method: "POST", body: JSON.stringify(payload) })
           : await api(`/jobs/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(payload) });
