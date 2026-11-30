@@ -42,6 +42,59 @@ function debounce(fn, wait = 180) {
   return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), wait); };
 }
 
+/* ---------- Preview of the finished file ---------- */
+const PREVIEW_PAGES = 6;
+const previewRuns = new Map();
+function previewBox(link) {
+  const id = `${link.id}Preview`;
+  let box = document.getElementById(id);
+  if (!box) {
+    box = Object.assign(document.createElement("div"), { id, className: "tool-preview" });
+    link.before(box);
+  }
+  previewRuns.set(id, (previewRuns.get(id) || 0) + 1);
+  return box;
+}
+function clearPreview(link) {
+  const box = previewBox(link);
+  box.replaceChildren();
+  box.hidden = true;
+}
+function previewParts(box, url) {
+  const title = Object.assign(document.createElement("span"), { className: "tool-result-label", textContent: T("preview") });
+  const pages = Object.assign(document.createElement("div"), { className: "tool-preview-pages" });
+  const open = Object.assign(document.createElement("a"), { href: url, target: "_blank", rel: "noopener", textContent: T("openFull") });
+  box.replaceChildren(title, pages, open);
+  box.hidden = false;
+  return pages;
+}
+function showImagePreview(link, url) {
+  previewParts(previewBox(link), url).append(Object.assign(document.createElement("img"), { src: url, alt: T("preview") }));
+}
+// Pages are drawn on canvases because many phone browsers cannot show a PDF inside a page.
+async function showPdfPreview(link, blob, url) {
+  const box = previewBox(link);
+  const run = previewRuns.get(box.id);
+  const pages = previewParts(box, url);
+  try {
+    const library = await loadPdfJs();
+    const task = library.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false });
+    const source = await task.promise;
+    for (let number = 1; number <= Math.min(source.numPages, PREVIEW_PAGES) && previewRuns.get(box.id) === run; number++) {
+      const page = await source.getPage(number);
+      const viewport = page.getViewport({ scale: 900 / page.getViewport({ scale: 1 }).width });
+      const canvas = Object.assign(document.createElement("canvas"), { width: Math.ceil(viewport.width), height: Math.ceil(viewport.height) });
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+      if (previewRuns.get(box.id) === run) pages.append(canvas);
+    }
+    if (source.numPages > PREVIEW_PAGES && previewRuns.get(box.id) === run)
+      pages.append(Object.assign(document.createElement("p"), { textContent: T("morePages", { n: source.numPages - PREVIEW_PAGES }) }));
+    await task.destroy();
+  } catch (error) {
+    console.error("PDF preview failed:", error);
+  }
+}
+
 /* ---------- Tabs ---------- */
 const tabs = $$("[data-tab]");
 function showTab(id, focus = false) {
@@ -86,7 +139,7 @@ const PRESETS = {
     { id: "s-c", tag: "presetLarger", w: 500, h: 200, min: 10, max: 40 },
   ],
 };
-const resize = { kind: "photo", image: null, posX: 0.5, posY: 0.5 };
+const resize = { kind: "photo", fit: "fill", image: null, posX: 0.5, posY: 0.5 };
 const presetSelect = $("#resizePreset");
 const fields = { w: $("#resizeWidth"), h: $("#resizeHeight"), min: $("#resizeMin"), max: $("#resizeMax") };
 const presetLabel = (preset) => `${T(preset.tag)}: ${preset.w} × ${preset.h} px, ${preset.min}–${preset.max} KB`;
@@ -119,11 +172,13 @@ function rule() {
   return { w, h, min, max };
 }
 
-// Where the photo sits inside a frame of width fw and height fh (cover, then zoom, then the drag position).
+// Where the photo sits inside a frame of width fw and height fh. "fill" crops the overflow, "fit" keeps the
+// whole picture with white edges, "stretch" forces the exact shape. Zoom and drag apply to the first two.
 function placement(fw, fh) {
   const image = resize.image;
   const zoom = Number($("#resizeZoom").value) / 100;
-  const scale = Math.max(fw / image.naturalWidth, fh / image.naturalHeight) * zoom;
+  if (resize.fit === "stretch") return { x: 0, y: 0, w: fw, h: fh };
+  const scale = (resize.fit === "fit" ? Math.min : Math.max)(fw / image.naturalWidth, fh / image.naturalHeight) * zoom;
   const w = image.naturalWidth * scale;
   const h = image.naturalHeight * scale;
   return { x: (fw - w) * resize.posX, y: (fh - h) * resize.posY, w, h };
@@ -176,6 +231,10 @@ async function runResize() {
       if (blob.size <= r.max * 1024) { best = blob; low = middle; } else high = middle;
     }
   }
+  if (best.size < r.min * 1024) {
+    const sharpest = await toBlob(canvas, "image/jpeg", 1);
+    if (sharpest.size <= r.max * 1024) best = sharpest;
+  }
   const size = kb(best.size);
   const fits = size >= r.min && size <= r.max;
   const url = setUrl("resize", best);
@@ -191,6 +250,7 @@ async function runResize() {
       : T("verdictSmall", { min: r.min });
   const download = $("#resizeDownload");
   download.href = url;
+  showImagePreview(download, url);
   download.download = `setbget-${resize.kind}-${r.w}x${r.h}.jpg`;
   download.textContent = T(`download_${resize.kind}`);
   const stamp = $("#resizeStamp");
@@ -246,6 +306,15 @@ presetSelect.addEventListener("change", () => {
   runResize();
 });
 Object.values(fields).forEach((input) => input.addEventListener("input", () => { presetSelect.value = "custom"; rerun(); }));
+$$("[data-fit]").forEach((chip) => chip.addEventListener("click", () => {
+  resize.fit = chip.dataset.fit;
+  $$("[data-fit]").forEach((item) => item.setAttribute("aria-pressed", String(item === chip)));
+  $("#resizeZoom").value = 100;
+  $("#resizeZoom").disabled = resize.fit === "stretch";
+  resize.posX = 0.5;
+  resize.posY = 0.5;
+  runResize();
+}));
 $("#resizeZoom").addEventListener("input", () => { layoutCrop(); rerun(); });
 dropTarget($("#resizeDrop"), $("#resizeFile"), async ([file]) => {
   try {
@@ -306,6 +375,7 @@ function renderPdfList() {
   $("#pdfEmpty").hidden = pdfItems.length > 0;
   $("#pdfMake").disabled = pdfItems.length === 0;
   $("#pdfDownload").hidden = true;
+  clearPreview($("#pdfDownload"));
   $("#pdfStatus").textContent = "";
 }
 async function imageToPngBytes(file) {
@@ -345,6 +415,7 @@ $("#pdfMake").addEventListener("click", async () => {
     const link = $("#pdfDownload");
     link.href = setUrl("pdf", blob);
     link.hidden = false;
+    showPdfPreview(link, blob, link.href);
     status.textContent = T("pdfDone", { n: output.getPageCount(), kb: kb(blob.size) });
   } catch (error) {
     status.textContent = /encrypt/i.test(error.message)
@@ -377,6 +448,7 @@ async function runConvert() {
   if (!blob || (convert.format === "image/webp" && blob.type !== "image/webp")) {
     $("#convertInfo").textContent = T("noWebp");
     $("#convertDownload").hidden = true;
+    clearPreview($("#convertDownload"));
     return;
   }
   const extension = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[convert.format];
@@ -385,6 +457,7 @@ async function runConvert() {
   link.download = `${convert.name}.${extension}`;
   link.textContent = T("downloadExt", { ext: extension.toUpperCase() });
   link.hidden = false;
+  showImagePreview(link, link.href);
   const info = $("#convertInfo");
   delete info.dataset.t;
   info.textContent = `${image.naturalWidth} × ${image.naturalHeight} px · ${kb(blob.size)} KB`;
@@ -464,6 +537,7 @@ dropTarget($("#compressFile").closest("label"), $("#compressFile"), ([file]) => 
   info.hidden = false;
   $("#compressRun").disabled = false;
   $("#compressDownload").hidden = true;
+  clearPreview($("#compressDownload"));
   $("#compressStamp").hidden = true;
   $("#compressStatus").textContent = "";
 });
@@ -475,6 +549,7 @@ $("#compressRun").addEventListener("click", async () => {
   button.disabled = true;
   $("#compressStamp").hidden = true;
   $("#compressDownload").hidden = true;
+  clearPreview($("#compressDownload"));
   status.textContent = T("compressLoading");
   try {
     const [library, { PDFDocument }] = await Promise.all([loadPdfJs(), loadPdfLibrary()]);
@@ -499,6 +574,7 @@ $("#compressRun").addEventListener("click", async () => {
     link.href = setUrl("compress", blob);
     link.download = `${compress.file.name.replace(/\.pdf$/i, "")}-compressed.pdf`;
     link.hidden = false;
+    showPdfPreview(link, blob, link.href);
     const stamp = $("#compressStamp");
     stamp.hidden = false;
     stamp.style.animation = "none";

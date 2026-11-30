@@ -65,7 +65,7 @@ body:not(.admin-shell) :is(input, select, textarea):focus,
 body:not(.admin-shell) :is(input, select, textarea):focus-visible {
   outline: none;
   border-color: var(--ink);
-  box-shadow: 0 0 0 3px rgba(23, 21, 18, 0.12);
+  box-shadow: 0 0 0 1px var(--ink);
 }
 body:not(.admin-shell) :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
   border: 1.5px solid var(--ink);
@@ -1698,7 +1698,7 @@ body:not(.admin-shell) .paper-hero .search-row {
   box-shadow: var(--sheet-shadow);
   transition: box-shadow 200ms;
 }
-body:not(.admin-shell) .paper-hero .search-row:focus-within { box-shadow: 0 0 0 4px rgba(23, 21, 18, 0.12); }
+body:not(.admin-shell) .paper-hero .search-row:focus-within { box-shadow: 0 0 0 1px var(--ink), var(--sheet-shadow); }
 body:not(.admin-shell) .paper-hero .search-row input {
   flex: 1 1 0;
   width: 0;
@@ -1998,3 +1998,11 @@ body:not(.admin-shell) .board-picker-row:hover { border-color: var(--ink); backg
   .slip-rank li { font-size: 9px; }
   .slip-rank li[aria-current] span { padding: 2px; font-size: 9.5px; transform: rotate(-3deg); }
 }
+
+/* ---------- Finished file preview ---------- */
+.tool-preview { display: grid; gap: 8px; width: 100%; min-width: 0; }
+.tool-preview[hidden] { display: none; }
+.tool-preview-pages { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; max-height: 420px; overflow: auto; padding: 12px; border: 1px solid var(--rule-soft); border-radius: 8px; background: var(--desk); }
+.tool-preview-pages img, .tool-preview-pages canvas { max-width: 100%; height: auto; background: #fff; box-shadow: var(--sheet-shadow); }
+.tool-preview-pages canvas { width: min(100%, 360px); }
+.tool-preview > a { justify-self: start; color: var(--ink); font-size: 13px; font-weight: 700; text-decoration: underline; }

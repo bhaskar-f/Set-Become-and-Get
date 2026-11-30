@@ -88,6 +88,11 @@
                 </div>
                 <p><strong id="resizeKb">0</strong> KB<br /><span id="resizeDims"></span></p>
               </div>
+              <div class="tool-chips" role="group" aria-label="Fit">
+                <button type="button" class="tool-chip" data-fit="fill" aria-pressed="true" data-t="fitFill">Crop to fill</button>
+                <button type="button" class="tool-chip" data-fit="fit" aria-pressed="false" data-t="fitWhole">Fit whole picture</button>
+                <button type="button" class="tool-chip" data-fit="stretch" aria-pressed="false" data-t="fitStretch">Stretch</button>
+              </div>
               <p class="tool-note" data-t="cropHint">Drag the picture inside the frame to position it. Arrow keys work too.</p>
               <label class="tool-field"><span data-t="zoom">Zoom</span><input id="resizeZoom" type="range" min="100" max="300" value="100" /></label>
               <div class="tool-meter" aria-hidden="true"><span id="resizeBand"></span><span id="resizeNeedle"></span></div>
