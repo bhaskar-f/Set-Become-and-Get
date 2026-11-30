@@ -88,7 +88,7 @@
     const at = RANKS.reduce((found, rank, i) => (score >= rank[1] ? i : found), 0);
     $("#slipRank").replaceChildren(...RANKS.map(([key], i) => {
       const step = document.createElement("li");
-      step.textContent = T(key);
+      step.append(Object.assign(document.createElement("span"), { textContent: T(key) }));
       if (i <= at) step.className = "is-reached";
       if (i === at) step.setAttribute("aria-current", "true");
       return step;
