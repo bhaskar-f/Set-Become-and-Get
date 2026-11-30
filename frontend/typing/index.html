@@ -47,6 +47,16 @@
         </div>
       </div>
 
+      <div class="tool-chips typing-levels" role="group" aria-label="Level">
+        <span data-t="levelLabel">Level</span>
+        <button type="button" class="tool-chip" data-level="1" aria-pressed="false" aria-label="Level 1">1</button>
+        <button type="button" class="tool-chip" data-level="2" aria-pressed="false" aria-label="Level 2">2</button>
+        <button type="button" class="tool-chip" data-level="3" aria-pressed="false" aria-label="Level 3">3</button>
+        <button type="button" class="tool-chip" data-level="4" aria-pressed="false" aria-label="Level 4">4</button>
+        <button type="button" class="tool-chip" data-level="5" aria-pressed="false" aria-label="Level 5">5</button>
+      </div>
+      <p class="tool-note" id="typingGoal" aria-live="polite"></p>
+
       <section id="typingStage">
         <div class="typing-stats" aria-live="off">
           <p><strong id="typingTime" class="is-red">60</strong> <span data-t="seconds">seconds</span></p>
@@ -63,12 +73,16 @@
       <section id="typingResult" class="typing-slip" hidden aria-live="polite">
         <span class="tool-result-label" id="slipLabel">RESULT SLIP · 60 SECONDS</span>
         <p class="slip-wpm"><strong id="slipWpm">0</strong> <span data-t="wordsPerMinute">words per minute</span></p>
+        <ol class="slip-rank" id="slipRank" aria-label="Your typing rank"></ol>
+        <p class="tool-note" id="slipRankNote"></p>
         <dl class="slip-facts">
           <dt data-t="accuracyLabel">Accuracy</dt><dd id="slipAcc">0%</dd>
           <dt data-t="correctWords">Correct words</dt><dd id="slipWords">0</dd>
           <dt data-t="practise">Letters to practise</dt><dd id="slipWeak">none</dd>
         </dl>
         <span class="paper-stamp slip-stamp" id="slipBest" hidden data-t="newBest">NEW BEST</span>
+        <p id="slipLevel"></p>
+        <button type="button" class="tool-action" id="typingNext" hidden data-t="nextLevel">Next level</button>
         <button type="button" class="tool-action" id="typingAgain" data-t="typeAgain">Type again</button>
       </section>
       <p class="tool-note" data-t="typingNote">English typing practice. Not an official exam score. Your best score is saved on this device.</p>

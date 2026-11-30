@@ -1982,3 +1982,12 @@ body:not(.admin-shell) .board-picker-row:hover { border-color: var(--ink); backg
   .paper-loader-sheet::after { display: none; }
   .nav-progress { transform: scaleX(0.6); }
 }
+
+/* ---------- Typing levels ---------- */
+.typing-levels { align-items: center; margin-top: 14px; }
+.typing-levels .tool-chip { min-width: 44px; }
+.typing-levels .tool-chip:disabled { opacity: 0.4; border-style: dashed; cursor: not-allowed; }
+.slip-rank { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 14px 0 6px; padding: 0; list-style: none; }
+.slip-rank li { padding-top: 8px; border-top: 6px solid var(--rule-soft); color: var(--pencil); font-size: 11px; text-align: center; overflow-wrap: anywhere; }
+.slip-rank li.is-reached { border-top-color: var(--sindoor); }
+.slip-rank li[aria-current] { color: var(--ink); font-weight: 700; }
