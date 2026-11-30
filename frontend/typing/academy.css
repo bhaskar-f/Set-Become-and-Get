@@ -270,3 +270,9 @@ body.academy-page .academy-typing-input{width:100%;min-height:50px;padding:10px 
 .academy-key.is-target{background:var(--finger-color,#EA4A1F);border-color:var(--finger-color,#EA4A1F);color:#171512;box-shadow:0 3px 0 color-mix(in srgb,var(--finger-color,#EA4A1F) 68%,#171512);transform:translateY(-2px)}
 .academy-space-key.is-target{color:#fff}
 .academy-hands-colour{display:none!important}
+
+/* Static colour-coded hand guide and matching live keyboard key */
+.academy-hands-art{width:100%;max-width:250px;margin:0 auto;aspect-ratio:2/1;position:relative}
+.academy-hands-image{display:block;width:100%;height:100%;object-fit:contain;position:relative;z-index:1}
+.academy-key.is-target{background:var(--finger-color)!important;border-color:var(--finger-color)!important;color:#171512!important;box-shadow:0 3px 0 color-mix(in srgb,var(--finger-color) 68%,#171512)!important;transform:translateY(-2px)}
+.academy-key[data-finger="thumb"].is-target{color:#fff!important}
