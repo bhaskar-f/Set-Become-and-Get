@@ -22,6 +22,9 @@
           ?.setAttribute("content", "noindex, follow");
       }
     </script>
+    <script>
+      if (!/^\/(index\.html)?$/.test(location.pathname)) document.documentElement.classList.add("not-home");
+    </script>
     <link rel="canonical" href="https://www.setbget.in/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="SetBGet" />
@@ -174,7 +177,7 @@
             <span id="boardFilterButtons"></span>
           </div>
         </div>
-        <div class="notice-deck" id="noticeDeck" aria-label="Latest job notices" aria-live="polite"></div>
+        <div class="notice-deck" id="noticeDeck" aria-label="Latest job notices" aria-live="polite"><div class="paper-loader deck-loader" role="status"><p class="visually-hidden">Loading notices</p><div class="paper-loader-sheets" aria-hidden="true"><div class="paper-loader-sheet"><i></i><i></i><i></i><i></i></div></div></div></div>
       </section>
 
       <section id="jobs" class="section jobs-section">
@@ -185,7 +188,7 @@
           >
         </div>
 
-        <div id="jobList" aria-live="polite"></div>
+        <div id="jobList" aria-live="polite"><div class="paper-loader" role="status"><p class="visually-hidden">Loading jobs</p><div class="paper-loader-sheets" aria-hidden="true"><div class="paper-loader-sheet"><i></i><i></i><i></i><i></i></div><div class="paper-loader-sheet"><i></i><i></i><i></i><i></i></div><div class="paper-loader-sheet"><i></i><i></i><i></i><i></i></div></div></div></div>
       </section>
 
       <section id="tools" class="section paper-tools" aria-labelledby="toolsTitle">

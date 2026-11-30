@@ -1,0 +1,64 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, 'service-worker.js'), 'utf8').replace('const SHELL_TIMEOUT_MS = 3000;', 'const SHELL_TIMEOUT_MS = 30;');
+const page = body => new Response(body, { headers: { 'content-type': 'text/html' } });
+
+function loadWorker() {
+  const store = new Map([['/offline.html', page('offline')]]);
+  const cache = {
+    match: async key => store.get(key)?.clone(),
+    put: async (key, value) => { store.set(key, value); },
+  };
+  const handlers = {};
+  const context = {
+    self: { addEventListener: (type, handler) => { handlers[type] = handler; }, location: { origin: 'https://site.example' } },
+    caches: { open: async () => cache },
+    URL, Response, Request, Promise, setTimeout, clearTimeout,
+  };
+  vm.createContext(context);
+  vm.runInContext(source, context);
+  const navigate = (pathname, network) => {
+    context.fetch = network;
+    let answer;
+    const waiting = [];
+    handlers.fetch({
+      request: { method: 'GET', mode: 'navigate', url: `https://site.example${pathname}` },
+      respondWith: value => { answer = value; },
+      waitUntil: value => waiting.push(value),
+    });
+    return answer.then(async response => response.text());
+  };
+  return { navigate, store };
+}
+const after = (ms, body) => () => new Promise(resolve => setTimeout(() => resolve(page(body)), ms));
+
+test('a quick page comes from the network and is kept as the app shell', async () => {
+  const { navigate, store } = loadWorker();
+  assert.equal(await navigate('/jobs', after(0, 'fresh')), 'fresh');
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.ok(store.has('/__app-shell'));
+});
+
+test('a stalled page shows the saved app shell instead of leaving the click waiting', async () => {
+  const { navigate } = loadWorker();
+  await navigate('/', after(0, 'shell'));
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(await navigate('/jobs', after(200, 'late')), 'shell');
+});
+
+test('standalone pages never receive the app shell', async () => {
+  const { navigate } = loadWorker();
+  await navigate('/', after(0, 'shell'));
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(await navigate('/tools/', after(60, 'tools')), 'tools');
+});
+
+test('a network failure still shows the offline page', async () => {
+  const { navigate } = loadWorker();
+  await navigate('/', after(0, 'shell'));
+  assert.equal(await navigate('/jobs', () => Promise.reject(new TypeError('offline'))), 'offline');
+});

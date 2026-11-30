@@ -27,7 +27,94 @@ function readStorage(key) {
 function store(key, value) {
   localStorage.setItem(key, JSON.stringify(value));
 }
+/* Public lists are the same for everyone, so a recent copy is shown at once and refreshed
+   in the background. Account data is never stored.
+     younger than 1 minute:   use the copy
+     younger than 10 minutes: use the copy now, refresh it for next time
+     older:                   ask the server */
+const DATA_PREFIX = "sbg-data:v1:";
+const DATA_FRESH_MS = 60 * 1000;
+const DATA_USABLE_MS = 10 * 60 * 1000;
+const PUBLIC_DATA = /^\/(bootstrap|faqs|resources|boards|communities|jobs\/public\/[^/?]+|jobs)(\?.*)?$/;
+const pendingRequests = new Map();
+let dataGeneration = 0;
+function readSavedData(path) {
+  try {
+    const entry = JSON.parse(localStorage.getItem(DATA_PREFIX + API_BASE + path) || "null");
+    return entry && Date.now() - entry.at < DATA_USABLE_MS ? entry : null;
+  } catch {
+    return null;
+  }
+}
+// The job list gives administrators full internal records (they name an author). Never keep those in the browser.
+const hasStaffFields = (path, value) =>
+  path.startsWith("/jobs") && [].concat(value?.data ?? []).some((item) => Boolean(item) && typeof item === "object" && "author" in item);
+function saveData(path, value) {
+  if (hasStaffFields(path, value)) return;
+  const record = JSON.stringify({ at: Date.now(), value });
+  try {
+    localStorage.setItem(DATA_PREFIX + API_BASE + path, record);
+  } catch {
+    clearSavedData();
+  }
+}
+function clearSavedData() {
+  dataGeneration += 1;
+  pendingRequests.clear();
+  try {
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith(DATA_PREFIX))
+      .forEach((key) => localStorage.removeItem(key));
+  } catch {
+    /* Storage may be unavailable. */
+  }
+}
+function requestPublicData(path) {
+  if (pendingRequests.has(path)) return pendingRequests.get(path);
+  const generation = dataGeneration;
+  const request = networkResponse(path)
+    .then((result) => {
+      if (generation === dataGeneration) saveData(path, result);
+      return result;
+    })
+    .finally(() => {
+      if (pendingRequests.get(path) === request) pendingRequests.delete(path);
+    });
+  pendingRequests.set(path, request);
+  return request;
+}
+// Staff screens always need current data.
+const isStaffPage = () => document.body?.classList.contains("admin-shell") === true;
 async function apiResponse(path, options = {}) {
+  const method = String(options.method || "GET").toUpperCase();
+  if (method !== "GET") {
+    // Anything that changes data makes saved copies suspect. (The silent session refresh does not.)
+    if (path !== "/auth/refresh") clearSavedData();
+    return networkResponse(path, options);
+  }
+  if (!PUBLIC_DATA.test(path) || isStaffPage() || Object.keys(options).some((key) => key !== "method"))
+    return networkResponse(path, options);
+  const saved = readSavedData(path);
+  if (saved) {
+    if (Date.now() - saved.at > DATA_FRESH_MS) requestPublicData(path).catch(() => {});
+    return saved.value;
+  }
+  return structuredCopy(await requestPublicData(path));
+}
+// Callers may change what they receive, so shared results are copied.
+const structuredCopy = (value) => JSON.parse(JSON.stringify(value));
+async function networkResponse(path, options = {}) {
+  // A request that never answers must not leave the page waiting forever.
+  const controller = new AbortController();
+  const isRead = String(options.method || "GET").toUpperCase() === "GET";
+  const timer = isRead && !options.signal ? setTimeout(() => controller.abort(), 20000) : 0;
+  try {
+    return await performRequest(path, timer ? { ...options, signal: controller.signal } : options);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+async function performRequest(path, options) {
   const response = await fetch(`${API_BASE}${path}`, {
     credentials: "include",
     ...options,
@@ -59,6 +146,27 @@ function node(tag, className, text) {
   if (text !== undefined) element.textContent = text;
   return element;
 }
+/* The paper loader: an arrow finds the target while blank sheets hold the layout.
+   The label is read by screen readers and shown only if loading takes a while. */
+function paperLoader(label, sheets = 3) {
+  const box = node("div", "paper-loader");
+  box.setAttribute("role", "status");
+  box.innerHTML = '<svg class="paper-loader-mark" viewBox="-40 -40 80 80" aria-hidden="true"><circle class="ring ring-outer" r="30"></circle><circle class="ring ring-inner" r="17"></circle><circle class="bull" r="6"></circle><g class="arrow"><path d="M2-2L26-26"></path><path class="fletch" d="M26-26l1-9 4 5 5 4z"></path></g></svg>';
+  const text = node("p", "paper-loader-text", label || "Loading");
+  box.append(text);
+  if (sheets > 0) {
+    const row = node("div", "paper-loader-sheets");
+    row.setAttribute("aria-hidden", "true");
+    for (let index = 0; index < sheets; index++) {
+      const sheet = node("div", "paper-loader-sheet");
+      sheet.append(node("i"), node("i"), node("i"), node("i"));
+      row.append(sheet);
+    }
+    box.append(row);
+  }
+  return box;
+}
+window.SetBGetLoader = paperLoader;
 function icon(name, className = "") {
   const paths = {
     shield:
@@ -241,7 +349,16 @@ function setAuthButton(button, busy, label) {
   button.disabled = busy;
   button.textContent = busy ? label : button.dataset.label;
 }
+function setSessionHint(signedIn) {
+  try {
+    if (signedIn) localStorage.setItem("sbg-signed-in", "1");
+    else localStorage.removeItem("sbg-signed-in");
+  } catch {
+    /* Storage may be unavailable. */
+  }
+}
 function setCurrentUser(user) {
+  setSessionHint(Boolean(user));
   state.currentUser = user || null;
   const button = $("#loginBtn");
   if (button) {
@@ -1100,11 +1217,59 @@ function boardFilterLabel(board) {
 function renderBoardFilters() {
   const container = $("#boardFilterButtons");
   container.replaceChildren();
-  state.data.boards.forEach((board) => {
+  const boards = [...state.data.boards].sort((a, b) => boardRank(a) - boardRank(b));
+  const shown = boards.length > BOARDS_IN_ROW + 1 ? boards.slice(0, BOARDS_IN_ROW) : boards;
+  shown.forEach((board) => {
     const button = node("a", "filter-btn", boardFilterLabel(board));
     button.href = `/jobs?board=${encodeURIComponent(board.slug)}`;
     container.append(button);
   });
+  if (shown.length < boards.length) {
+    const more = node("button", "filter-btn more-boards", `+${boards.length - shown.length} more`);
+    more.type = "button";
+    more.setAttribute("aria-haspopup", "dialog");
+    more.addEventListener("click", () => openBoardPicker(boards));
+    container.append(more);
+  }
+}
+const BOARDS_IN_ROW = 4;
+const POPULAR_BOARDS = ["ssc", "railway", "upsc", "police", "banking", "wbcs"];
+function boardRank(board) {
+  const identity = `${board.slug} ${board.category || ""} ${board.name}`.toLowerCase();
+  const words = identity.split(/[^a-z0-9]+/); // Whole words only, so "HSSC" is not mistaken for "SSC".
+  const rank = POPULAR_BOARDS.findIndex((key) => words.includes(key) || (key === "railway" && words.includes("rrb")));
+  return rank < 0 ? POPULAR_BOARDS.length : rank;
+}
+function openBoardPicker(boards) {
+  const picker = node("div", "board-picker");
+  const title = node("h2", "", "All boards");
+  const label = node("label", "visually-hidden", "Search boards");
+  label.htmlFor = "boardPickerSearch";
+  const search = node("input");
+  search.id = "boardPickerSearch";
+  search.type = "search";
+  search.placeholder = "Search boards";
+  const list = node("div", "board-picker-list");
+  const empty = node("p", "board-picker-empty", "No board matches that name.");
+  const rows = [...boards]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((board) => {
+      const row = node("a", "board-picker-row", board.name);
+      row.href = `/jobs?board=${encodeURIComponent(board.slug)}`;
+      row.dataset.search = `${board.name} ${board.slug} ${board.category || ""}`.toLowerCase();
+      list.append(row);
+      return row;
+    });
+  empty.hidden = true;
+  search.addEventListener("input", () => {
+    const query = search.value.trim().toLowerCase();
+    rows.forEach((row) => { row.hidden = !row.dataset.search.includes(query); });
+    empty.hidden = rows.some((row) => !row.hidden);
+  });
+  picker.append(title, label, search, list, empty);
+  $("#modalContent").replaceChildren(picker);
+  $("#modalBackdrop").hidden = false;
+  if (!window.matchMedia("(pointer: coarse)").matches) search.focus();
 }
 function mapApiJob(job) {
   const board = job.board && typeof job.board === "object" ? job.board : null;
@@ -1510,6 +1675,9 @@ function bindEvents() {
   if (checkEligibilityButton)
     checkEligibilityButton.addEventListener("click", checkEligibility);
   $("#modalClose").addEventListener("click", closeModal);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !$("#modalBackdrop").hidden) closeModal();
+  });
   $("#modalBackdrop").addEventListener("click", (event) => {
     if (event.target === $("#modalBackdrop")) closeModal();
   });
@@ -1645,8 +1813,13 @@ async function init() {
     }
   } catch (error) {
     console.error(error);
-    $("#jobList").textContent =
-      "Content could not be loaded. Run this page from a local web server.";
+    $("#noticeDeck")?.replaceChildren();
+    const failure = node("div", "empty-tracker", "Jobs could not be loaded. Check your connection and try again. ");
+    const retry = node("button", "small-btn", "Try again");
+    retry.type = "button";
+    retry.addEventListener("click", () => window.location.reload());
+    failure.append(retry);
+    $("#jobList").replaceChildren(failure);
   }
 }
 const backTopButton = $("#backTop");

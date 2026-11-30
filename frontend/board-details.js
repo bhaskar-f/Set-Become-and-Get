@@ -69,7 +69,7 @@
     await i18n?.ready;
     currentPage = page;
     document.body.classList.add('board-details-shell');
-    root.hidden = false; root.replaceChildren(el('p', 'board-detail-state', t('boards.loadingDetail')));
+    root.hidden = false; root.replaceChildren(window.SetBGetLoader(t('boards.loadingDetail'), 3));
     const slug = window.location.pathname.slice('/boards/'.length).split('/')[0];
     try {
       const result = await api(`/boards/${encodeURIComponent(decodeURIComponent(slug))}?page=${page}&limit=20`);

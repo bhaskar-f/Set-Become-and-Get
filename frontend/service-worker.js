@@ -14,6 +14,8 @@ const CACHE = 'setbget-number-rush-__BUILD_ID__';
 const ASSETS = ['/offline.html','/offline.css','/offline.js','/offline-connectivity.js','/logo.png','/number-rush/','/number-rush/index.html','/number-rush/game.css','/number-rush/game.js','/number-rush/questions.js','/number-rush/storage.js'];
 const isGamePath = pathname => pathname === '/number-rush' || pathname.startsWith('/number-rush/');
 const SCRIPT_TIMEOUT_MS = 3000;
+const SHELL_TIMEOUT_MS = 3000;
+const SHELL_KEY = '/__app-shell';
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -46,7 +48,7 @@ self.addEventListener('fetch', event => {
   if (url.pathname === '/connectivity-check.txt') return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(isGamePath(url.pathname) ? gameNavigation(event) : siteNavigation(request));
+    event.respondWith(isGamePath(url.pathname) ? gameNavigation(event) : siteNavigation(event));
     return;
   }
 
@@ -60,11 +62,32 @@ self.addEventListener('fetch', event => {
   }
 });
 
-// Normal pages: network only. A real HTTP response (even 5xx) is returned untouched; the fallback
-// page is used only when the request failed at the network level.
-async function siteNavigation(request) {
+// Normal pages come from the network. A real HTTP response (even 5xx) is returned untouched, and the
+// fallback page is used only when the request failed at the network level. One exception: if an app
+// page has not answered within a few seconds, the last good copy of the app shell is shown, so a
+// stalled connection cannot leave a click looking dead.
+const isShellPath = pathname => !/^\/(tools|typing|admin|api)(\/|$)/.test(pathname) && !/\.[a-z0-9]+$/i.test(pathname);
+async function siteNavigation(event) {
+  const request = event.request;
+  const usesShell = isShellPath(new URL(request.url).pathname);
+  const network = fetch(request).then(async response => {
+    if (usesShell && response.ok && (response.headers.get('content-type') || '').includes('text/html')) {
+      const copy = response.clone();
+      event.waitUntil(caches.open(CACHE).then(cache => cache.put(SHELL_KEY, copy)).catch(() => {}));
+    }
+    return response;
+  });
   try {
-    return await fetch(request);
+    if (usesShell) {
+      const cache = await caches.open(CACHE);
+      const shell = await cache.match(SHELL_KEY);
+      if (shell) {
+        let timer;
+        const slow = new Promise(resolve => { timer = setTimeout(() => resolve(shell), SHELL_TIMEOUT_MS); });
+        try { return await Promise.race([network, slow]); } finally { clearTimeout(timer); }
+      }
+    }
+    return await network;
   } catch (_) {
     const cache = await caches.open(CACHE);
     return (await cache.match('/offline.html')) || Response.error();

@@ -1,5 +1,8 @@
 const mongoose = require('mongoose');
 
+// Older MongoDB drivers wrap the document as { value, ok }; newer ones return it directly.
+const unwrap = (result) => (result && 'ok' in result && 'value' in result ? result.value : result);
+
 class MongoRateLimitStore {
   constructor(name, { getCollection = () => mongoose.connection.db.collection('rate_limits'), now = () => new Date() } = {}) {
     this.name = name;
@@ -30,18 +33,20 @@ class MongoRateLimitStore {
     const id = this.id(key);
     const now = this.now();
     const expiresAt = new Date(now.getTime() + this.windowMs);
-    const updated = await collection.updateOne({ _id: id, expiresAt: { $gt: now } }, { $inc: { hits: 1 } });
-    let record;
-    if (updated.matchedCount) {
-      record = await collection.findOne({ _id: id });
-    } else {
+    // The usual case (a window is already open) takes a single database round trip, because
+    // this runs before every API request.
+    let record = unwrap(await collection.findOneAndUpdate(
+      { _id: id, expiresAt: { $gt: now } },
+      { $inc: { hits: 1 } },
+      { returnDocument: 'after' },
+    ));
+    if (!record) {
       try {
-        const result = await collection.findOneAndUpdate(
+        record = unwrap(await collection.findOneAndUpdate(
           { _id: id, $or: [{ expiresAt: { $lte: now } }, { expiresAt: { $exists: false } }] },
           { $set: { hits: 1, expiresAt } },
           { upsert: true, returnDocument: 'after' },
-        );
-        record = result?.value || result;
+        ));
       } catch (error) {
         if (error.code !== 11000) throw error;
         await collection.updateOne({ _id: id }, { $inc: { hits: 1 } });

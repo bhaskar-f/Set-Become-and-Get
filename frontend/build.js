@@ -56,6 +56,21 @@ for (const name of ['index.html', 'typing.js'])
 fs.mkdirSync(path.join(output, 'tools', 'pdfjs'), { recursive: true });
 for (const name of ['pdf.min.mjs', 'pdf.worker.min.mjs'])
   fs.copyFileSync(path.join(root, 'node_modules', 'pdfjs-dist', 'build', name), path.join(output, 'tools', 'pdfjs', name));
+// Give each stylesheet and script an address that changes with its contents. Browsers can then keep
+// it for a year without asking again, and every release is still picked up at once.
+const versionedAsset = new Map();
+const keepAddress = new Set(['/analytics.js', '/offline-connectivity.js', '/api-config.js']);
+for (const page of ['index.html', path.join('tools', 'index.html'), path.join('typing', 'index.html')]) {
+  const pagePath = path.join(output, page);
+  const html = fs.readFileSync(pagePath, 'utf8').replace(/(href|src)="(\/[\w./-]+\.(?:css|js))"/g, (match, attribute, asset) => {
+    if (keepAddress.has(asset) || !fs.existsSync(path.join(output, asset))) return match;
+    if (!versionedAsset.has(asset))
+      versionedAsset.set(asset, require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(output, asset))).digest('hex').slice(0, 10));
+    return `${attribute}="${asset}?v=${versionedAsset.get(asset)}"`;
+  });
+  // Open the connection to the API while the page is still loading.
+  fs.writeFileSync(pagePath, html.replace('<head>', `<head>\n    <link rel="preconnect" href="${parsed.origin}" crossorigin="use-credentials" />`));
+}
 // Stamp the service worker cache name with a hash of every precached asset, so changing any of
 // them ships a new worker, a fresh cache and removal of the old cache (no manual version bumps).
 {
