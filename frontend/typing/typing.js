@@ -11,13 +11,13 @@
   // Key sounds are real recordings (embedded at the bottom of this file as small base64 sprites),
   // so no audio files need to be hosted. Modes: Typing.com, mechanical keyboard, typewriter, or off.
   const SOUND_STORE = "setbget-typing-sound";
-  const SOUND_MODES = ["typingcom", "mechanical", "typewriter", "off"];
+   const SOUND_MODES = ["mechanical", "mechanicalTwo", "typewriter", "off"];
   const SOUND_LABELS = { mechanical: "Sound: Mechanical", mechanicalTwo: "Sound: Mechanical 2", typewriter: "Sound: Typewriter", off: "Sound: Off" };
   const readSound = () => {
     try {
       const saved = localStorage.getItem(SOUND_STORE);
-      return SOUND_MODES.includes(saved) ? saved : "mechanicalOne";
-    } catch { return "mechanicalOne"; }
+      return SOUND_MODES.includes(saved) ? saved : "mechanical";
+    } catch { return "mechanical"; }
   };
   let soundMode = readSound();
   let audio = null;
