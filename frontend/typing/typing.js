@@ -8,6 +8,122 @@
   const readBest = () => { try { return Number(localStorage.getItem(STORE)) || 0; } catch { return 0; } };
   const saveBest = (value) => { try { localStorage.setItem(STORE, String(value)); } catch { /* storage unavailable */ } };
 
+  // Key sounds are made with the Web Audio API, so no audio files are needed.
+  // Modes: mechanical keyboard, typewriter, or off. The choice is remembered.
+  const SOUND_STORE = "setbget-typing-sound";
+  const SOUND_MODES = ["mechanical", "typewriter", "off"];
+  const SOUND_LABELS = { mechanical: "Sound: Mechanical", typewriter: "Sound: Typewriter", off: "Sound: Off" };
+  const readSound = () => {
+    try {
+      const saved = localStorage.getItem(SOUND_STORE);
+      return SOUND_MODES.includes(saved) ? saved : "mechanical";
+    } catch { return "mechanical"; }
+  };
+  let soundMode = readSound();
+  let audio = null;
+  let noise = null;
+  let audioBroken = false;
+  let keyHeard = false;
+
+  // Creates the audio engine on first use (browsers only allow this after a key press or click).
+  function audioReady() {
+    if (soundMode === "off" || audioBroken) return null;
+    if (!audio) {
+      const Engine = window.AudioContext || window.webkitAudioContext;
+      if (!Engine) { audioBroken = true; return null; }
+      try {
+        audio = new Engine();
+        noise = audio.createBuffer(1, Math.ceil(audio.sampleRate * 0.12), audio.sampleRate);
+        const data = noise.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      } catch { audioBroken = true; audio = null; return null; }
+    }
+    if (audio.state === "suspended") audio.resume().catch(() => { /* ignored */ });
+    return audio;
+  }
+  // A short filtered burst of noise: the "click" part of a key.
+  function burst(ctx, when, { type, freq, q, gain, decay }) {
+    const source = ctx.createBufferSource();
+    source.buffer = noise;
+    const filter = ctx.createBiquadFilter();
+    filter.type = type;
+    filter.frequency.value = freq;
+    filter.Q.value = q;
+    const amp = ctx.createGain();
+    amp.gain.setValueAtTime(gain, when);
+    amp.gain.exponentialRampToValueAtTime(0.0001, when + decay);
+    source.connect(filter);
+    filter.connect(amp);
+    amp.connect(ctx.destination);
+    source.start(when);
+    source.stop(when + decay + 0.01);
+  }
+  // A short falling tone: the "thock" or the metal "ping".
+  function tone(ctx, when, { wave, from, to, gain, decay }) {
+    const osc = ctx.createOscillator();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(from, when);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(to, 20), when + decay);
+    const amp = ctx.createGain();
+    amp.gain.setValueAtTime(gain, when);
+    amp.gain.exponentialRampToValueAtTime(0.0001, when + decay);
+    osc.connect(amp);
+    amp.connect(ctx.destination);
+    osc.start(when);
+    osc.stop(when + decay + 0.01);
+  }
+  // kind: "key", "space", "back" or "wrong"
+  function playKey(kind) {
+    const ctx = audioReady();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const jitter = 0.92 + Math.random() * 0.16;
+    const space = kind === "space";
+    if (soundMode === "mechanical") {
+      if (kind === "back") {
+        burst(ctx, t, { type: "bandpass", freq: 2200 * jitter, q: 1, gain: 0.18, decay: 0.02 });
+        tone(ctx, t, { wave: "sine", from: 150 * jitter, to: 90, gain: 0.15, decay: 0.04 });
+        return;
+      }
+      burst(ctx, t, { type: "bandpass", freq: (space ? 1800 : 3200) * jitter, q: 1.2, gain: 0.32, decay: 0.025 });
+      tone(ctx, t, { wave: "triangle", from: (space ? 120 : 200) * jitter, to: space ? 60 : 90, gain: space ? 0.45 : 0.36, decay: space ? 0.09 : 0.06 });
+      if (kind === "wrong") tone(ctx, t, { wave: "square", from: 95, to: 70, gain: 0.08, decay: 0.08 });
+      return;
+    }
+    // Typewriter: sharp strike, metal ping and a heavy thunk.
+    if (kind === "back") {
+      burst(ctx, t, { type: "highpass", freq: 2000, q: 0.7, gain: 0.2, decay: 0.015 });
+      tone(ctx, t, { wave: "sine", from: 130 * jitter, to: 70, gain: 0.25, decay: 0.05 });
+      return;
+    }
+    burst(ctx, t, { type: "highpass", freq: 2500 * jitter, q: 0.7, gain: 0.42, decay: 0.018 });
+    tone(ctx, t, { wave: "square", from: 2200 * jitter, to: 1400, gain: 0.06, decay: 0.03 });
+    tone(ctx, t, { wave: "sine", from: (space ? 95 : 150) * jitter, to: 60, gain: space ? 0.55 : 0.45, decay: space ? 0.1 : 0.07 });
+    if (space) burst(ctx, t, { type: "lowpass", freq: 500, q: 0.7, gain: 0.35, decay: 0.08 });
+    if (kind === "wrong") tone(ctx, t, { wave: "square", from: 110, to: 80, gain: 0.07, decay: 0.07 });
+  }
+  // Typewriter bell when the line of words moves on.
+  function playBell() {
+    const ctx = audioReady();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    tone(ctx, t, { wave: "sine", from: 2400, to: 2390, gain: 0.22, decay: 0.9 });
+    tone(ctx, t, { wave: "sine", from: 3600, to: 3590, gain: 0.08, decay: 0.6 });
+  }
+  function showSound() {
+    const button = $("#typingSound");
+    if (!button) return;
+    button.textContent = SOUND_LABELS[soundMode];
+    button.setAttribute("aria-pressed", String(soundMode !== "off"));
+    button.title = "Click or press F2 to change the key sound";
+  }
+  function cycleSound() {
+    soundMode = SOUND_MODES[(SOUND_MODES.indexOf(soundMode) + 1) % SOUND_MODES.length];
+    try { localStorage.setItem(SOUND_STORE, soundMode); } catch { /* storage unavailable */ }
+    showSound();
+    playKey("key");
+  }
+
   // Level 1: short sensible phrases using only A S D F G H J K L.
   // The filter below drops any phrase that uses another letter.
   const HOME = [
@@ -278,6 +394,7 @@
   function reset(focus = true) {
     clearInterval(timer);
     state = fresh();
+    keyHeard = false;
     $("#typingStage").hidden = false;
     $("#typingResult").hidden = true;
     const input = $("#typingInput");
@@ -368,6 +485,7 @@
     // Input that arrives after time is up must not be scored.
     if (state.started && (performance.now() - state.started) / 1000 >= length) { finish(); return; }
     const input = $("#typingInput");
+    const before = state.index;
     // Phones may swap in curly quotes or long dashes; count them as the plain keys.
     const value = raw.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, "-");
     if (!state.started && value.trim()) start();
@@ -388,6 +506,20 @@
     state.typed = rest;
     renderWords();
     renderStats();
+    // Typewriter bell when the line of words moves on.
+    if (soundMode === "typewriter" && Math.floor(state.index / 14) > Math.floor(before / 14)) playBell();
+  }
+  // Plays the sound for a physical key press. Phone keyboards that report no real key are handled in the input event.
+  function keySound(event) {
+    if (soundMode === "off" || state.over || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    const key = event.key;
+    let kind;
+    if (key === "Backspace") kind = "back";
+    else if (key === " ") kind = "space";
+    else if (key && key.length === 1) kind = key === target()[state.typed.length] ? "key" : "wrong";
+    else return;
+    keyHeard = true;
+    playKey(kind);
   }
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -404,13 +536,37 @@
     if (locale) locale.addEventListener("change", () => setTimeout(showLevels, 0));
     showLevels();
     const input = $("#typingInput");
+
+    // Sound button: uses #typingSound if the page has one, otherwise adds a small one under the level goal.
+    let soundButton = $("#typingSound");
+    if (!soundButton) {
+      soundButton = document.createElement("button");
+      soundButton.id = "typingSound";
+      soundButton.type = "button";
+      soundButton.style.cssText = "margin:0.35rem 0;padding:0.3rem 0.8rem;font:inherit;font-size:0.85em;cursor:pointer;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;";
+      const goal = $("#typingGoal");
+      if (goal && goal.parentNode) goal.insertAdjacentElement("afterend", soundButton);
+    }
+    showSound();
+    soundButton.addEventListener("click", () => { cycleSound(); input.focus({ preventScroll: true }); });
+
     // Keep phone keyboards from rewriting or capitalising what is typed.
     [["autocomplete", "off"], ["autocapitalize", "off"], ["autocorrect", "off"], ["spellcheck", "false"]].forEach(([name, value]) => input.setAttribute(name, value));
-    input.addEventListener("input", () => onInput(input.value));
+    input.addEventListener("input", () => {
+      if (!keyHeard && soundMode !== "off" && !state.over) playKey("key");
+      keyHeard = false;
+      onInput(input.value);
+    });
     input.addEventListener("paste", (event) => event.preventDefault());
     input.addEventListener("drop", (event) => event.preventDefault());
-    input.addEventListener("keydown", (event) => { if (event.key === "Escape") reset(); });
-    document.addEventListener("keydown", (event) => { if (event.key === "Escape" && state.over) reset(); });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") reset();
+      else keySound(event);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "F2") { event.preventDefault(); cycleSound(); }
+      if (event.key === "Escape" && state.over) reset();
+    });
     $("#typingRestart").addEventListener("click", () => reset());
     $("#typingAgain").addEventListener("click", () => reset());
     $("#typingWords").addEventListener("click", () => input.focus());
