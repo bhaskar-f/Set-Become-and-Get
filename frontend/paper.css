@@ -1982,3 +1982,19 @@ body:not(.admin-shell) .board-picker-row:hover { border-color: var(--ink); backg
   .paper-loader-sheet::after { display: none; }
   .nav-progress { transform: scaleX(0.6); }
 }
+
+/* ---------- Typing levels ---------- */
+.typing-levels { align-items: center; margin-top: 14px; }
+.typing-levels .tool-chip { min-width: 44px; }
+.typing-levels .tool-chip:disabled { opacity: 0.4; border-style: dashed; cursor: not-allowed; }
+.slip-rank { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; margin: 18px 0 8px; padding: 0; list-style: none; }
+.slip-rank li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--pencil); font-size: 11px; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.slip-rank li::before { content: ""; position: relative; z-index: 1; width: 14px; height: 14px; box-sizing: border-box; border: 2px solid var(--rule-soft); border-radius: 50%; background: var(--sheet); }
+.slip-rank li + li::after { content: ""; position: absolute; top: 6px; right: 50%; width: 100%; border-top: 2px dashed var(--rule-soft); }
+.slip-rank li.is-reached::before { border-color: var(--sindoor); background: var(--sindoor); }
+.slip-rank li.is-reached + li.is-reached::after { border-top: 2px solid var(--sindoor); }
+.slip-rank li[aria-current] span { padding: 4px 5px; border: 2px solid var(--sindoor); border-radius: 5px; color: var(--sindoor-text, #C2380F); font-family: "Anek Latin", "Anek Devanagari", "Anek Bangla", sans-serif; font-weight: 800; font-size: 12px; white-space: nowrap; transform: rotate(-4deg); }
+@media (max-width: 360px) {
+  .slip-rank li { font-size: 9px; }
+  .slip-rank li[aria-current] span { padding: 2px; font-size: 9.5px; transform: rotate(-3deg); }
+}
