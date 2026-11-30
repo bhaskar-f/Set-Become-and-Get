@@ -60,39 +60,61 @@ function clearPreview(link) {
   box.replaceChildren();
   box.hidden = true;
 }
-function previewParts(box, url) {
+// Full size opens inside the page: a PDF link opened in a new tab is downloaded by many browsers.
+const VIEWER_PAGES = 40;
+function openViewer(fill) {
+  const viewer = Object.assign(document.createElement("dialog"), { className: "file-viewer" });
+  viewer.setAttribute("aria-label", T("preview"));
+  const bar = Object.assign(document.createElement("div"), { className: "file-viewer-bar" });
+  const close = Object.assign(document.createElement("button"), { type: "button", className: "tool-chip", textContent: T("closeViewer") });
+  bar.append(Object.assign(document.createElement("span"), { textContent: T("zoomHint") }), close);
+  const body = Object.assign(document.createElement("div"), { className: "file-viewer-body" });
+  viewer.append(bar, body);
+  close.addEventListener("click", () => viewer.close());
+  body.addEventListener("click", (event) => { if (event.target.matches("img, canvas")) event.target.classList.toggle("is-zoomed"); });
+  viewer.addEventListener("close", () => viewer.remove());
+  document.body.append(viewer);
+  viewer.showModal();
+  fill(body, () => viewer.open);
+}
+async function drawPdfPages(blob, container, limit, width, wanted) {
+  try {
+    const library = await loadPdfJs();
+    const task = library.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false });
+    const source = await task.promise;
+    for (let number = 1; number <= Math.min(source.numPages, limit) && wanted(); number++) {
+      const page = await source.getPage(number);
+      const viewport = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width });
+      const canvas = Object.assign(document.createElement("canvas"), { width: Math.ceil(viewport.width), height: Math.ceil(viewport.height) });
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+      if (wanted()) container.append(canvas);
+    }
+    if (source.numPages > limit && wanted())
+      container.append(Object.assign(document.createElement("p"), { textContent: T("morePages", { n: source.numPages - limit }) }));
+    await task.destroy();
+  } catch (error) {
+    console.error("PDF preview failed:", error);
+  }
+}
+const fullImage = (url) => Object.assign(document.createElement("img"), { src: url, alt: T("preview") });
+function previewParts(box, showFull) {
   const title = Object.assign(document.createElement("span"), { className: "tool-result-label", textContent: T("preview") });
   const pages = Object.assign(document.createElement("div"), { className: "tool-preview-pages" });
-  const open = Object.assign(document.createElement("a"), { href: url, target: "_blank", rel: "noopener", textContent: T("openFull") });
+  const open = Object.assign(document.createElement("button"), { type: "button", className: "tool-preview-open", textContent: T("openFull") });
+  open.addEventListener("click", showFull);
   box.replaceChildren(title, pages, open);
   box.hidden = false;
   return pages;
 }
 function showImagePreview(link, url) {
-  previewParts(previewBox(link), url).append(Object.assign(document.createElement("img"), { src: url, alt: T("preview") }));
+  previewParts(previewBox(link), () => openViewer((body) => body.append(fullImage(url)))).append(fullImage(url));
 }
 // Pages are drawn on canvases because many phone browsers cannot show a PDF inside a page.
-async function showPdfPreview(link, blob, url) {
+function showPdfPreview(link, blob) {
   const box = previewBox(link);
   const run = previewRuns.get(box.id);
-  const pages = previewParts(box, url);
-  try {
-    const library = await loadPdfJs();
-    const task = library.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false });
-    const source = await task.promise;
-    for (let number = 1; number <= Math.min(source.numPages, PREVIEW_PAGES) && previewRuns.get(box.id) === run; number++) {
-      const page = await source.getPage(number);
-      const viewport = page.getViewport({ scale: 900 / page.getViewport({ scale: 1 }).width });
-      const canvas = Object.assign(document.createElement("canvas"), { width: Math.ceil(viewport.width), height: Math.ceil(viewport.height) });
-      await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
-      if (previewRuns.get(box.id) === run) pages.append(canvas);
-    }
-    if (source.numPages > PREVIEW_PAGES && previewRuns.get(box.id) === run)
-      pages.append(Object.assign(document.createElement("p"), { textContent: T("morePages", { n: source.numPages - PREVIEW_PAGES }) }));
-    await task.destroy();
-  } catch (error) {
-    console.error("PDF preview failed:", error);
-  }
+  const pages = previewParts(box, () => openViewer((body, open) => drawPdfPages(blob, body, VIEWER_PAGES, 1600, open)));
+  drawPdfPages(blob, pages, PREVIEW_PAGES, 900, () => previewRuns.get(box.id) === run);
 }
 
 /* ---------- Tabs ---------- */
@@ -415,7 +437,7 @@ $("#pdfMake").addEventListener("click", async () => {
     const link = $("#pdfDownload");
     link.href = setUrl("pdf", blob);
     link.hidden = false;
-    showPdfPreview(link, blob, link.href);
+    showPdfPreview(link, blob);
     status.textContent = T("pdfDone", { n: output.getPageCount(), kb: kb(blob.size) });
   } catch (error) {
     status.textContent = /encrypt/i.test(error.message)
@@ -536,58 +558,90 @@ dropTarget($("#compressFile").closest("label"), $("#compressFile"), ([file]) => 
   info.textContent = `${file.name} · ${kb(file.size)} KB · ${T("tapToChange")}`;
   info.hidden = false;
   $("#compressRun").disabled = false;
-  $("#compressDownload").hidden = true;
-  clearPreview($("#compressDownload"));
-  $("#compressStamp").hidden = true;
-  $("#compressStatus").textContent = "";
+  resetCompressResult();
 });
-$("#compressRun").addEventListener("click", async () => {
-  if (!compress.file) return;
-  const button = $("#compressRun");
-  const status = $("#compressStatus");
-  const target = Number($("#compressTarget").value) || 0;
-  button.disabled = true;
-  $("#compressStamp").hidden = true;
+function showCompressed(blob, file, message) {
+  const link = $("#compressDownload");
+  link.href = setUrl("compress", blob);
+  link.download = `${file.name.replace(/\.pdf$/i, "")}-compressed.pdf`;
+  link.hidden = false;
+  showPdfPreview(link, blob);
+  const stamp = $("#compressStamp");
+  stamp.hidden = false;
+  stamp.style.animation = "none";
+  void stamp.offsetWidth;
+  stamp.style.animation = "";
+  $("#compressStatus").textContent = message;
+}
+function resetCompressResult() {
   $("#compressDownload").hidden = true;
   clearPreview($("#compressDownload"));
-  status.textContent = T("compressLoading");
+  $("#compressStamp").hidden = true;
+  $("#compressAsk").hidden = true;
+  $("#compressStatus").textContent = "";
+}
+// Every signed PDF records which bytes its signature covers. Saving it again in any form breaks that.
+const isSigned = (bytes) => new TextDecoder("latin1").decode(bytes).includes("/ByteRange");
+async function compressWork(work) {
+  const file = compress.file;
+  if (!file) return;
+  const button = $("#compressRun");
+  button.disabled = true;
+  resetCompressResult();
+  $("#compressStatus").textContent = T("compressLoading");
   try {
-    const [library, { PDFDocument }] = await Promise.all([loadPdfJs(), loadPdfLibrary()]);
-    const bytes = new Uint8Array(await compress.file.arrayBuffer());
-    let { scale, quality } = LEVELS[compress.level];
-    let blob = null;
-    for (let attempt = 0; attempt < 4; attempt++) {
-      blob = await compressOnce(library, PDFDocument, bytes, scale, quality, (page, total) => {
-        status.textContent = T(attempt ? "compressTrying" : "compressPage", { page, total });
-      });
-      if (!target || blob.size <= target * 1024) break;
-      scale = Math.max(0.7, scale * 0.8);
-      quality = Math.max(0.3, quality - 0.12);
-    }
-    const before = kb(compress.file.size);
-    const after = kb(blob.size);
-    const link = $("#compressDownload");
-    if (blob.size >= compress.file.size) {
-      status.textContent = T("compressAlready", { before });
-      return;
-    }
-    link.href = setUrl("compress", blob);
-    link.download = `${compress.file.name.replace(/\.pdf$/i, "")}-compressed.pdf`;
-    link.hidden = false;
-    showPdfPreview(link, blob, link.href);
-    const stamp = $("#compressStamp");
-    stamp.hidden = false;
-    stamp.style.animation = "none";
-    void stamp.offsetWidth;
-    stamp.style.animation = "";
-    status.textContent = T("compressResult", { before, after, pct: Math.round((1 - blob.size / compress.file.size) * 100) }) + (target && after > target ? T("compressStill", { target }) : "");
+    await work(file, new Uint8Array(await file.arrayBuffer()), () => compress.file === file);
   } catch (error) {
     console.error("Compress PDF failed:", error);
-    status.textContent = /password/i.test(error?.name || error?.message || "") ? T("compressLocked") : T("compressFailed");
+    $("#compressStatus").textContent = /password|encrypt/i.test(`${error?.name} ${error?.message}`) ? T("compressLocked") : T("compressFailed");
   } finally {
     button.disabled = !compress.file;
   }
+}
+// Step 1: keep the pages as they are. If that cannot reach the target, ask before doing anything harsher.
+$("#compressRun").addEventListener("click", () => compressWork(async (file, bytes, current) => {
+  const status = $("#compressStatus");
+  const target = Number($("#compressTarget").value) || 0;
+  const before = kb(file.size);
+  if (isSigned(bytes)) { status.textContent = T("compressSigned"); return; }
+  if (target && file.size <= target * 1024) { status.textContent = T("compressFits", { before, target }); return; }
+  const { PDFDocument } = await loadPdfLibrary();
+  const document_ = await PDFDocument.load(bytes.slice(0), { updateMetadata: false });
+  const gentle = new Blob([await document_.save({ useObjectStreams: true, updateFieldAppearances: false })], { type: "application/pdf" });
+  if (!current()) return;
+  if (target && gentle.size < file.size && gentle.size <= target * 1024) {
+    showCompressed(gentle, file, T("compressKept", { before, after: kb(gentle.size) }));
+    return;
+  }
+  status.textContent = "";
+  $("#compressAsk").hidden = false;
+  $("#compressGo").focus();
+}));
+$("#compressCancel").addEventListener("click", () => {
+  $("#compressAsk").hidden = true;
+  $("#compressStatus").textContent = T("compressUnchanged");
 });
+// Step 2, only after the warning is accepted: redraw every page as a picture.
+$("#compressGo").addEventListener("click", () => compressWork(async (file, bytes, current) => {
+  const status = $("#compressStatus");
+  const target = Number($("#compressTarget").value) || 0;
+  const [library, { PDFDocument }] = await Promise.all([loadPdfJs(), loadPdfLibrary()]);
+  let { scale, quality } = LEVELS[compress.level];
+  let blob = null;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    blob = await compressOnce(library, PDFDocument, bytes, scale, quality, (page, total) => {
+      status.textContent = T(attempt ? "compressTrying" : "compressPage", { page, total });
+    });
+    if (!target || blob.size <= target * 1024) break;
+    scale = Math.max(0.7, scale * 0.8);
+    quality = Math.max(0.3, quality - 0.12);
+  }
+  if (!current()) return;
+  const before = kb(file.size);
+  const after = kb(blob.size);
+  if (blob.size >= file.size) { status.textContent = T("compressAlready", { before }); return; }
+  showCompressed(blob, file, T("compressResult", { before, after, pct: Math.round((1 - blob.size / file.size) * 100) }) + (target && after > target ? T("compressStill", { target }) : ""));
+}));
 
 /* ---------- Age on cut-off date ---------- */
 function ageOn(birth, cutoff) {
