@@ -28,8 +28,11 @@ test('Vercel builds require an explicit public API URL and embed only that URL',
   assert.ok(fs.existsSync(path.join(root, 'public', 'offline.html')));
   assert.ok(fs.existsSync(path.join(root, 'public', 'logo.png')));
   const shippedHtml = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
-  for (const asset of shippedHtml.matchAll(/(?:href|src)="\/([\w.-]+\.(?:css|js))"/g))
+  const linked = [...shippedHtml.matchAll(/(?:href|src)="\/([\w./-]+\.(?:css|js))(?:\?v=[0-9a-f]{10})?"/g)];
+  assert.ok(linked.length > 10, 'index.html should link its scripts and styles');
+  for (const asset of linked)
     assert.ok(fs.existsSync(path.join(root, 'public', asset[1])), `${asset[1]} is linked from index.html but missing from the build`);
+  assert.match(shippedHtml, /href="\/paper\.css\?v=[0-9a-f]{10}"/, 'styles must carry a content version');
   assert.ok(fs.existsSync(path.join(root, 'public', 'connectivity-check.txt')));
   assert.equal(fs.readFileSync(path.join(root, 'public', 'connectivity-check.txt'), 'utf8').trim(), 'ok');
   for (const asset of ['index.html', 'game.css', 'game.js', 'questions.js', 'storage.js'])

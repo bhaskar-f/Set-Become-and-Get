@@ -168,8 +168,72 @@
     }
   }
 
+  // Show at once that a tap on a link was heard, and offer a retry if the next page stalls.
+  function navigationFeedback() {
+    let timers = [];
+    const clear = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+      document.querySelectorAll(".nav-progress, .nav-stalled").forEach((item) => item.remove());
+    };
+    window.addEventListener("click", (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target.closest?.("a[href]");
+      if (!link || link.target || link.hasAttribute("download")) return;
+      const url = new URL(link.href, location.href);
+      if (url.origin !== location.origin) return;
+      if (url.pathname === location.pathname && url.search === location.search && link.getAttribute("href").includes("#")) return;
+      clear();
+      const bar = document.createElement("div");
+      bar.className = "nav-progress";
+      bar.setAttribute("role", "progressbar");
+      bar.setAttribute("aria-label", "Opening page");
+      document.body.append(bar);
+      timers.push(setTimeout(() => {
+        const note = document.createElement("div");
+        note.className = "nav-stalled";
+        note.setAttribute("role", "status");
+        note.append("Still opening… ");
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.textContent = "Try again";
+        retry.addEventListener("click", () => location.assign(url.href));
+        note.append(retry);
+        document.body.append(note);
+      }, 6000));
+      timers.push(setTimeout(clear, 30000));
+    });
+    window.addEventListener("pageshow", clear);
+  }
+
+  // Fetch a page's public data as soon as the visitor reaches for its link.
+  function prefetchData() {
+    if (typeof apiResponse !== "function") return;
+    if (navigator.connection?.saveData) return;
+    const wanted = {
+      "/jobs": ["/boards?page=1&limit=100", "/jobs?page=1&limit=20"],
+      "/communities": ["/boards?page=1&limit=100"],
+      "/boards": ["/boards?page=1&limit=100"],
+      "/faqs": ["/faqs?page=1&limit=20"],
+    };
+    const done = new Set();
+    const warm = (path) => {
+      if (!wanted[path] || done.has(path) || path === location.pathname) return;
+      done.add(path);
+      wanted[path].forEach((request) => apiResponse(request).catch(() => done.delete(path)));
+    };
+    ["pointerover", "touchstart", "focusin"].forEach((name) => document.addEventListener(name, (event) => {
+      const link = event.target.closest?.("a[href]");
+      if (link && link.origin === location.origin) warm(link.pathname);
+    }, { passive: true }));
+    // The jobs list is the usual next step from the home page.
+    if (location.pathname === "/") setTimeout(() => warm("/jobs"), 2500);
+  }
+
   ready(() => {
     if (document.body.classList.contains("admin-shell")) return;
+    navigationFeedback();
+    prefetchData();
     if (!document.body.classList.contains("user-workspace-route")) bottomNav();
     languageMenu();
     typingDemo();

@@ -777,7 +777,7 @@
       );
     const page = el("div", "job-details-page");
     const main = el("main", "job-details-main");
-    main.append(el("p", "job-detail-loading", t("jobDetails.loading")));
+    main.append(window.SetBGetLoader(t("jobDetails.loading"), 2));
     page.append(main);
     root.replaceChildren(page);
     return { page, main };
@@ -794,7 +794,7 @@
     crumbs.append(home, el("span", "job-breadcrumb-separator", "→"), jobs);
     main.replaceChildren(
       crumbs,
-      el("p", "job-detail-loading", t("jobDetails.loading")),
+      window.SetBGetLoader(t("jobDetails.loading"), 2),
     );
     const content = el("div", "job-details-content");
     main.append(content);
