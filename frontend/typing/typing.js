@@ -86,19 +86,112 @@
     volume.connect(ctx.destination);
     source.start(0, clip[0], clip[1]);
   }
+  const SOUND_NAMES = { mechanical: "Mechanical", mechanicalTwo: "Mechanical 2", typewriter: "Typewriter", off: "Off" };
+  let soundTrigger = null;
+  let soundMenu = null;
+  // Keeps the button label and the list of options in step with the chosen sound.
   function showSound() {
-    const button = $("#typingSound");
-    if (!button) return;
-    button.textContent = SOUND_LABELS[soundMode];
-    button.setAttribute("aria-pressed", String(soundMode !== "off"));
-    button.title = "Click or press F2 to change the key sound";
+    if (soundTrigger) {
+      soundTrigger.textContent = `${SOUND_LABELS[soundMode]} \u25BE`;
+      soundTrigger.setAttribute("aria-pressed", String(soundMode !== "off"));
+      soundTrigger.title = "Choose the key sound (F2 switches to the next one)";
+    }
+    if (soundMenu) {
+      soundMenu.querySelectorAll("[data-sound]").forEach((option) => {
+        const on = option.dataset.sound === soundMode;
+        option.setAttribute("aria-selected", String(on));
+        option.setAttribute("aria-pressed", String(on));
+      });
+    }
   }
-  function cycleSound() {
-    soundMode = SOUND_MODES[(SOUND_MODES.indexOf(soundMode) + 1) % SOUND_MODES.length];
+  function chooseSound(mode) {
+    if (!SOUND_MODES.includes(mode)) return;
+    soundMode = mode;
     try { localStorage.setItem(SOUND_STORE, soundMode); } catch { /* storage unavailable */ }
     showSound();
     loadSet(soundMode);
     playKey("key");
+  }
+  function cycleSound() {
+    chooseSound(SOUND_MODES[(SOUND_MODES.indexOf(soundMode) + 1) % SOUND_MODES.length]);
+  }
+  // First background colour found on the button or the elements around it, so the list matches the page paper.
+  function paperColour(element) {
+    for (let node = element; node; node = node.parentElement) {
+      const colour = getComputedStyle(node).backgroundColor;
+      if (colour && colour !== "transparent" && !/rgba\(\s*\d+,\s*\d+,\s*\d+,\s*0\s*\)/.test(colour)) return colour;
+    }
+    return "#fff";
+  }
+  // Turns the sound chip into a dropdown. The options reuse the page's own chip style.
+  function buildSoundMenu(button, input) {
+    soundTrigger = button;
+    const wrap = document.createElement("div");
+    wrap.className = "typing-sound";
+    wrap.style.cssText = "position:relative;display:inline-block;";
+    button.parentNode.insertBefore(wrap, button);
+    wrap.append(button);
+    button.setAttribute("aria-haspopup", "listbox");
+    button.setAttribute("aria-expanded", "false");
+
+    const menu = document.createElement("div");
+    menu.id = "typingSoundMenu";
+    menu.setAttribute("role", "listbox");
+    menu.setAttribute("aria-label", "Key sound");
+    menu.style.cssText = [
+      "display:none", "position:absolute", "top:calc(100% + 6px)", "left:0", "z-index:30", "gap:4px", "padding:6px",
+      "width:max-content", "min-width:100%", "max-width:min(86vw,260px)", "box-sizing:border-box", "border-radius:20px",
+      `background:${paperColour(wrap)}`, "border:1px solid rgba(0,0,0,.2)", "border:1px solid color-mix(in srgb, currentColor 28%, transparent)",
+      "box-shadow:0 10px 28px rgba(0,0,0,.16)",
+    ].join(";");
+    wrap.append(menu);
+    soundMenu = menu;
+
+    const isOpen = () => menu.style.display !== "none";
+    const options = SOUND_MODES.map((mode) => {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = button.className || "tool-chip";
+      option.dataset.sound = mode;
+      option.setAttribute("role", "option");
+      option.textContent = SOUND_NAMES[mode];
+      option.style.cssText = "display:block;width:100%;margin:0;text-align:left;white-space:nowrap;";
+      option.addEventListener("click", () => { chooseSound(mode); closeMenu(true); });
+      menu.append(option);
+      return option;
+    });
+    function openMenu() {
+      menu.style.display = "grid";
+      menu.style.left = "0";
+      menu.style.right = "auto";
+      // Keep the list on the screen on narrow phones.
+      if (menu.getBoundingClientRect().right > window.innerWidth - 8) { menu.style.left = "auto"; menu.style.right = "0"; }
+      button.setAttribute("aria-expanded", "true");
+      const chosen = options.find((option) => option.dataset.sound === soundMode) || options[0];
+      chosen.focus({ preventScroll: true });
+    }
+    function closeMenu(refocus) {
+      menu.style.display = "none";
+      button.setAttribute("aria-expanded", "false");
+      if (refocus) input.focus({ preventScroll: true });
+    }
+    button.addEventListener("click", () => { if (isOpen()) closeMenu(false); else openMenu(); });
+    wrap.addEventListener("keydown", (event) => {
+      const open = isOpen();
+      if (event.key === "Escape" && open) { event.preventDefault(); event.stopPropagation(); closeMenu(true); return; }
+      if (event.key === "Tab" && open) { closeMenu(false); return; }
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      if (!open) { openMenu(); return; }
+      const at = options.indexOf(document.activeElement);
+      let next = at;
+      if (event.key === "ArrowDown") next = at < 0 ? 0 : (at + 1) % options.length;
+      else if (event.key === "ArrowUp") next = at < 0 ? options.length - 1 : (at - 1 + options.length) % options.length;
+      else if (event.key === "Home") next = 0;
+      else next = options.length - 1;
+      options[next].focus({ preventScroll: true });
+    });
+    document.addEventListener("pointerdown", (event) => { if (isOpen() && !wrap.contains(event.target)) closeMenu(false); });
   }
 
   // Level 1: short sensible phrases using only A S D F G H J K L.
@@ -539,20 +632,23 @@
     showLevels();
     const input = $("#typingInput");
 
-    // Sound button: uses #typingSound if the page has one, otherwise adds a small one under the level goal.
+    // Sound dropdown: uses the #typingSound chip if the page has one, otherwise adds one under the level chips.
     let soundButton = $("#typingSound");
     if (!soundButton) {
       soundButton = document.createElement("button");
       soundButton.id = "typingSound";
       soundButton.type = "button";
-      soundButton.style.cssText = "margin:0.35rem 0;padding:0.3rem 0.8rem;font:inherit;font-size:0.85em;cursor:pointer;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;";
+      soundButton.className = "tool-chip";
+      const row = document.createElement("div");
+      row.className = "tool-chips";
+      row.append(soundButton);
       const goal = $("#typingGoal");
-      if (goal && goal.parentNode) goal.insertAdjacentElement("afterend", soundButton);
+      if (goal && goal.parentNode) goal.parentNode.insertBefore(row, goal);
     }
+    buildSoundMenu(soundButton, input);
     showSound();
     // Decode the chosen sound now so the very first key press already has its click.
     loadSet(soundMode);
-    soundButton.addEventListener("click", () => { cycleSound(); input.focus({ preventScroll: true }); });
 
     // Keep phone keyboards from rewriting or capitalising what is typed.
     [["autocomplete", "off"], ["autocapitalize", "off"], ["autocorrect", "off"], ["spellcheck", "false"]].forEach(([name, value]) => input.setAttribute(name, value));
