@@ -9,9 +9,9 @@
   const saveBest = (value) => { try { localStorage.setItem(STORE, String(value)); } catch { /* storage unavailable */ } };
 
   // Key sounds are real recordings (embedded at the bottom of this file as small base64 sprites),
-  // so no audio files need to be hosted. Modes: Typing.com, mechanical keyboard, typewriter, or off.
+  // so no audio files need to be hosted. Modes: Mechanical, Mechanical 2, typewriter, or off.
   const SOUND_STORE = "setbget-typing-sound";
-   const SOUND_MODES = ["mechanical", "mechanicalTwo", "typewriter", "off"];
+  const SOUND_MODES = ["mechanical", "mechanicalTwo", "typewriter", "off"];
   const SOUND_LABELS = { mechanical: "Sound: Mechanical", mechanicalTwo: "Sound: Mechanical 2", typewriter: "Sound: Typewriter", off: "Sound: Off" };
   const readSound = () => {
     try {
@@ -325,7 +325,7 @@
   let timer = null;
 
   function fresh() {
-    return { list: LEVELS[level - 1].make(), index: 0, typed: "", results: [], good: 0, keys: 0, wrong: 0, miss: {}, started: 0, elapsed: 0, over: false };
+    return { list: LEVELS[level - 1].make(), index: 0, top: 0, typed: "", results: [], good: 0, keys: 0, wrong: 0, miss: {}, started: 0, elapsed: 0, over: false };
   }
   const target = () => state.list[state.index] || "";
   const prefixLength = (a, b) => {
@@ -342,26 +342,54 @@
     if (character && character.trim()) state.miss[character] = (state.miss[character] || 0) + 1;
   };
 
+  // The word box shows LINES lines. The line being typed is always the top line: when it ends,
+  // the next line moves up into its place, so the eyes never have to jump back across the paper.
+  const LINES = 3;
+  const WINDOW = 60;
+  function buildWord(position) {
+    const word = state.list[position];
+    const current = position === state.index;
+    const span = document.createElement("span");
+    span.className = "typing-word";
+    if (position < state.index) span.classList.add(state.results[position] ? "is-right" : "is-wrong");
+    const extra = current && state.typed.length > word.length ? state.typed.slice(word.length) : "";
+    [...(word + extra)].forEach((character, i) => {
+      const letter = document.createElement("span");
+      letter.textContent = character;
+      if (current && i < state.typed.length) letter.className = i < word.length && state.typed[i] === character ? "is-typed" : "is-miss";
+      if (current && i === state.typed.length) letter.classList.add("is-caret");
+      span.append(letter);
+    });
+    if (current && state.typed.length >= word.length + extra.length) span.classList.add("caret-end");
+    return span;
+  }
+  function paintWords(box, start) {
+    const nodes = [];
+    for (let position = start; position < Math.min(state.list.length, start + WINDOW); position++) nodes.push(buildWord(position));
+    box.replaceChildren(...nodes);
+    return nodes;
+  }
   function renderWords() {
-    const start = Math.floor(state.index / 14) * 14;
     const box = $("#typingWords");
-    box.replaceChildren(...state.list.slice(start, start + 28).map((word, offset) => {
-      const position = start + offset;
-      const current = position === state.index;
-      const span = document.createElement("span");
-      span.className = "typing-word";
-      if (position < state.index) span.classList.add(state.results[position] ? "is-right" : "is-wrong");
-      const extra = current && state.typed.length > word.length ? state.typed.slice(word.length) : "";
-      [...(word + extra)].forEach((character, i) => {
-        const letter = document.createElement("span");
-        letter.textContent = character;
-        if (current && i < state.typed.length) letter.className = i < word.length && state.typed[i] === character ? "is-typed" : "is-miss";
-        if (current && i === state.typed.length) letter.classList.add("is-caret");
-        span.append(letter);
-      });
-      if (current && state.typed.length >= word.length + extra.length) span.classList.add("caret-end");
-      return span;
-    }));
+    state.top = Math.min(state.top || 0, state.index);
+    let nodes = paintWords(box, state.top);
+    const current = nodes[state.index - state.top];
+    // The current word has wrapped onto a lower line: make that line the top line.
+    if (current && current.offsetTop - nodes[0].offsetTop > 2) {
+      const lineTop = current.offsetTop;
+      const first = nodes.findIndex((node) => Math.abs(node.offsetTop - lineTop) <= 2);
+      if (first > 0) {
+        state.top += first;
+        nodes = paintWords(box, state.top);
+      }
+    }
+    // Keep only LINES lines on the paper.
+    let lines = 1;
+    let lastTop = nodes[0] ? nodes[0].offsetTop : 0;
+    nodes.forEach((node) => {
+      if (node.offsetTop - lastTop > 2) { lines += 1; lastTop = node.offsetTop; }
+      if (lines > LINES) node.remove();
+    });
   }
   function renderStats() {
     $("#typingTime").textContent = Math.max(0, Math.ceil(length - state.elapsed));
@@ -547,6 +575,9 @@
     $("#typingAgain").addEventListener("click", () => reset());
     $("#typingWords").addEventListener("click", () => input.focus());
     reset(false);
+    const remeasure = () => { if (state && !state.over) renderWords(); };
+    window.addEventListener("resize", remeasure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
   });
 
   // Recorded key sounds. Each set is one small MP3 (base64) holding several clips.
