@@ -1636,6 +1636,8 @@ function bindEvents() {
       card.classList.add("selected");
       if (card.dataset.url)
         window.open(card.dataset.url, "_blank", "noopener,noreferrer");
+      else if (card.dataset.type === "MOCK_TEST")
+        window.location.assign("/mock-tests/");
       else
         window.location.assign(`/services/preparation${card.dataset.type ? `?type=${encodeURIComponent(card.dataset.type)}` : ""}`);
     }

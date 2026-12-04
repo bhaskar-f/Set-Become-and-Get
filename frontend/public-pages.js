@@ -582,6 +582,7 @@
         ["Job Tracker", "/services/tracker", "Update the stage of each application.", "work"],
       ]],
       ["Prepare", "Study a little every day.", [
+        ["Mock Tests", "/mock-tests/", "Timed tests on a real exam-style screen, with results.", "list"],
         ["Daily Learning", "/daily-learning/", "Today's current affairs and vocabulary cards.", "list"],
         ["Exam Preparation", "/services/preparation", "Syllabus, previous papers, mock tests and study material.", "document"],
       ]],
@@ -625,7 +626,7 @@
     add(nav,"span","user-dashboard-nav-label","My workspace");
     items.forEach(([name,href])=>{const a=link(nav,href,name,activePath===href?"is-active":"");if(activePath===href)a.setAttribute("aria-current","page");a.addEventListener("click",()=>closeDrawer(false));});
     add(nav,"span","user-dashboard-nav-label is-section","Prepare");
-    [["Daily Learning","/daily-learning/"],["Typing Arena","/typing/"],["File tools","/tools/"]].forEach(([name,href])=>link(nav,href,name));
+    [["Daily Learning","/daily-learning/"],["Mock Tests","/mock-tests/"],["Typing Arena","/typing/"],["File tools","/tools/"]].forEach(([name,href])=>link(nav,href,name));
     const main=add(layout,"section","user-dashboard-main");
     const header=document.querySelector(".site-header")||add(main,"header","site-header");
     header.querySelectorAll(".user-workspace-menu-button,.user-workspace-actions").forEach(node=>node.remove());

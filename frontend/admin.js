@@ -118,6 +118,7 @@
     ["Notifications", "/admin/notifications", "notifications"],
     ["FAQs", "/admin/faqs", "faqs"],
     ["Daily Learning", "/admin/daily-learning", "daily-learning"],
+    ["Mock Tests", "/admin/mock-tests", "mock-tests"],
     ["Recruitment Sources", "/admin/recruitment-sources", "sources"],
   ];
   const authorNavItems = [
@@ -3117,6 +3118,101 @@
       content.append(notice(error.message, "is-error"));
     }
   }
+  // Mock tests: copy prompt -> paste AI answer -> check every question -> save or publish.
+  async function renderMockTests() {
+    const F = window.SetBGetMockFormat;
+    const content = shell("mock-tests");
+    const heading = el("div", "admin-page-heading");
+    heading.append(el("h1", "", "Mock Tests"));
+    content.append(heading);
+    if (!F) { content.append(notice("The mock test script did not load. Refresh the page.", "is-error")); return; }
+    let saved = [], parsed = null;
+    const layout = el("div", "admin-paste"), left = el("section", "admin-paste-input"), right = el("section", "admin-paste-output");
+    layout.append(left, right);
+    const step = (title, text) => { const box = el("div", "admin-paste-step"); box.append(el("h2", "", title), el("p", "admin-muted", text)); left.append(box); return box; };
+    const promptStep = step("1. Copy the AI prompt", "Then tell the AI the exam, sections and number of questions.");
+    const promptStatus = el("span", "admin-muted");
+    promptStep.append(button("Copy AI prompt", async () => {
+      try {
+        const { data } = await api("/mock-tests/admin/ai-prompt");
+        try { await navigator.clipboard.writeText(data.prompt); promptStatus.textContent = " Copied."; }
+        catch { const box = el("textarea", "admin-paste-prompt"); box.value = data.prompt; box.readOnly = true; promptStep.append(box); box.select(); promptStatus.textContent = " Copy the prompt from the box below."; }
+      } catch (error) { promptStatus.textContent = ` ${error.message}`; }
+    }, "is-secondary"), promptStatus);
+    const pasteStep = step("2. Paste the AI's full answer", "To edit a saved test, choose Edit in the list below. Check every correct answer yourself.");
+    const answer = el("textarea", "admin-paste-answer");
+    answer.rows = 20; answer.spellcheck = false; answer.setAttribute("aria-label", "AI answer");
+    pasteStep.append(answer);
+    const checks = el("div", "admin-paste-checks"), preview = el("div", "admin-paste-preview");
+    right.append(el("h2", "", "Checks"), checks, el("h2", "", "Preview"), preview);
+    const feedback = el("div", "admin-form-feedback"), actions = el("div", "admin-form-actions");
+    const draft = button("Save as draft", () => submit(false), "is-secondary"), publish = button("Publish", () => submit(true), "is-primary");
+    actions.append(draft, publish);
+    const history = el("section", "admin-section");
+    content.append(layout, feedback, actions, history);
+    function refresh() {
+      parsed = F.parseAnswer(answer.value);
+      if (parsed.test && saved.some((item) => item.slug === parsed.test.slug)) parsed.warnings.push(`A test with the address "${parsed.test.slug}" exists. Saving replaces it.`);
+      checks.replaceChildren();
+      const list = (items, cls, title) => {
+        if (!items.length) return;
+        const box = el("div", `admin-paste-list ${cls}`), ul = el("ul");
+        items.forEach((item) => ul.append(el("li", "", item)));
+        box.append(el("strong", "", `${title} (${items.length})`), ul);
+        checks.append(box);
+      };
+      list(parsed.errors, "is-error", "Fix before saving");
+      list(parsed.warnings, "is-warning", "Check these");
+      if (!parsed.errors.length && !parsed.warnings.length) checks.append(el("div", "admin-paste-list is-ok", "All checks passed."));
+      preview.replaceChildren();
+      parsed.test?.sections.forEach((section) => {
+        preview.append(el("h2", "", section.name));
+        section.questions.forEach((q, i) => {
+          const card = el("article", "admin-daily-card"), ol = el("ol");
+          ol.type = "A";
+          q.options.forEach((option, n) => ol.append(el("li", "", n === q.answer ? `${option}  ✓ correct` : option)));
+          card.append(el("h3", "", `${i + 1}. ${q.text}`), ol, el("p", "admin-muted", q.explanation));
+          preview.append(card);
+        });
+      });
+    }
+    async function submit(makePublic) {
+      refresh();
+      feedback.replaceChildren();
+      if (parsed.errors.length) return feedback.replaceChildren(notice("Fix the errors in Checks first.", "is-error"));
+      draft.disabled = publish.disabled = true;
+      try {
+        await api("/mock-tests/admin", { method: "PUT", body: JSON.stringify({ ...parsed.test, published: makePublic }) });
+        await load();
+        refresh();
+        feedback.replaceChildren(notice(makePublic ? "Published." : "Saved as draft.", "is-success"));
+      } catch (error) { feedback.replaceChildren(notice(validationMessage(error), "is-error")); }
+      finally { draft.disabled = publish.disabled = false; }
+    }
+    async function load() {
+      history.replaceChildren(el("h2", "", "Saved tests"));
+      try {
+        saved = (await api("/mock-tests/admin/list")).data;
+        if (!saved.length) history.append(el("p", "admin-muted", "No tests yet."));
+        saved.forEach((item) => {
+          const row = el("div", "admin-list-row");
+          const total = item.sections.reduce((n, s) => n + s.questions.length, 0);
+          row.append(el("strong", "", item.title), statusBadge(item.published ? "PUBLISHED" : "DRAFT"), el("span", "", `${total} questions · ${item.durationMinutes} min`),
+            button("Edit", () => { answer.value = F.toAnswer(item); feedback.replaceChildren(notice(`Editing ${item.title}.`)); refresh(); answer.scrollIntoView({ block: "center" }); }, "is-secondary"),
+            button("Delete", async () => {
+              if (!window.confirm(`Delete "${item.title}"? This cannot be undone.`)) return;
+              try { await api(`/mock-tests/admin/${encodeURIComponent(item.slug)}`, { method: "DELETE" }); await load(); refresh(); }
+              catch (error) { feedback.replaceChildren(notice(error.message, "is-error")); }
+            }, "is-secondary"));
+          history.append(row);
+        });
+      } catch (error) { history.append(notice(error.message, "is-error")); }
+    }
+    let timer;
+    answer.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(refresh, 300); });
+    await load();
+    refresh();
+  }
   // Daily Learning: copy prompt -> paste AI answer -> check -> preview -> save or publish.
   async function renderDailyLearning() {
     const F = window.SetBGetDailyFormat;
@@ -3331,6 +3427,7 @@
     else if (p === "/admin/notifications") await renderNotifications();
     else if (p === "/admin/faqs") await renderFAQs();
     else if (p === "/admin/daily-learning") await renderDailyLearning();
+    else if (p === "/admin/mock-tests") await renderMockTests();
     else if (p === "/admin/audit-log" && state.user.role === "SUPER_ADMIN")
       await renderAudit();
     else if (p === "/admin/staff" && state.user.role === "SUPER_ADMIN")

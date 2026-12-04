@@ -1,0 +1,253 @@
+{
+ "slug": "sample-practice-test",
+ "title": "Sample Practice Test",
+ "exam": "General",
+ "durationMinutes": 15,
+ "marksCorrect": 2,
+ "negativeMarks": 0.5,
+ "instructions": [
+  "This is a sample test to get used to the exam screen. It is not an official paper."
+ ],
+ "sections": [
+  {
+   "name": "General Intelligence",
+   "questions": [
+    {
+     "text": "Find the next number: 2, 6, 12, 20, 30, ?",
+     "options": [
+      "36",
+      "40",
+      "42",
+      "44"
+     ],
+     "answer": 2,
+     "explanation": "The differences are 4, 6, 8, 10, 12, so 30 + 12 = 42."
+    },
+    {
+     "text": "Book is to Reading as Fork is to:",
+     "options": [
+      "Drawing",
+      "Writing",
+      "Eating",
+      "Stirring"
+     ],
+     "answer": 2,
+     "explanation": "A fork is used for eating."
+    },
+    {
+     "text": "If CAT is coded as DBU, how is DOG coded?",
+     "options": [
+      "EPH",
+      "CNF",
+      "EOH",
+      "FQI"
+     ],
+     "answer": 0,
+     "explanation": "Each letter moves forward by one."
+    },
+    {
+     "text": "Which one is the odd one out?",
+     "options": [
+      "Square",
+      "Rectangle",
+      "Triangle",
+      "Rhombus"
+     ],
+     "answer": 2,
+     "explanation": "A triangle has three sides; the others have four."
+    },
+    {
+     "text": "A man walks 3 km north, then 4 km east. How far is he from the start?",
+     "options": [
+      "5 km",
+      "7 km",
+      "6 km",
+      "1 km"
+     ],
+     "answer": 0,
+     "explanation": "The straight-line distance is the square root of 9 + 16 = 5."
+    }
+   ]
+  },
+  {
+   "name": "Quantitative Aptitude",
+   "questions": [
+    {
+     "text": "What is 15% of 240?",
+     "options": [
+      "24",
+      "32",
+      "36",
+      "40"
+     ],
+     "answer": 2,
+     "explanation": "10% is 24 and 5% is 12; together 36."
+    },
+    {
+     "text": "A train travels 180 km in 3 hours. Its speed in metres per second is:",
+     "options": [
+      "16.67",
+      "20",
+      "60",
+      "50"
+     ],
+     "answer": 0,
+     "explanation": "60 km/h = 60 x 5/18 = 16.67 m/s."
+    },
+    {
+     "text": "The average of 10, 20, 30, 40 and 50 is:",
+     "options": [
+      "25",
+      "30",
+      "35",
+      "40"
+     ],
+     "answer": 1,
+     "explanation": "The sum 150 divided by 5 is 30."
+    },
+    {
+     "text": "Simple interest on Rs 5000 at 8% a year for 2 years is:",
+     "options": [
+      "Rs 400",
+      "Rs 800",
+      "Rs 832",
+      "Rs 1000"
+     ],
+     "answer": 1,
+     "explanation": "5000 x 8 x 2 / 100 = 800."
+    },
+    {
+     "text": "If 3x + 7 = 22, then x equals:",
+     "options": [
+      "3",
+      "4",
+      "5",
+      "6"
+     ],
+     "answer": 2,
+     "explanation": "3x = 15, so x = 5."
+    }
+   ]
+  },
+  {
+   "name": "English",
+   "questions": [
+    {
+     "text": "Choose the synonym of 'Abundant'.",
+     "options": [
+      "Scarce",
+      "Plentiful",
+      "Narrow",
+      "Weak"
+     ],
+     "answer": 1,
+     "explanation": "Abundant means plentiful."
+    },
+    {
+     "text": "Choose the antonym of 'Ancient'.",
+     "options": [
+      "Old",
+      "Historic",
+      "Modern",
+      "Antique"
+     ],
+     "answer": 2,
+     "explanation": "Modern is the opposite of ancient."
+    },
+    {
+     "text": "Fill in the blank: She has been living here ___ 2019.",
+     "options": [
+      "for",
+      "from",
+      "since",
+      "by"
+     ],
+     "answer": 2,
+     "explanation": "'Since' is used with a point in time."
+    },
+    {
+     "text": "Choose the correctly spelt word.",
+     "options": [
+      "Recieve",
+      "Receive",
+      "Receeve",
+      "Receve"
+     ],
+     "answer": 1,
+     "explanation": "The correct spelling is 'receive'."
+    },
+    {
+     "text": "Choose the correct sentence.",
+     "options": [
+      "He don't like tea.",
+      "He doesn't likes tea.",
+      "He doesn't like tea.",
+      "He not like tea."
+     ],
+     "answer": 2,
+     "explanation": "Third person singular takes 'doesn't' with the base verb."
+    }
+   ]
+  },
+  {
+   "name": "General Awareness",
+   "questions": [
+    {
+     "text": "Who was the first President of India?",
+     "options": [
+      "Jawaharlal Nehru",
+      "Rajendra Prasad",
+      "B. R. Ambedkar",
+      "S. Radhakrishnan"
+     ],
+     "answer": 1,
+     "explanation": "Dr Rajendra Prasad was the first President."
+    },
+    {
+     "text": "In which year did the Constitution of India come into force?",
+     "options": [
+      "1947",
+      "1949",
+      "1950",
+      "1952"
+     ],
+     "answer": 2,
+     "explanation": "It came into force on 26 January 1950."
+    },
+    {
+     "text": "Which gas do plants take in during photosynthesis?",
+     "options": [
+      "Oxygen",
+      "Nitrogen",
+      "Carbon dioxide",
+      "Hydrogen"
+     ],
+     "answer": 2,
+     "explanation": "Plants take in carbon dioxide and release oxygen."
+    },
+    {
+     "text": "The chemical symbol for sodium is:",
+     "options": [
+      "So",
+      "Sd",
+      "Na",
+      "S"
+     ],
+     "answer": 2,
+     "explanation": "Na comes from the Latin 'natrium'."
+    },
+    {
+     "text": "Which is the largest planet in the solar system?",
+     "options": [
+      "Saturn",
+      "Jupiter",
+      "Neptune",
+      "Earth"
+     ],
+     "answer": 1,
+     "explanation": "Jupiter is the largest."
+    }
+   ]
+  }
+ ]
+}
