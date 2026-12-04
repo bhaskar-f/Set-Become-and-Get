@@ -52,6 +52,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .palette button { padding: 0; }
 .side .submit { margin: 10px; }
 .toggle { display: none; }
+.narrow-only { display: none; }
 table { width: 100%; border-collapse: collapse; margin: 12px 0; }
 th, td { border: 1px solid #ccc; padding: 8px 10px; text-align: left; }
 th { background: #f4f7fa; }
@@ -62,6 +63,7 @@ th { background: #f4f7fa; }
 dialog { max-width: min(520px, calc(100% - 32px)); border: 1px solid #999; border-radius: 6px; }
 @media (max-width: 800px) {
   .toggle { display: inline-block; }
+  .narrow-only { display: inline-block; }
   .side { display: none; position: fixed; z-index: 5; top: 0; right: 0; bottom: 0; width: min(300px, 85vw); box-shadow: -4px 0 16px rgba(0,0,0,.3); }
   .side.open { display: flex; }
   .actions .btn { padding: 0 12px; font-size: 14px; }
