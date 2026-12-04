@@ -2371,3 +2371,9 @@ body.admin-shell .admin-status { border: 1.5px solid var(--ink); border-radius: 
 a.social-icon:hover { background: var(--ink); color: var(--sheet); }
 span.social-icon { border-style: dashed; color: var(--pencil); border-color: var(--pencil); opacity: 0.6; }
 @media (max-width: 850px) { .social-strip { padding-bottom: 96px; } }
+
+/* ---------- Inside the mobile app: no website footer ---------- */
+html.in-app body:not(#_) footer.site-footer, html.in-app body:not(#_) footer.paper-page-footer { display: none !important; }
+.app-info-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 10px; }
+.app-info-links a { min-height: 44px; display: inline-flex; align-items: center; color: var(--ink); font-weight: 600; }
+html.in-app .social-strip > p:last-child { max-width: 36ch; font-weight: 400; letter-spacing: 0; text-transform: none; }

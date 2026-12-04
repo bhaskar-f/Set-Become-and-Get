@@ -903,6 +903,8 @@
     if (path === "/services/eligibility") return await eligibilityPage();
     if (path === "/services/tracker") return await trackerPage(user);
     if (path === "/dashboard"||path.startsWith("/dashboard/")||path==="/profile"||path==="/settings") return await accountPage(user);
+    // Wait for the words, or their internal names would show.
+    await i18n?.ready;
     servicesPage();
   }
   function showLoadError(error) { console.error("Public page failed to load.", { errorType: error.name || "Error", code: error.code }); root.replaceChildren(); const wrap = page(t("errors.pageUnavailable"), t("errors.pageLoadFailed")); notice(wrap, t("errors.connectionRetry"), "is-error"); button(wrap, "Try again", () => window.location.reload(), "small-btn"); }

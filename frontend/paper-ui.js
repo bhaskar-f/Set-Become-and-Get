@@ -244,6 +244,9 @@
   function socialLinks() {
     const footer = document.querySelector("footer.site-footer, footer.paper-page-footer");
     if (!footer || document.querySelector(".social-strip") || document.body.classList.contains("user-workspace-route")) return;
+    // The app has no footer; its channels and information links live on the Services tab.
+    const inApp = navigator.userAgent.includes("SetBecomeGetApp");
+    if (inApp && !/^\/services\/?$/.test(location.pathname)) return;
     const strip = document.createElement("nav");
     strip.className = "social-strip";
     strip.setAttribute("aria-label", "Follow Set Become Get");
@@ -264,12 +267,27 @@
       return item;
     }));
     draw({});
+    if (inApp) {
+      const links = document.createElement("div");
+      links.className = "app-info-links";
+      links.append(...[["About", "/about"], ["Contact", "/contact"], ["FAQs", "/faqs"], ["Privacy", "/privacy"], ["Terms", "/terms"]].map(([text, href]) => {
+        const link = document.createElement("a");
+        link.href = href;
+        link.textContent = text;
+        return link;
+      }));
+      const note = document.createElement("p");
+      note.textContent = "Set Become Get is not a government website. Always apply on the official site.";
+      strip.append(links, note);
+    }
     footer.before(strip);
     fetch(`${window.JPEDIA_CONFIG?.API_BASE_URL || "/api"}/site-links`)
       .then((response) => response.json())
       .then((result) => { if (result.success) draw(result.data); })
       .catch(() => {});
   }
+
+  if (navigator.userAgent.includes("SetBecomeGetApp")) document.documentElement.classList.add("in-app");
 
   ready(() => {
     if (document.body.classList.contains("admin-shell")) return;

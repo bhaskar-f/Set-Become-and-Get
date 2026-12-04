@@ -1,0 +1,13 @@
+{
+  "appId": "in.setbget.app",
+  "appName": "Set Become Get",
+  "webDir": "www",
+  "appendUserAgent": "SetBecomeGetApp/2",
+  "backgroundColor": "#f3efe6",
+  "server": {
+    "url": "https://www.setbget.in",
+    "errorPath": "offline.html",
+    "allowNavigation": ["www.setbget.in", "setbget.in"]
+  },
+  "ios": { "contentInset": "always" }
+}
