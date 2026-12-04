@@ -423,7 +423,9 @@ function renderAuth(mode = "login", options = {}) {
       googleLabel.textContent = "Connecting to Google...";
       google.setAttribute("aria-disabled", "true");
     }, { once: true });
-    content.append(google, node("p", "auth-divider", "or with email"));
+    // Google refuses to sign people in inside an app's built-in browser, so the app offers email only.
+    if (!navigator.userAgent.includes("SetBecomeGetApp"))
+      content.append(google, node("p", "auth-divider", "or with email"));
   }
   const form = node("form", "auth-form");
   form.noValidate = true;
