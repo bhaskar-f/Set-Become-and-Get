@@ -6,11 +6,15 @@
     { "id": "wbcs", "name": "WBCS Preparation", "description": "Prepare together for WBCS.", "members": 0, "icon": "people" },
     { "id": "police-exams", "name": "Police Exam Preparation", "description": "Prepare together for police exams.", "members": 0, "icon": "people" }
   ],
-  "preparation": [
-    { "id": "syllabus", "name": "Syllabus", "description": "Know what to study", "icon": "list" },
-    { "id": "papers", "name": "Previous Papers", "description": "Practice real questions", "icon": "document" },
-    { "id": "mock", "name": "Mock Tests", "description": "Test your preparation", "icon": "check" },
-    { "id": "resources", "name": "Study Materials", "description": "Keep everything together", "icon": "book" }
+  "resources": [
+    {"title": "UPSC active examinations: notices with syllabus", "type": "SYLLABUS", "url": "https://upsc.gov.in/active-examinations/", "description": "Each UPSC examination notice includes its syllabus."},
+    {"title": "Staff Selection Commission: official notices", "type": "SYLLABUS", "url": "https://ssc.gov.in/", "description": "SSC exam notices, which set out the syllabus."},
+    {"title": "UPSC recruitment test question papers", "type": "PYQ", "url": "https://upsc.gov.in/recruitment-tests/question-papers/", "description": "Papers from UPSC recruitment tests."},
+    {"title": "NTA mock test practice", "type": "MOCK_TEST", "url": "https://nta.ac.in/Quiz", "description": "Free computer-based test practice from the National Testing Agency."},
+    {"title": "NCERT textbooks (PDF)", "type": "STUDY_MATERIAL", "url": "https://ncert.nic.in/textbook.php", "description": "Class 1 to 12 textbooks for building basics."},
+    {"title": "SWAYAM free courses", "type": "STUDY_MATERIAL", "url": "https://swayam.gov.in/", "description": "Free online courses from the Government of India."},
+    {"title": "National Digital Library of India", "type": "STUDY_MATERIAL", "url": "https://ndl.iitkgp.ac.in/", "description": "Books and study material from many institutions."},
+    {"title": "Press Information Bureau", "type": "STUDY_MATERIAL", "url": "https://pib.gov.in/", "description": "Official government announcements for current affairs."}
   ],
   "boards": [
     { "id": "upsc", "name": "UPSC", "category": "upsc", "url": "https://www.upsc.gov.in/", "icon": "building" },
