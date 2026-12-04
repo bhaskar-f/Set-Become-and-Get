@@ -292,11 +292,13 @@
       if (!result.items.length) notice(list, "No notifications yet.");
       for (const item of result.items) {
         const card = add(list, "article", "public-card notification-card");
-        if (item.relatedJob) {
-          link(card, `/jobs/${encodeURIComponent(item.relatedJob)}`, item.title, "public-card-title");
-          const related = link(card, `/jobs?excludeJobId=${encodeURIComponent(item.relatedJob)}`, "View related jobs", "public-text-link notification-related-link");
-          api(`/jobs/${encodeURIComponent(item.relatedJob)}`).then(job => {
-            const filters = new URLSearchParams({ excludeJobId: item.relatedJob });
+        // The API populates relatedJob ({ _id, title, slug, status }); older payloads send a bare id.
+        const relatedJobId = item.relatedJob ? String(item.relatedJob._id || item.relatedJob) : "";
+        if (relatedJobId) {
+          link(card, `/jobs/${encodeURIComponent(item.relatedJob.slug || relatedJobId)}`, item.title, "public-card-title");
+          const related = link(card, `/jobs?excludeJobId=${encodeURIComponent(relatedJobId)}`, "View related jobs", "public-text-link notification-related-link");
+          api(`/jobs/${encodeURIComponent(relatedJobId)}`).then(job => {
+            const filters = new URLSearchParams({ excludeJobId: relatedJobId });
             if (job.board?.slug) filters.set("board", job.board.slug);
             else if (job.category) filters.set("category", job.category);
             else if (job.organization) filters.set("q", job.organization);

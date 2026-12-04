@@ -954,7 +954,7 @@ async function syncPersonalState() {
     id: String(item._id),
     label: item.type,
     text: `${item.title}${item.message ? ` — ${item.message}` : ""}`,
-    jobId: item.relatedJob ? String(item.relatedJob) : undefined,
+    jobId: item.relatedJob ? String(item.relatedJob._id || item.relatedJob) : undefined,
   }));
   state.notificationPreferences = preferences;
   updateCounts();
