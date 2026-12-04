@@ -1,21 +1,20 @@
 {
-  "site": { "name": "SetBGet", "tagline": "set become and get" },
-  "jobs": [
-    { "id": "wbp-constable", "title": "WBP Constable", "organization": "West Bengal Police Selection Board", "category": "police", "tags": ["police", "west bengal", "constable", "10th"], "icon": "shield", "deadline": "12th Oct 2026", "qualification": "10th Pass", "age": "18–30", "location": "West Bengal", "status": "Application Open", "source": "West Bengal Police", "officialUrl": "https://wbpolice.gov.in/" },
-    { "id": "delhi-police-si", "title": "Delhi Police SI", "organization": "SSC", "category": "ssc", "tags": ["ssc", "police", "delhi", "sub inspector", "graduate"], "icon": "badge", "deadline": "12th Oct 2026", "qualification": "Graduate", "age": "20–30", "location": "Delhi", "status": "Application Open", "source": "SSC", "officialUrl": "https://ssc.gov.in/" },
-    { "id": "ssc-phase-xv", "title": "Phase XV", "organization": "SSC", "category": "ssc", "tags": ["ssc", "phase xv", "10th", "12th", "graduate"], "icon": "document", "deadline": "12th Oct 2026", "qualification": "10th / 12th / Graduate", "age": "18–30", "location": "India", "status": "Recruitment Update", "source": "SSC", "officialUrl": "https://ssc.gov.in/" }
-  ],
+  "site": { "name": "Set Become Get", "tagline": "set become and get" },
   "communities": [
     { "id": "ssc-cgl", "name": "SSC CGL Preparation", "description": "Prepare together for SSC CGL.", "members": 0, "icon": "people" },
     { "id": "ssc-chsl", "name": "SSC CHSL Preparation", "description": "Prepare together for SSC CHSL.", "members": 0, "icon": "people" },
     { "id": "wbcs", "name": "WBCS Preparation", "description": "Prepare together for WBCS.", "members": 0, "icon": "people" },
     { "id": "police-exams", "name": "Police Exam Preparation", "description": "Prepare together for police exams.", "members": 0, "icon": "people" }
   ],
-  "preparation": [
-    { "id": "syllabus", "name": "Syllabus", "description": "Know what to study", "icon": "list" },
-    { "id": "papers", "name": "Previous Papers", "description": "Practice real questions", "icon": "document" },
-    { "id": "mock", "name": "Mock Tests", "description": "Test your preparation", "icon": "check" },
-    { "id": "resources", "name": "Study Materials", "description": "Keep everything together", "icon": "book" }
+  "resources": [
+    {"title": "UPSC active examinations: notices with syllabus", "type": "SYLLABUS", "url": "https://upsc.gov.in/active-examinations/", "description": "Each UPSC examination notice includes its syllabus."},
+    {"title": "Staff Selection Commission: official notices", "type": "SYLLABUS", "url": "https://ssc.gov.in/", "description": "SSC exam notices, which set out the syllabus."},
+    {"title": "UPSC recruitment test question papers", "type": "PYQ", "url": "https://upsc.gov.in/recruitment-tests/question-papers/", "description": "Papers from UPSC recruitment tests."},
+    {"title": "NTA mock test practice", "type": "MOCK_TEST", "url": "https://nta.ac.in/Quiz", "description": "Free computer-based test practice from the National Testing Agency."},
+    {"title": "NCERT textbooks (PDF)", "type": "STUDY_MATERIAL", "url": "https://ncert.nic.in/textbook.php", "description": "Class 1 to 12 textbooks for building basics."},
+    {"title": "SWAYAM free courses", "type": "STUDY_MATERIAL", "url": "https://swayam.gov.in/", "description": "Free online courses from the Government of India."},
+    {"title": "National Digital Library of India", "type": "STUDY_MATERIAL", "url": "https://ndl.iitkgp.ac.in/", "description": "Books and study material from many institutions."},
+    {"title": "Press Information Bureau", "type": "STUDY_MATERIAL", "url": "https://pib.gov.in/", "description": "Official government announcements for current affairs."}
   ],
   "boards": [
     { "id": "upsc", "name": "UPSC", "category": "upsc", "url": "https://www.upsc.gov.in/", "icon": "building" },
@@ -27,15 +26,10 @@
     { "id": "ssc-board", "name": "SSC", "category": "ssc", "url": "https://ssc.gov.in/", "icon": "building" },
     { "id": "cil", "name": "CIL", "category": "cil", "url": "", "icon": "building" }
   ],
-  "notifications": [
-    { "id": "notice-delhi", "jobId": "delhi-police-si", "label": "NEW", "text": "Delhi Police SI — application notification" },
-    { "id": "notice-wbp", "jobId": "wbp-constable", "label": "DATE", "text": "WBP Constable — application closes 12th Oct 2026" },
-    { "id": "notice-phase", "jobId": "ssc-phase-xv", "label": "SSC", "text": "Phase XV — recruitment update" }
-  ],
   "faqs": [
-    { "question": "What is this platform for?", "answer": "It helps you discover jobs, follow recruitment updates, prepare for exams and keep applications organized." },
-    { "question": "Where does the job information come from?", "answer": "Job information should be verified against the official recruitment notification before you apply." },
-    { "question": "Can I save a job for later?", "answer": "Yes. Use the Save option in the job details window to keep it in your preparation list." },
-    { "question": "Can I track my applications?", "answer": "Yes. Add an application from a job's details window and its status will appear in the Application Tracker." }
+    { "question": "What is this platform for?", "answer": "Set Become Get helps you find government jobs, check whether you can apply, track your applications and prepare for exams." },
+    { "question": "Where does the job information come from?", "answer": "From official recruitment notifications, checked by our team before publishing. Always confirm details in the official notification before you apply." },
+    { "question": "Can I save a job for later?", "answer": "Yes. Open a job and choose Save Job. It appears under Saved Jobs in your dashboard." },
+    { "question": "Can I track my applications?", "answer": "Yes. Open a job and choose Track Application, then update the stage from your dashboard." }
   ]
 }

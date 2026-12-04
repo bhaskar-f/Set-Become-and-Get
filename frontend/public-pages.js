@@ -26,12 +26,12 @@
     path === "/jobs" || path === "/communities" || path.startsWith("/communities/") ||
     path === "/services" || path.startsWith("/services/") || ["/privacy", "/terms", "/about", "/contact", "/faqs", "/boards", "/notifications"].includes(path)
   );
-  if (mobilePublicRoute) {
-    document.body.classList.add("public-mobile-shell");
+  if (mobilePublicRoute || userWorkspaceRoute) {
+    if (mobilePublicRoute) document.body.classList.add("public-mobile-shell");
     const mobileNav = document.querySelector("#mobileBottomNav");
     const active = path === "/jobs" ? "navigation.jobs"
       : path === "/communities" || path.startsWith("/communities/") ? "navigation.communities"
-        : path.startsWith("/services") ? "navigation.services" : "navigation.home";
+        : path.startsWith("/services") ? "navigation.services" : userWorkspaceRoute ? "" : "navigation.home";
     const items = [["navigation.home", "/", "home"], ["navigation.jobs", "/jobs", "work"], ["navigation.tools", "/tools/", "document"], ["navigation.communities", "/communities", "people"], ["navigation.services", "/services", "list"]];
     if (mobileNav) mobileNav.replaceChildren(...items.map(([label, href, symbol]) => {
       const link = document.createElement("a");
@@ -67,7 +67,7 @@
     root.replaceChildren();
     const wrap = add(root, "div", "public-page"); add(wrap, "p", "public-eyebrow", "SETBGET"); add(wrap, "h1", "", title); if (description) add(wrap, "p", "public-intro", description);
     const canonical = `https://www.setbget.in${path}`;
-    document.title = `${title} | SetBGet`;
+    document.title = `${title} | Set Become Get`;
     const setMeta = (selector, attribute, value, create) => {
       let meta = document.head.querySelector(selector);
       if (!meta && create) { meta = document.createElement(create.tag); meta.setAttribute(create.key, create.keyValue); document.head.append(meta); }
@@ -87,63 +87,160 @@
   function section(parent, title, href, linkText = "Explore all") { const block = add(parent, "section", "public-section"); const head = add(block, "div", "public-section-heading"); add(head, "h2", "", title); const target = new URL(href, window.location.origin); const samePage = (target.pathname.replace(/\/+$/, "") || "/") === path && !target.hash && !target.search; if (!samePage) link(head, href, `${linkText} →`, "public-text-link"); return block; }
   function notice(parent, text, kind = "") { return add(parent, "p", `public-notice ${kind}`, text); }
   function loading(parent, text) { const box = window.SetBGetLoader(text, 3); parent.append(box); return box; }
+  // Public contact address. Leave empty until the owner provides one.
+  const CONTACT_EMAIL = "";
   const legalContent = {
     "/privacy": {
-      title: "Privacy Policy", description: "What information SetBGet handles and how it is used in the current application.",
-      sections: [
-        ["1. About this policy", ["SetBGet provides job discovery, recruitment information, preparation resources, and related account features. This policy describes data handling visible in the current application code. It does not establish business practices that cannot be verified from that code."]],
-        ["2. Information associated with an account", ["The account model can store your name, email address, phone number, profile picture, date of birth, education details, location, preferred job categories, preferred boards or exams, account role, email and phone verification status, active status, Google account identifier, and account timestamps. Some older profile fields remain supported for compatibility.", "Password accounts store a bcrypt password hash, not the original password. Authentication records also include hashed refresh-token and one-time verification/reset-token values and their expiry times; raw one-time tokens are sent in links rather than stored as long-lived plaintext values."]],
-        ["3. Google Sign-In and Google user data", ["When you choose Google Sign-In, SetBGet requests the Google profile and email scopes. The OAuth callback receives a Google subject identifier, email and its verification status, display name, and profile photo when supplied. SetBGet requires a verified email. It uses the Google identifier and verified email to find or link an account, and can use the name and photo when creating a new account. The identifier, email, name, and profile picture may be stored in the SetBGet user record. Existing account roles, passwords, and profile fields are not replaced by Google sign-in.", "The application uses this Google data for sign-in, account creation/linking, and account identity. The OAuth code does not request Gmail, Drive, or other Google API access, and does not persist Google access or refresh tokens. No advertising or ad-targeting integration using Google account data was found in the application code. Google identity information is not sent to unrelated APIs by the application code; Google processes sign-in itself, and SetBGet stores account data in its configured database. Business practices outside this codebase cannot be determined from source inspection."]],
-        ["4. Profile, preferences, and personalization", ["Profile fields and preferences are used to display account details and personalize job recommendations. Job matching uses available profile education, location, job-category, and board preferences together with published job information. You can edit profile and notification preferences in the account workspace."]],
-        ["5. Saved jobs, applications, and notifications", ["For signed-in users, SetBGet stores saved-job references and application-tracker records. Tracker records may include status, dates, result, notes, and reminder date. The application stores website notification records and preferences for website, email, job matches, deadline reminders, and announcements. Email delivery is configured server-side; a notification may include information needed to deliver that message."]],
-        ["6. Communities and submitted content", ["Community records can include membership and role, posts, comments, reactions, and reports. Posts and comments are associated with their author account and may be visible to other community users. Reports include the reporting account, the reported content, reason, review status, and staff review details. Administrators can review reports, and authorized users can manage their own posts and comments subject to the route permissions."]],
-        ["7. Jobs and recruitment information", ["SetBGet stores recruitment notices, source references, job details, application links, and review/publishing records. The application includes automated discovery records, but discovered notices are held for review and are not automatically published. Job and eligibility information is informational; users should confirm current requirements and dates with the recruiting organization."]],
-        ["8. Resources and uploads", ["Resource records can contain a title, type, description, external URL or uploaded-file URL, access mode, original file name, MIME type, size, related board/job/community, author, and timestamps. The upload endpoint accepts PDF, PNG, JPEG, and WebP files up to the configured upload limit and sends accepted files to Cloudinary. Active resource links are returned by public resource endpoints; do not assume an uploaded resource is private. Authors can manage their own resources and authorized staff can manage resources. External URLs are stored separately and are not uploaded by SetBGet."]],
-        ["9. Cookies and authentication", ["SetBGet uses HTTP-only access and refresh cookies for authentication. In production the cookies are Secure and use SameSite=None for credentialed requests between the separate frontend and backend; each cookie is scoped to the API host and its required path. The cookies authenticate requests and refresh sessions; authentication JWTs are not stored in browser local storage."]],
-        ["10. Service providers", ["The application uses Google for Google sign-in, MongoDB through the server's configured MongoDB connection for application records, Cloudinary for uploaded resource files, and a server-configured Nodemailer/SMTP transport for authentication and notification email. Twilio is integrated for phone OTP and optional SMS notifications when configured; phone sign-in endpoints are unavailable in production. Twilio credentials are not required for email or Google sign-in. The project identifies Render as its current deployment host, while database hosting depends on the operator's MongoDB URI."]],
-        ["11. Staff access", ["The application has USER, AUTHOR, ADMIN, and SUPER_ADMIN roles. Route authorization permits staff access to the records needed for their assigned management tasks; authors are restricted to their own managed content where the routes enforce ownership, and administration routes are role-restricted. The code cannot describe individual staff practices outside the application."]],
-        ["12. Storage and retention", ["Application records are stored in the configured MongoDB database. Uploaded resource files are stored with Cloudinary when that provider is configured. The application records creation/update timestamps, but no general retention schedule is defined in the code. Deactivated user accounts are marked inactive and their email is replaced with an invalid-local address; this is not permanent erasure of the account record. Staff audit records store actor and role, action, target identifier, summary, and optional metadata. Other record retention is feature-specific and no overall retention period is configured."]],
-        ["13. Account controls and deletion", ["Users can edit their profile, change a verified email address, change a password, adjust notification preferences, and deactivate an account. Deactivation signs the user out, removes saved jobs, application-tracker entries, community memberships, and personal notifications, and retains an inactive account record. Other profile fields, Google account identifier, notification preferences, and authored community content are not deleted by this operation, so it does not permanently erase every record associated with the account. The application does not provide a data-export feature."]],
-        ["14. Children", ["The codebase does not specify an intended minimum age or a process for handling children's data. The operator must decide and publish an age policy before production use."]],
-        ["15. Changes and contact", ["This page may be updated when SetBGet's actual data handling changes. A public privacy contact address has not been configured in the project. The operator must provide a monitored contact method before production publication."]]
+      "title": "Privacy Policy",
+      "description": "What information Set Become Get keeps and how it is used.",
+      "sections": [
+        [
+          "What we keep",
+          [
+            "If you create an account we keep your name, email address and, if you add them, your phone number, photo, date of birth, gender, reservation category, disability and ex-serviceman status, education, location and job preferences.",
+            "Passwords are stored only in scrambled (hashed) form. We never store your actual password."
+          ]
+        ],
+        [
+          "Why we keep it",
+          [
+            "To sign you in, show which jobs you may be eligible for, suggest jobs, save your applications and send the notifications you have chosen. Eligibility details are optional and used only for these checks."
+          ]
+        ],
+        [
+          "Google sign-in",
+          [
+            "If you sign in with Google we receive your Google account identifier, verified email, name and profile photo, and use them only to find or create your account."
+          ]
+        ],
+        [
+          "What you save and post",
+          [
+            "Saved jobs, application records, notes and reminders are private to your account. Community posts and comments can be seen by others. Reports you send are seen by our moderators."
+          ]
+        ],
+        [
+          "On your device",
+          [
+            "We use secure cookies to keep you signed in. If you check eligibility without an account, your details stay in your own browser."
+          ]
+        ],
+        [
+          "Services we rely on",
+          [
+            "We use hosting and database providers to run the site, Google for sign-in, Cloudinary for uploaded files, an email provider for messages and, where enabled, an SMS provider."
+          ]
+        ],
+        [
+          "Who can see your data",
+          [
+            "Authorised staff can access records only as needed to run and moderate the service. We keep a record of staff actions."
+          ]
+        ],
+        [
+          "Your choices",
+          [
+            "You can edit your profile, change your email or password, change notification settings and deactivate your account from Settings. Deactivating removes saved jobs, application records, community memberships and personal notifications. An inactive account record and your community posts remain."
+          ]
+        ],
+        [
+          "Changes",
+          [
+            "We may update this page when the way we handle information changes."
+          ]
+        ]
       ]
     },
     "/terms": {
-      title: "Terms of Service", description: "Terms for using SetBGet's job discovery, preparation, resource, and community features.",
-      sections: [
-        ["1. Using SetBGet", ["SetBGet is an informational job-discovery and job-preparation platform. Use of the site means using the public job, board, preparation-resource, account, and community features described here. These terms should be reviewed and approved by the service operator before production publication."]],
-        ["2. Accounts and security", ["Some features require an account. Registration assigns the USER role; elevated AUTHOR, ADMIN, and SUPER_ADMIN access is controlled by the application. Keep sign-in credentials private, use accurate account information, and contact the operator through a published contact channel if you believe an account has been used without permission. The site supports email/password and Google sign-in; phone sign-in is unavailable in production."]],
-        ["3. User conduct and content", ["Community users can create posts and comments, react to posts, join communities, and submit reports. Keep submissions relevant to the community and do not submit content you are not authorized to share, unlawful material, threats, spam, or attempts to disrupt the service. Posts and comments may be removed and reports may be reviewed by moderators or administrators under the application's moderation features."]],
-        ["4. Jobs and official recruitment sources", ["SetBGet is not a government recruiting authority. It presents recruitment information and links to recruiting organizations' websites. SetBGet records job details, source URLs, and application URLs, and may show information supplied by sources or entered by authorized authors and staff. Details, eligibility, deadlines, fees, vacancies, and application instructions can change. Confirm them in the current official notification and apply through the recruiting organization's official site."]],
-        ["5. Discovery and publication", ["Automated recruitment discovery creates records for review; the application does not automatically publish discovered notices. Published job information is subject to the application's author and administrator review workflow, but review does not guarantee that a recruiting organization has not changed its information afterward."]],
-        ["6. Preparation resources and uploads", ["SetBGet provides preparation material links and resources. Authorized authors and staff may upload PDF and supported image files or add external links. Do not upload material unless you have the right to provide it and it is appropriate for the resource category. Resource access follows the displayed link and access mode; a link should not be treated as private unless the application explicitly requires authentication for it."]],
-        ["7. Third-party sites and services", ["Official application links, external resource links, Google sign-in, and uploaded files may involve services operated by third parties. Their sites and services have their own terms and privacy practices. SetBGet does not control the availability or content of external sites."]],
-        ["8. Account status and service availability", ["Users may deactivate their account through account settings. The application also permits authorized staff to manage accounts and content. SetBGet's service depends on its database, hosting, and configured external providers; access or integrations may be unavailable when those services are unavailable or not configured."]],
-        ["9. Service information", ["Job notices, matching results, and preparation resources are provided for informational and organizational use. They are not a substitute for the recruiting organization's current official notice. Check the official source before making application, travel, payment, or preparation decisions."]],
-        ["10. Changes and unresolved legal details", ["The service and these terms may change as SetBGet's features change. The project does not specify a governing-law jurisdiction, registered operating entity, limitation-of-liability language, or public legal contact. Those details require operator and legal review and are intentionally not invented here."]],
-        ["11. Contact", ["A public contact address has not been configured in the project. See the Contact page for the current configuration status; the operator must supply a real monitored contact method before production publication."]]
+      "title": "Terms of Service",
+      "description": "The rules for using Set Become Get.",
+      "sections": [
+        [
+          "What we are",
+          [
+            "Set Become Get helps you find government jobs and prepare for them. We are not a government body or a recruiting authority."
+          ]
+        ],
+        [
+          "Check the official notice",
+          [
+            "Dates, eligibility, fees and vacancies can change. Always confirm them in the official notification and apply only through the official website. Eligibility results here are a guide, not a decision."
+          ]
+        ],
+        [
+          "Your account",
+          [
+            "Give accurate information and keep your sign-in details private."
+          ]
+        ],
+        [
+          "Communities",
+          [
+            "Keep posts relevant and respectful. Do not post unlawful, abusive or spam content, or material you have no right to share. We may remove content and act on reports."
+          ]
+        ],
+        [
+          "Study materials and links",
+          [
+            "Some materials are links to other websites, which have their own terms. We do not control their content."
+          ]
+        ],
+        [
+          "Availability",
+          [
+            "The service may change and may sometimes be unavailable."
+          ]
+        ]
       ]
     },
     "/about": {
-      title: "About SetBGet", description: "SetBGet brings recruitment information and job-preparation tools together in one place.",
-      sections: [
-        ["Job information and preparation", ["SetBGet is a job-information and job-preparation platform. It presents recruitment notices, board information, application links, and preparation resources so users can explore opportunities and organize next steps."]],
-        ["Tools for account holders", ["Signed-in users can save published jobs, keep an application tracker, manage profile and job preferences, and receive website or configured email notifications. Job recommendations can use profile education, location, and job preferences."]],
-        ["Communities and resources", ["The application includes communities where members can publish posts and comments, and preparation resources that may be uploaded by authorized authors or linked from external sites."]],
-        ["Verify recruitment details", ["SetBGet is not the recruiting authority. Confirm eligibility, dates, fees, and application instructions in the recruiting organization's official notification before applying."]]
-      ]
-    },
-    "/contact": {
-      title: "Contact SetBGet", description: "Contact details for SetBGet are not yet configured for public use.",
-      sections: [
-        ["Public contact details", ["A public support email address, contact form, or postal address is not present in the project configuration. No contact details are published here until the operator supplies an approved, monitored contact method."]],
-        ["Production setup required", ["Before inviting users or submitting Google OAuth branding for production, configure a public contact method and use the same accurate contact details in the site's privacy information and Google OAuth branding."]]
+      "title": "About Set Become Get",
+      "description": "Set your goal, become ready, get the job.",
+      "sections": [
+        [
+          "Government jobs, made simple",
+          [
+            "Every notice in one clear format, with important dates, vacancies and how to apply."
+          ]
+        ],
+        [
+          "Know if you can apply",
+          [
+            "Enter your date of birth, qualification and category to see which posts you may be eligible for."
+          ]
+        ],
+        [
+          "Stay on track",
+          [
+            "Save jobs, track each application and get deadline reminders."
+          ]
+        ],
+        [
+          "Prepare every day",
+          [
+            "Daily current affairs and vocabulary, typing practice, file tools for application forms and exam communities."
+          ]
+        ],
+        [
+          "Verify before you apply",
+          [
+            "We are not the recruiting authority. Confirm details in the official notification."
+          ]
+        ]
       ]
     }
   };
+  legalContent["/contact"] = {
+    title: "Contact Set Become Get",
+    description: "Questions, corrections or feedback.",
+    sections: [
+      ["Get in touch", [CONTACT_EMAIL ? `Email us at ${CONTACT_EMAIL}.` : "Our support email is being set up and will appear here soon."]],
+      ["Report a mistake in a job notice", ["Always rely on the official notification. If something here does not match it, please tell us in the related exam community."]],
+    ],
+  };
   function informationPage() {
     const content = legalContent[path];
-    document.title = `${content.title} | SetBGet`;
+    document.title = `${content.title} | Set Become Get`;
     const meta = document.querySelector('meta[name="description"]') || document.head.appendChild(Object.assign(document.createElement("meta"), { name: "description" }));
     meta.content = content.description;
     root.replaceChildren();
@@ -279,7 +376,7 @@
     form.addEventListener("submit", event => { event.preventDefault(); load(1); }); await load(Math.max(1, Number(params.get("page")) || 1));
   }
   function communityCard(parent, item, user, joined) { const card = add(parent, "article", "public-card"); link(card, `/communities/${encodeURIComponent(item.slug || item._id)}`, item.name, "public-card-title"); add(card, "p", "", item.description || item.exam || ""); add(card, "p", "public-card-meta", `${item.board?.name ? `${item.board.name} · ` : ""}${item.memberCount || 0} members`); const action = add(card, "button", "small-btn", joined.includes(String(item._id)) ? "Leave" : "Join"); action.addEventListener("click", async () => { if (!user) return loginFor("/communities"); const member = joined.includes(String(item._id)); try { await api(`/communities/${item._id}/join`, { method: member ? "DELETE" : "POST" }); if (member) joined.splice(joined.indexOf(String(item._id)), 1); else joined.push(String(item._id)); action.textContent = member ? "Join" : "Leave"; } catch (error) { notice(card, error.message || "Could not update membership.", "is-error"); } }); }
-  async function communityDetail(user) { const id = decodeURIComponent(path.slice("/communities/".length)); const wrap = page("Community", "Active community details and public posts."); try { const community = await api(`/communities/${encodeURIComponent(id)}`); const posts = await api(`/communities/${encodeURIComponent(community._id)}/posts?page=1&limit=20`); wrap.querySelector("h1").textContent = community.name; document.title = `${community.name} Community | SetBGet`; const canonical = `https://www.setbget.in/communities/${encodeURIComponent(community.slug || community._id)}`; document.head.querySelector('link[rel="canonical"]')?.setAttribute("href", canonical); document.head.querySelector('meta[property="og:url"]')?.setAttribute("content", canonical); document.head.querySelector('meta[name="twitter:url"]')?.setAttribute("content", canonical); const description = community.description || `Join the ${community.name} community on SetBGet.`; document.head.querySelector('meta[name="description"]')?.setAttribute("content", description.slice(0, 300)); document.head.querySelector('meta[property="og:title"]')?.setAttribute("content", document.title); document.head.querySelector('meta[property="og:description"]')?.setAttribute("content", description.slice(0, 300)); if (community.description) add(wrap, "p", "public-intro", community.description); add(wrap, "p", "public-card-meta", `${community.memberCount || 0} members${community.board?.name ? ` · ${community.board.name}` : ""}`); const memberList = user ? await api("/communities/membership/me").catch(() => []) : []; const joined = memberList.some(x => String(x.community?._id || x.community) === String(community._id)); button(wrap, joined ? "Leave community" : "Join community", async event => { try { await api(`/communities/${community._id}/join`, { method: joined ? "DELETE" : "POST" }); location.reload(); } catch (error) { notice(wrap, error.message || "Could not update membership.", "is-error"); } }, "small-btn"); const postsSection = section(wrap, "Community posts", `/communities/${encodeURIComponent(id)}`); if (!posts.length) notice(postsSection, "No public posts yet."); posts.forEach(post => { const card = add(postsSection, "article", "public-card"); add(card, "h3", "", post.title); add(card, "p", "", post.body); add(card, "p", "public-card-meta", post.author?.name || "Community member"); }); } catch (error) { notice(wrap, error.status === 404 ? "Community not found." : error.message || "Could not load this community.", "is-error"); } }
+  async function communityDetail(user) { const id = decodeURIComponent(path.slice("/communities/".length)); const wrap = page("Community", "Active community details and public posts."); try { const community = await api(`/communities/${encodeURIComponent(id)}`); const posts = await api(`/communities/${encodeURIComponent(community._id)}/posts?page=1&limit=20`); wrap.querySelector("h1").textContent = community.name; document.title = `${community.name} Community | Set Become Get`; const canonical = `https://www.setbget.in/communities/${encodeURIComponent(community.slug || community._id)}`; document.head.querySelector('link[rel="canonical"]')?.setAttribute("href", canonical); document.head.querySelector('meta[property="og:url"]')?.setAttribute("content", canonical); document.head.querySelector('meta[name="twitter:url"]')?.setAttribute("content", canonical); const description = community.description || `Join the ${community.name} community on Set Become Get.`; document.head.querySelector('meta[name="description"]')?.setAttribute("content", description.slice(0, 300)); document.head.querySelector('meta[property="og:title"]')?.setAttribute("content", document.title); document.head.querySelector('meta[property="og:description"]')?.setAttribute("content", description.slice(0, 300)); if (community.description) add(wrap, "p", "public-intro", community.description); add(wrap, "p", "public-card-meta", `${community.memberCount || 0} members${community.board?.name ? ` · ${community.board.name}` : ""}`); const memberList = user ? await api("/communities/membership/me").catch(() => []) : []; const joined = memberList.some(x => String(x.community?._id || x.community) === String(community._id)); button(wrap, joined ? "Leave community" : "Join community", async event => { try { await api(`/communities/${community._id}/join`, { method: joined ? "DELETE" : "POST" }); location.reload(); } catch (error) { notice(wrap, error.message || "Could not update membership.", "is-error"); } }, "small-btn"); const postsSection = section(wrap, "Community posts", `/communities/${encodeURIComponent(id)}`); if (!posts.length) notice(postsSection, "No public posts yet."); posts.forEach(post => { const card = add(postsSection, "article", "public-card"); add(card, "h3", "", post.title); add(card, "p", "", post.body); add(card, "p", "public-card-meta", post.author?.name || "Community member"); }); } catch (error) { notice(wrap, error.status === 404 ? "Community not found." : error.message || "Could not load this community.", "is-error"); } }
   async function notificationsPage() {
     const params = new URLSearchParams(location.search);
     const wrap = page("Recent Notifications", "Public announcements and notifications for your account.");
@@ -292,11 +389,13 @@
       if (!result.items.length) notice(list, "No notifications yet.");
       for (const item of result.items) {
         const card = add(list, "article", "public-card notification-card");
-        if (item.relatedJob) {
-          link(card, `/jobs/${encodeURIComponent(item.relatedJob)}`, item.title, "public-card-title");
-          const related = link(card, `/jobs?excludeJobId=${encodeURIComponent(item.relatedJob)}`, "View related jobs", "public-text-link notification-related-link");
-          api(`/jobs/${encodeURIComponent(item.relatedJob)}`).then(job => {
-            const filters = new URLSearchParams({ excludeJobId: item.relatedJob });
+        // The API populates relatedJob ({ _id, title, slug, status }); older payloads send a bare id.
+        const relatedJobId = item.relatedJob ? String(item.relatedJob._id || item.relatedJob) : "";
+        if (relatedJobId) {
+          link(card, `/jobs/${encodeURIComponent(item.relatedJob.slug || relatedJobId)}`, item.title, "public-card-title");
+          const related = link(card, `/jobs?excludeJobId=${encodeURIComponent(relatedJobId)}`, "View related jobs", "public-text-link notification-related-link");
+          api(`/jobs/${encodeURIComponent(relatedJobId)}`).then(job => {
+            const filters = new URLSearchParams({ excludeJobId: relatedJobId });
             if (job.board?.slug) filters.set("board", job.board.slug);
             else if (job.category) filters.set("category", job.category);
             else if (job.organization) filters.set("q", job.organization);
@@ -315,7 +414,7 @@
   }
   async function faqsPage() {
     const params = new URLSearchParams(location.search);
-    const wrap = page("FAQs", "Answers to common questions about SetBGet.");
+    const wrap = page("FAQs", "Answers to common questions about Set Become Get.");
     const area = add(wrap, "section", "public-section public-faq-section");
     const list = add(area, "div", "public-faq-list");
     loading(list, "Loading FAQs…");
@@ -421,9 +520,60 @@
   }
   async function preferencesForm(parent, user) { const area = section(parent, "Job preferences", "/jobs", "Browse jobs"); area.id = "preferences"; const form = add(area, "form", "public-filter-form"); const education = add(form, "label", "public-field"); add(education, "span", "", "Education / qualification"); const educationInput = add(education, "input"); educationInput.name = "education"; educationInput.value = user.education || ""; const locationField = add(form, "label", "public-field"); add(locationField, "span", "", "Location"); const locationInput = add(locationField, "input"); locationInput.name = "location"; locationInput.value = user.location || ""; const exams = add(form, "label", "public-field"); add(exams, "span", "", "Preferred exams or boards (comma separated)"); const examsInput = add(exams, "input"); examsInput.name = "preferredExams"; examsInput.value = (user.preferredExams || []).join(", "); const candidates = await apiCollection("/jobs?page=1&limit=100"); const categories = [...new Set(candidates.map(x => x.category).filter(Boolean))].sort(); const box = add(form, "fieldset", "public-preference-categories"); add(box, "legend", "", "Preferred job categories (choose any that apply)"); if (!categories.length) add(box, "p", "public-card-meta", "No published job categories are available to choose yet."); categories.forEach(category => { const label = add(box, "label", "public-checkbox"); const input = add(label, "input"); input.type = "checkbox"; input.name = "preferredJobCategories"; input.value = category; input.checked = (user.preferredJobCategories || []).includes(category); add(label, "span", "", category); }); const save = add(form, "button", "small-btn", "Save preferences"); save.type = "submit"; const message = add(area, "p", "public-notice"); form.addEventListener("submit", async event => { event.preventDefault(); const values = new FormData(form); const categoriesSelected = values.getAll("preferredJobCategories"); const preferredExams = String(values.get("preferredExams") || "").split(",").map(v => v.trim()).filter(Boolean); try { const result = await api("/users/me", { method: "PATCH", body: JSON.stringify({ education: String(values.get("education") || "").trim(), location: String(values.get("location") || "").trim(), preferredExams, preferredJobCategories: categoriesSelected }) }); Object.assign(user, result.user); message.textContent = "Preferences saved."; } catch (error) { message.textContent = error.message || "Could not save preferences."; message.classList.add("is-error"); } }); }
   async function trackerPage(user) { const wrap = page("Application Tracker", "Track the application status and reminders you have saved to your account."); const list = section(wrap, "Your applications", "/jobs", "Find jobs"); if (!user) { notice(list, "Sign in to use your application tracker."); link(list, `/?auth=login&returnTo=${encodeURIComponent("/services/tracker")}`, "Sign in", "small-btn"); return; } try { const apps = await api("/applications?page=1&limit=100"); if (!apps.length) notice(list, "No applications tracked yet. Find a published job and add it to your tracker."); apps.forEach(app => { const card = add(list, "article", "public-card"); if (app.job) link(card, `/jobs/${encodeURIComponent(app.job.slug || app.job._id)}`, app.job.title, "public-card-title"); const form = add(card, "form", "public-filter-form"); const stateLabel = add(form, "label", "public-field"); add(stateLabel, "span", "", "Status"); const select = add(stateLabel, "select"); statuses.forEach(status => select.append(new Option(status.replaceAll("_", " "), status))); select.value = app.status; const notesLabel = add(form, "label", "public-field"); add(notesLabel, "span", "", "Notes"); const notes = add(notesLabel, "input"); notes.value = app.notes || ""; const save = add(form, "button", "small-btn", "Save update"); save.type = "submit"; const remove = add(form, "button", "public-danger-button", "Remove"); remove.type = "button"; remove.addEventListener("click", async () => { if (!confirm("Remove this application from your tracker?")) return; try { await api(`/applications/${app._id}`, { method: "DELETE" }); card.remove(); } catch (error) { notice(card, error.message, "is-error"); } }); form.addEventListener("submit", async event => { event.preventDefault(); try { await api(`/applications/${app._id}`, { method: "PATCH", body: JSON.stringify({ status: select.value, notes: notes.value }) }); notice(card, "Application updated."); } catch (error) { notice(card, error.message, "is-error"); } }); }); } catch (error) { notice(list, error.message || "Could not load applications.", "is-error"); } }
-  async function eligibilityPage() { const wrap = page("Eligibility Checker", "Compare your details with structured recruitment criteria. This is a screening aid, not an official eligibility decision."); const jobs = await apiCollection("/jobs?page=1&limit=100"); const form = add(wrap, "form", "public-filter-form"); form.classList.add("eligibility-form"); const jobLabel = add(form, "label", "public-field"); add(jobLabel, "span", "", "Published recruitment"); const jobSelect = add(jobLabel, "select"); jobs.forEach(job => jobSelect.append(new Option(job.title, job._id))); const postLabel = add(form, "label", "public-field"); add(postLabel, "span", "", "Post"); const postSelect = add(postLabel, "select"); const updatePosts = () => { const job = jobs.find(x => String(x._id) === jobSelect.value); postSelect.replaceChildren(new Option("Recruitment-level criteria", "")); (job?.posts || []).forEach(post => postSelect.append(new Option(post.name || "Post", String(post._id)))); }; jobSelect.addEventListener("change", updatePosts); updatePosts(); const ageLabel = add(form, "label", "public-field"); add(ageLabel, "span", "", "Your age"); const age = add(ageLabel, "input"); age.type = "number"; age.min = "1"; const qualificationLabel = add(form, "label", "public-field"); add(qualificationLabel, "span", "", "Your qualification (optional)"); const qualification = add(qualificationLabel, "input"); const check = add(form, "button", "small-btn eligibility-submit", "Review criteria"); check.type = "submit"; const result = add(wrap, "section", "public-section"); form.addEventListener("submit", event => { event.preventDefault(); const job = jobs.find(x => String(x._id) === jobSelect.value); const post = job?.posts?.find(x => String(x._id) === postSelect.value); if (!job) return; result.replaceChildren(); add(result, "h2", "", "Available criteria"); const min = post?.ageMin ?? job.ageMin, max = post?.ageMax ?? job.ageMax; let assessed = false; if (age.value && (min != null || max != null)) { assessed = true; const matches = Number(age.value) >= (min ?? 0) && Number(age.value) <= (max ?? 120); add(result, "p", "", `Age range ${min ?? "not specified"}–${max ?? "not specified"}: ${matches ? "within the recorded range" : "outside the recorded range"}.`); } const qualRows = post?.qualifications || job?.qualifications || []; if (qualRows.length) { assessed = true; add(result, "p", "", `Qualification criteria: ${qualRows.map(x => [x.name, x.field, x.condition, x.additionalRequirement, x.minimumMarks && `Minimum marks ${x.minimumMarks}`].filter(Boolean).join(" · ")).join("; ")}`); if (qualification.value) add(result, "p", "", "Compare your qualification with each post requirement; the site cannot confirm equivalency."); } else if (job.qualification) { add(result, "p", "", `Recruitment qualification text: ${job.qualification}.`); } if (post?.experienceRequirements?.length) add(result, "p", "", `Experience: ${post.experienceRequirements.map(x => [x.minimumExperience, x.domain, x.description].filter(Boolean).join(" · ")).join("; ")}`); if (post?.mandatoryCertifications?.length) add(result, "p", "", `Mandatory certifications: ${post.mandatoryCertifications.join(", ")}`); add(result, "p", "public-notice", assessed ? "Only the displayed structured criteria were reviewed; other recruitment conditions may apply. Verify the official notice." : "Structured age or qualification criteria are not available for this selection. Check the official notice; eligibility cannot be assessed here."); }); }
+  // Checks the visitor's details against every open job's posts with the same
+  // rules as the job page (frontend/job-format.js) and lists where they can apply.
+  async function eligibilityPage() {
+    const F = window.SetBGetJobFormat;
+    const wrap = page("Eligibility Checker", "Enter your details once to see which open government jobs you can apply for. This is a screening aid, not an official eligibility decision.");
+    if (!F) { notice(wrap, "The eligibility checker could not load. Refresh the page.", "is-error"); return; }
+    let user = null;
+    try { user = (await api("/users/me")).user; } catch { user = null; }
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem("setbget.eligibility") || "{}") || {}; } catch { saved = {}; }
+    const profile = user ? { dateOfBirth: user.dateOfBirth ? String(user.dateOfBirth).slice(0, 10) : "", qualificationLevel: user.preferences?.education?.level || "", ...(user.preferences?.eligibility || {}) } : {};
+    const start = { ...saved, ...Object.fromEntries(Object.entries(profile).filter(([, value]) => value !== "" && value != null)) };
+    const form = add(wrap, "form", "public-filter-form eligibility-form");
+    const labelled = (text, control) => { const label = add(form, "label", "public-field"); add(label, "span", "", text); label.append(control); return control; };
+    const dob = labelled("Date of birth", document.createElement("input")); dob.type = "date"; dob.value = start.dateOfBirth || ""; dob.max = new Date().toISOString().slice(0, 10);
+    const select = (text, options, value) => { const control = document.createElement("select"); options.forEach(([optionValue, label]) => control.append(new Option(label, optionValue))); control.value = value || ""; return labelled(text, control); };
+    const reservation = select("Category", [["", "Select"], ...F.RESERVATION.map((value) => [value, value])], start.reservation);
+    const level = select("Highest qualification", [["", "Select"], ...Object.entries(F.LEVELS).map(([id, info]) => [id, info.label])], start.qualificationLevel);
+    const gender = select("Gender", [["", "Select"], ["female", "Female"], ["male", "Male"], ["other", "Other"]], start.gender);
+    const box = (text, checked) => { const label = add(form, "label", "public-field eligibility-check-field"); const input = add(label, "input"); input.type = "checkbox"; input.checked = Boolean(checked); add(label, "span", "", text); return input; };
+    const pwd = box("Person with disability (PwD)", start.pwd);
+    const exServiceman = box("Ex-serviceman", start.exServiceman);
+    if (user) add(wrap, "p", "public-notice", "Filled in from your profile. Changes here are not saved to your profile.");
+    const results = add(wrap, "section", "public-section eligibility-results");
+    results.setAttribute("aria-live", "polite");
+    const jobs = (await apiCollection("/jobs?page=1&limit=100")).filter((job) => job.formatVersion === 2 && (job.posts || []).length);
+    function update() {
+      const candidate = { dateOfBirth: dob.value, reservation: reservation.value, qualificationLevel: level.value, gender: gender.value, pwd: pwd.checked, exServiceman: exServiceman.checked };
+      try { localStorage.setItem("setbget.eligibility", JSON.stringify(candidate)); } catch { /* storage unavailable */ }
+      results.replaceChildren();
+      if (!jobs.length) { add(results, "p", "", "No open jobs are listed yet."); return; }
+      if (!candidate.dateOfBirth || !candidate.qualificationLevel) { add(results, "p", "", `Add your date of birth and highest qualification to check ${jobs.length} open job${jobs.length === 1 ? "" : "s"}.`); return; }
+      const rows = jobs.map((job) => {
+        const outcomes = job.posts.map((post) => ({ post, outcome: F.evaluatePost(post, candidate, job) }));
+        return { job, eligible: outcomes.filter((item) => item.outcome.status === "eligible"), total: outcomes.length };
+      });
+      const open = rows.filter((row) => row.eligible.length).sort((a, b) => new Date(a.job.applicationDeadline || 8.64e15) - new Date(b.job.applicationDeadline || 8.64e15));
+      add(results, "h2", "", open.length ? `You may be eligible for ${open.length} of ${rows.length} open job${rows.length === 1 ? "" : "s"}` : `No matches among ${rows.length} open job${rows.length === 1 ? "" : "s"}`);
+      open.forEach(({ job, eligible, total }) => {
+        const card = add(results, "article", "public-card eligibility-job");
+        const title = add(card, "h3", "");
+        link(title, `/jobs/${encodeURIComponent(job.slug || job._id)}`, job.title || "Job", "public-text-link");
+        add(card, "p", "", `${job.organization || ""}${job.applicationDeadline ? ` · Last date ${new Date(job.applicationDeadline).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}`);
+        add(card, "p", "", `Likely eligible for ${eligible.length} of ${total} post${total === 1 ? "" : "s"}: ${eligible.map((item) => item.post.name).join(", ")}`);
+      });
+      add(results, "p", "public-notice", "Open a job to see the conditions to confirm for each post. Always check the official notification before applying.");
+    }
+    form.addEventListener("input", update);
+    form.addEventListener("change", update);
+    form.addEventListener("submit", (event) => { event.preventDefault(); update(); });
+    update();
+  }
   function servicesPage() {
-    const wrap = page("Services", "Everything SetBGet does for your preparation, in one place.");
+    const wrap = page("Services", "Everything Set Become Get does for your preparation, in one place.");
     const groups = [
       ["Apply", "From saving a job to tracking your application.", [
         ["My Job Preparation", "/dashboard", "Saved jobs, applications, alerts and your profile preferences.", "account"],
@@ -432,7 +582,8 @@
         ["Job Tracker", "/services/tracker", "Update the stage of each application.", "work"],
       ]],
       ["Prepare", "Study a little every day.", [
-        ["Daily Learning", "/#daily-learning", "Today's current affairs and vocabulary cards.", "list"],
+        ["Mock Tests", "/mock-tests/", "Timed tests on a real exam-style screen, with results.", "list"],
+        ["Daily Learning", "/daily-learning/", "Today's current affairs and vocabulary cards.", "list"],
         ["Exam Preparation", "/services/preparation", "Syllabus, previous papers, mock tests and study material.", "document"],
       ]],
       ["Play", "Build speed while you take a break.", [
@@ -467,18 +618,20 @@
     const layout=add(root,"div","user-dashboard-layout");
     const overlay=add(layout,"button","user-dashboard-drawer-backdrop");overlay.type="button";overlay.hidden=true;overlay.tabIndex=-1;overlay.setAttribute("aria-hidden","true");overlay.setAttribute("aria-label","Close dashboard navigation");
     const sidebar=add(layout,"aside","user-dashboard-sidebar");sidebar.id="userWorkspaceNavigation";sidebar.setAttribute("aria-label","User workspace navigation");
-    const drawerHeader=add(sidebar,"div","user-dashboard-drawer-header");add(drawerHeader,"div","user-dashboard-brand","SetBGet");
+    const drawerHeader=add(sidebar,"div","user-dashboard-drawer-header");const drawerBrand=link(drawerHeader,"/","","user-dashboard-brand");const drawerLogo=add(drawerBrand,"img");drawerLogo.src="/logo.png";drawerLogo.alt="Set Become Get";
     const drawerClose=button(drawerHeader,"",()=>closeDrawer(),"user-dashboard-drawer-close");drawerClose.dataset.i18nAriaLabel="accessibility.closeNavigation";drawerClose.setAttribute("aria-label",t("accessibility.closeNavigation"));drawerClose.append(icon("close"));
     const nav=add(sidebar,"nav","user-dashboard-nav");
-    const items=[["Overview","/dashboard"],["Saved Jobs","/dashboard/saved"],["Applications","/dashboard/applications"],["Notifications","/dashboard/notifications"],["Profile","/profile"],["Settings","/settings"]];
+    const items=[["Overview","/dashboard"],["Jobs for me","/services/eligibility"],["Saved Jobs","/dashboard/saved"],["Applications","/dashboard/applications"],["Notifications","/dashboard/notifications"],["Profile","/profile"],["Settings","/settings"]];
     const activePath=path==="/dashboard"?"/dashboard":path;
+    add(nav,"span","user-dashboard-nav-label","My workspace");
     items.forEach(([name,href])=>{const a=link(nav,href,name,activePath===href?"is-active":"");if(activePath===href)a.setAttribute("aria-current","page");a.addEventListener("click",()=>closeDrawer(false));});
+    add(nav,"span","user-dashboard-nav-label is-section","Prepare");
+    [["Daily Learning","/daily-learning/"],["Mock Tests","/mock-tests/"],["My mock report","/mock-tests/report.html"],["Typing Arena","/typing/"],["File tools","/tools/"]].forEach(([name,href])=>link(nav,href,name));
     const main=add(layout,"section","user-dashboard-main");
-    const topbar=add(main,"header","user-workspace-topbar");
-    const menuButton=button(topbar,"",()=>setDrawerOpen(true),"user-workspace-menu-button");menuButton.dataset.i18nAriaLabel="accessibility.openDashboardNavigation";menuButton.setAttribute("aria-label",t("accessibility.openDashboardNavigation"));menuButton.setAttribute("aria-controls",sidebar.id);menuButton.setAttribute("aria-expanded","false");menuButton.append(icon("menu"));
-    add(topbar,"div","user-workspace-title","SetBGet · User Workspace");
-    const actions=add(topbar,"div","user-workspace-actions");
-    const home=link(actions,"/","","user-workspace-home");home.dataset.i18nAriaLabel="accessibility.setbgetHome";home.dataset.i18nTitle="navigation.home";home.setAttribute("aria-label",t("accessibility.setbgetHome"));home.title=t("navigation.home");home.append(icon("home","user-workspace-home-icon"));
+    const header=document.querySelector(".site-header")||add(main,"header","site-header");
+    header.querySelectorAll(".user-workspace-menu-button,.user-workspace-actions").forEach(node=>node.remove());
+    const menuButton=button(header,"",()=>setDrawerOpen(true),"user-workspace-menu-button");menuButton.dataset.i18nAriaLabel="accessibility.openDashboardNavigation";menuButton.setAttribute("aria-label",t("accessibility.openDashboardNavigation"));menuButton.setAttribute("aria-controls",sidebar.id);menuButton.setAttribute("aria-expanded","false");menuButton.append(icon("menu"));header.prepend(menuButton);
+    const actions=add(header,"div","user-workspace-actions");
     const bell=add(actions,"details","user-notification-menu");
     const bellButton=add(bell,"summary","user-notification-trigger");bellButton.setAttribute("aria-label","Notifications");bellButton.append(icon("bell","user-notification-icon"));
     const badge=add(bellButton,"span","user-notification-count","0");badge.hidden=true;
@@ -496,22 +649,128 @@
     function setDrawerOpen(open){if(!mobile.matches)return;if(open){bodyOverflowBeforeDrawer=document.body.style.overflow;sidebar.classList.add("is-drawer-open");sidebar.inert=false;sidebar.setAttribute("aria-hidden","false");sidebar.setAttribute("role","dialog");sidebar.setAttribute("aria-modal","true");overlay.hidden=false;main.inert=true;menuButton.setAttribute("aria-expanded","true");const active=nav.querySelector('[aria-current="page"]');(active||drawerClose).focus();}else closeDrawer();}
     function syncDrawerMode(){if(mobile.matches){if(!sidebar.classList.contains("is-drawer-open")){sidebar.inert=true;sidebar.setAttribute("aria-hidden","true");}}else{closeDrawer(false);sidebar.inert=false;sidebar.setAttribute("aria-hidden","false");}}
     menuButton.addEventListener("click",()=>setDrawerOpen(true));overlay.addEventListener("click",()=>closeDrawer());document.addEventListener("keydown",event=>{if(event.key==="Escape"&&sidebar.classList.contains("is-drawer-open"))closeDrawer();if(event.key==="Tab"&&sidebar.classList.contains("is-drawer-open")){const focusable=[...sidebar.querySelectorAll('a[href],button:not(:disabled)')];const first=focusable[0],last=focusable.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}});mobile.addEventListener?.("change",syncDrawerMode);syncDrawerMode();
-    document.addEventListener("click",event=>{if(!topbar.contains(event.target)){bell.open=false;account.open=false;}});
+    document.addEventListener("click",event=>{if(!actions.contains(event.target)){bell.open=false;account.open=false;}});
     if(currentPage)main.append(currentPage);
   }
-  async function accountPage(user){const titles={"/dashboard":[`Welcome back, ${user.name||"there"}`,"Your job search and next steps."],"/dashboard/saved":["Saved Jobs","Keep promising opportunities in one place."],"/dashboard/applications":["Applications","Track progress and notes for each opportunity."],"/dashboard/notifications":["Notifications","Updates and potential job matches for your account."],"/profile":["Profile","Your information helps personalize job matching."],"/settings":["Settings","Manage your account, security, and notifications."]};const [title,description]=titles[path];const wrap=page(title,description);if(path!=="/dashboard/applications")userNav(user);try{if(path==="/profile")return await profileForm(wrap,user);if(path==="/settings")return await settingsForm(wrap,user);if(path==="/dashboard/saved")return await savedPage(wrap);if(path==="/dashboard/applications"){await trackerPage(user);const h=root.querySelector("h1");if(h)h.textContent="Applications";userNav(user);return;}if(path==="/dashboard/notifications")return await userNotifications(wrap);return await dashboardOverview(wrap,user);}catch(error){notice(wrap,error.message||"This account page could not be loaded.","is-error");}}
+  async function accountPage(user){const hour=new Date().getHours();const firstName=String(user.name||"").trim().split(/\s+/)[0]||"there";const titles={"/dashboard":[`Good ${hour<12?"morning":hour<17?"afternoon":"evening"}, ${firstName}.`,"Here is what needs you this week."],"/dashboard/saved":["Saved Jobs","Keep promising opportunities in one place."],"/dashboard/applications":["Applications","Track progress and notes for each opportunity."],"/dashboard/notifications":["Notifications","Updates and potential job matches for your account."],"/profile":["Profile","Your information helps personalize job matching."],"/settings":["Settings","Manage your account, security, and notifications."]};const [title,description]=titles[path];const wrap=page(title,description);if(path!=="/dashboard/applications")userNav(user);try{if(path==="/profile")return await profileForm(wrap,user);if(path==="/settings")return await settingsForm(wrap,user);if(path==="/dashboard/saved")return await savedPage(wrap);if(path==="/dashboard/applications"){await trackerPage(user);const h=root.querySelector("h1");if(h)h.textContent="Applications";userNav(user);return;}if(path==="/dashboard/notifications")return await userNotifications(wrap);return await dashboardOverview(wrap,user);}catch(error){notice(wrap,error.message||"This account page could not be loaded.","is-error");}}
+  // Dashboard overview (paper design): profile slip, counters, jobs you can apply for,
+  // application stages, updates and preparation. Eligibility uses frontend/job-format.js.
   async function dashboardOverview(wrap,user){
-    const [saved,apps,notes,jobs,unread]=await Promise.all([
-      apiCollection("/saved-jobs?page=1&limit=100"),apiCollection("/applications?page=1&limit=100"),
-      apiCollection("/notifications?page=1&limit=5"),apiCollection("/jobs/recommended?limit=5"),api("/notifications/unread-count")
+    const F=window.SetBGetJobFormat;
+    const settle=async(promise,fallback)=>{try{return await promise;}catch{return fallback;}};
+    const [saved,apps,notes,openJobs,daily]=await Promise.all([
+      settle(apiCollection("/saved-jobs?page=1&limit=100"),[]),settle(apiCollection("/applications?page=1&limit=100"),[]),
+      settle(apiCollection("/notifications?page=1&limit=5"),[]),settle(apiCollection("/jobs?page=1&limit=100"),[]),settle(api("/daily-learning/today"),null)
     ]);
+    const DAY=86400000,now=Date.now();
+    const daysLeft=job=>job?.applicationDeadline?Math.ceil((new Date(job.applicationDeadline).getTime()-now)/DAY):null;
+    const jobHref=job=>`/jobs/${encodeURIComponent(job.slug||job._id)}`;
+    const prefs=user.preferences||{},edu=prefs.education||{},elig=prefs.eligibility||{};
+    const candidate={dateOfBirth:user.dateOfBirth?String(user.dateOfBirth).slice(0,10):"",qualificationLevel:edu.level||"",reservation:elig.reservation||"",gender:elig.gender||"",pwd:Boolean(elig.pwd),exServiceman:Boolean(elig.exServiceman)};
+    const canCheck=Boolean(F&&candidate.dateOfBirth&&candidate.qualificationLevel);
+
+    const eyebrow=wrap.querySelector(".public-eyebrow");if(eyebrow)eyebrow.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
+    wrap.classList.add("dashboard-overview");
     if(user.isEmailVerified===false){const verification=notice(wrap,"Your email is not verified yet.");button(verification,"Resend verification email",async event=>{const b=event.currentTarget;b.disabled=true;try{await api("/auth/resend-verification",{method:"POST",body:JSON.stringify({email:user.email})});b.textContent="If verification is needed, an email will be sent";}catch(error){b.disabled=false;notice(verification,error.message||"Could not send verification email.","is-error");}});}
-    const stats=add(wrap,"div","dashboard-stat-grid");
-    [["Saved jobs",saved.length,"/dashboard/saved"],["Applications",apps.filter(x=>x.status!=="NOT_APPLIED").length,"/dashboard/applications"],["Unread",unread.count||0,"/dashboard/notifications"]].forEach(([label,n,href])=>link(stats,href,`${label}  ${n}`,"dashboard-stat-card"));
-    const savedBlock=section(wrap,"Recently saved","/dashboard/saved","View saved jobs");if(!saved.length)notice(savedBlock,"You haven't saved any jobs yet.");saved.slice(0,3).forEach(job=>jobCard(savedBlock,job));
-    const applicationBlock=section(wrap,"Recent applications","/dashboard/applications","View tracker");if(!apps.length)notice(applicationBlock,"No applications are tracked yet.");apps.slice(0,3).forEach(app=>{const card=add(applicationBlock,"article","public-card");if(app.job)link(card,`/jobs/${encodeURIComponent(app.job.slug||app.job._id)}`,app.job.title,"public-card-title");add(card,"p","public-card-meta",`${app.status.replaceAll("_"," ")} · ${new Date(app.updatedAt||app.createdAt).toLocaleDateString()}`);});
-    const recommendations=section(wrap,"Potential job matches","/profile","Update preferences");if(!jobs.length)notice(recommendations,"No potential matches yet. Add your preferences to improve matching.");jobs.forEach(job=>{jobCard(recommendations,job);add(recommendations.lastElementChild,"p","public-card-meta",`${job.match.level.replaceAll("_"," ")} · ${job.match.reasons.join("; ")}${job.match.unknown.length?` · Review: ${job.match.unknown.join(", ")}`:""}`);});
-    const notificationBlock=section(wrap,"Latest notifications","/dashboard/notifications","View all");if(!notes.length)notice(notificationBlock,"You're all caught up.");notes.forEach(item=>{const card=add(notificationBlock,"article",`public-card${item.read?"":" is-unread"}`);add(card,"p","user-notification-category",notificationCategory(item));add(card,"h3","",item.title);if(item.message)add(card,"p","",item.message);if(item.createdAt)add(card,"time","user-notification-date",new Date(item.createdAt).toLocaleString());const destination=notificationJobPath(item);if(destination){const open=link(card,destination,"Open related job","public-text-link");open.addEventListener("click",async event=>{event.preventDefault();try{await api(`/notifications/${encodeURIComponent(item._id)}/read`,{method:"PATCH"});await workspaceUnreadCount();location.assign(destination);}catch(error){notice(card,error.message||"Could not open this notification.","is-error");}});}});
+
+    // Eligibility profile slip
+    const checks=[["date of birth",candidate.dateOfBirth],["highest qualification",candidate.qualificationLevel],["category",candidate.reservation],["gender",candidate.gender],["state",prefs.location?.state],["PwD / ex-serviceman",elig.pwd!==undefined||elig.exServiceman!==undefined]];
+    const filled=checks.filter(([,value])=>Boolean(value)).length,missing=checks.filter(([,value])=>!value).map(([name])=>name);
+    const head=wrap.querySelector("h1");
+    const slip=add(wrap,"aside","sheet-slip dashboard-profile-slip");
+    const slipTop=add(slip,"div","dashboard-slip-top");add(slipTop,"span","dashboard-label","Eligibility profile");add(slipTop,"strong","",`${filled} of ${checks.length}`);
+    const bar=add(slip,"div","dashboard-profile-bar");bar.setAttribute("aria-hidden","true");checks.forEach(([,value])=>add(bar,"span",value?"is-filled":""));
+    add(slip,"p","",!canCheck?"Add your date of birth and highest qualification to see which jobs you can apply for.":missing.length>2?`${missing.length} details are still missing.`:missing.length?`Add your ${missing.join(" and ")} so every eligibility check is exact.`:"Complete. Every eligibility check uses your details.");
+    link(slip,"/profile",missing.length?"Complete profile →":"Edit profile →","dashboard-more");
+    const heading=add(wrap,"div","dashboard-heading");const intro=wrap.querySelector(".public-intro");
+    const headText=add(heading,"div","dashboard-heading-text");[eyebrow,head,intro].filter(Boolean).forEach(node=>headText.append(node));heading.append(slip);wrap.prepend(heading);
+
+    // Jobs the user can apply for
+    const open=openJobs.filter(job=>job.formatVersion===2&&(job.posts||[]).length&&(daysLeft(job)===null||daysLeft(job)>=0));
+    const eligibleJobs=canCheck?open.map(job=>{const outcomes=job.posts.map(post=>({post,outcome:F.evaluatePost(post,candidate,job)}));return {job,outcomes,eligible:outcomes.filter(item=>item.outcome.status==="eligible")};}).filter(item=>item.eligible.length).sort((a,b)=>(daysLeft(a.job)??9e9)-(daysLeft(b.job)??9e9)):[];
+    const soon=new Map();[...eligibleJobs.map(item=>item.job),...saved].forEach(job=>{const left=daysLeft(job);if(left!==null&&left>=0&&left<=7)soon.set(String(job._id),job);});
+    const ACTIVE=["APPLIED","ADMIT_CARD","EXAM_SCHEDULED","EXAM_COMPLETED","INTERVIEW"];
+    const activeApps=apps.filter(app=>ACTIVE.includes(app.status));
+
+    const counters=add(wrap,"section","dashboard-counters");counters.setAttribute("aria-label","This week");
+    const counter=(value,text,href,urgent)=>{const card=link(counters,href,"","dashboard-counter");add(card,"strong",urgent?"is-urgent":"",String(value));add(card,"span","",text);};
+    const jobCount=canCheck?eligibleJobs.length:open.length;
+    counter(jobCount,`open job${jobCount===1?"":"s"}${canCheck?" you can apply for":""}`,canCheck?"/services/eligibility":"/jobs");
+    counter(soon.size,`deadline${soon.size===1?"":"s"} in the next 7 days`,"/dashboard/saved",soon.size>0);
+    counter(activeApps.length,`application${activeApps.length===1?"":"s"} in progress`,"/dashboard/applications");
+
+    if(canCheck){
+    const jobsBlock=section(wrap,"Closing soon, and you can apply","/services/eligibility","All jobs for me");
+    const grid=add(jobsBlock,"div","dashboard-job-grid");
+    if(!eligibleJobs.length)notice(jobsBlock,"No open job fits your details right now. Browse all jobs or check back soon.");
+    eligibleJobs.slice(0,3).forEach(({job,outcomes,eligible})=>{
+      const card=add(grid,"article","dashboard-job");
+      const top=add(card,"div","dashboard-job-top");const days=add(top,"div","dashboard-days");const left=daysLeft(job);
+      add(days,"strong",left!==null&&left<=7?"is-urgent":"",left===null?"—":String(left));add(days,"span","",left===null?"no last date":left===1?"day left":"days left");
+      // Conditions from the notice (domicile, gender, experience...) still to confirm; informational notes don't count.
+      const rules=new Set(eligible.flatMap(item=>item.outcome.checks.filter(text=>!/^(Required qualification|The notice data has no age relaxation)/.test(text))));
+      add(top,"span",`paper-stamp ${rules.size?"is-pencil":"is-ink"}`,rules.size?`Check ${rules.size} rule${rules.size===1?"":"s"}`:"Likely eligible");
+      add(card,"hr","dashboard-rule");
+      add(card,"span","dashboard-label",job.organization||"");
+      const title=add(card,"h3","");link(title,jobHref(job),job.title||"Job");
+      const ages=eligible.map(item=>item.post.age||{}).filter(age=>age.min!=null||age.max!=null);
+      add(card,"p","dashboard-job-note",[`${eligible.length} of ${outcomes.length} post${outcomes.length===1?"":"s"} fit${eligible.length===1?"s":""} you`,job.location,ages.length?`Age ${ages[0].min??"any"}–${ages[0].max??"any"}`:""].filter(Boolean).join(" · "));
+      const actions=add(card,"div","dashboard-job-actions");
+      if(job.officialApplyUrl&&/^https?:\/\//i.test(job.officialApplyUrl)){const apply=link(actions,job.officialApplyUrl,"Apply ↗","small-btn dashboard-apply");apply.target="_blank";apply.rel="noopener noreferrer";}
+      link(actions,jobHref(job),"Details","small-btn dashboard-outline");
+    });
+
+    }
+
+    const split=add(wrap,"div","dashboard-split");
+    // Applications with stages
+    const appBlock=add(split,"section","dashboard-sheet");
+    const appHead=add(appBlock,"div","dashboard-sheet-head");add(appHead,"h2","","My applications");link(appHead,"/dashboard/applications","Tracker →","dashboard-more");
+    const STAGES=["Applied","Admit card","Exam","Result"];
+    const stageIndex={NOT_APPLIED:-1,APPLIED:0,ADMIT_CARD:1,EXAM_SCHEDULED:1,EXAM_COMPLETED:2,INTERVIEW:2,RESULT:3,SELECTED:3,REJECTED:3};
+    if(!apps.length)notice(appBlock,"No applications are tracked yet. Open a job and choose Track Application.");
+    apps.slice(0,4).forEach(app=>{
+      const row=add(appBlock,"div","dashboard-app");const rowHead=add(row,"div","dashboard-app-head");
+      if(app.job)link(rowHead,jobHref(app.job),app.job.title||"Job","dashboard-app-title");else add(rowHead,"strong","dashboard-app-title","Job");
+      const next=app.examDate?`Exam ${new Date(app.examDate).toLocaleDateString(undefined,{day:"numeric",month:"short"})}`:app.reminderDate?`Reminder ${new Date(app.reminderDate).toLocaleDateString(undefined,{day:"numeric",month:"short"})}`:String(app.status||"").replaceAll("_"," ").toLowerCase();
+      add(rowHead,"span","dashboard-app-next",next);
+      const done=stageIndex[app.status]??-1,finished=["RESULT","SELECTED","REJECTED"].includes(app.status);
+      const stages=add(row,"ol","dashboard-stages");stages.setAttribute("aria-label",`Stage: ${String(app.status||"").replaceAll("_"," ").toLowerCase()}`);
+      // `done` is the last completed stage; the one after it is current.
+      STAGES.forEach((name,index)=>{const li=add(stages,"li",index<=done?"is-done":index===done+1&&!finished?"is-now":"");add(li,"span","dashboard-stage-bar");add(li,"span","",name);});
+    });
+    if(!apps.length)link(appBlock,"/jobs","Browse jobs","small-btn dashboard-add");
+
+    // Updates
+    const updates=add(split,"section","dashboard-sheet");
+    const updHead=add(updates,"div","dashboard-sheet-head");add(updHead,"h2","","Updates");link(updHead,"/dashboard/notifications","All →","dashboard-more");
+    if(!notes.length)notice(updates,"You're all caught up.");
+    const ago=date=>{const minutes=Math.round((now-new Date(date).getTime())/60000);if(minutes<60)return `${Math.max(1,minutes)} min ago`;const hours=Math.round(minutes/60);if(hours<24)return `${hours} hour${hours===1?"":"s"} ago`;const days=Math.round(hours/24);return days===1?"Yesterday":new Date(date).toLocaleDateString(undefined,{day:"numeric",month:"short"});};
+    notes.forEach(item=>{
+      const destination=notificationJobPath(item)||"/dashboard/notifications";
+      const row=link(updates,destination,"",`dashboard-update${item.read?"":" is-unread"}`);
+      add(row,"span","dashboard-update-dot").setAttribute("aria-hidden","true");
+      const text=add(row,"span","dashboard-update-text");add(text,"span","dashboard-label",notificationCategory(item));add(text,"strong","",item.title||"Notification");if(item.createdAt)add(text,"span","dashboard-update-when",ago(item.createdAt));
+    });
+
+    // Prepare
+    const prep=add(wrap,"div","dashboard-split dashboard-prep");
+    const dailyCard=add(prep,"section","dashboard-sheet dashboard-daily");
+    const dailyTop=add(dailyCard,"div","dashboard-slip-top");add(dailyTop,"span","dashboard-label","Today's Daily Learning");
+    const words=daily?.vocabulary||[],affairs=daily?.currentAffairs||[];
+    if(words.length||affairs.length){
+      add(dailyTop,"span","paper-stamp is-pencil","3 min");
+      add(dailyCard,"h3","",words[0]?.word||affairs[0]?.title||"Today's cards");
+      if(words[0]?.meaning)add(dailyCard,"p","dashboard-daily-meaning",words[0].meaning);
+      add(dailyCard,"p","",`${Math.max(0,words.length-1)} more word${words.length-1===1?"":"s"} and ${affairs.length} current-affairs card${affairs.length===1?"":"s"} today.`);
+      link(dailyCard,"/daily-learning/","Start today's cards","small-btn dashboard-dark");
+    } else { add(dailyCard,"p","","Today's cards are not out yet. Check back later today."); }
+    const target=eligibleJobs[0]?.job||saved[0];
+    const prepCard=add(prep,"section","dashboard-sheet dashboard-prep-links");
+    add(prepCard,"span","dashboard-label",target?`Prepare for ${target.title}`:"Prepare");
+    const prepLink=(text,href,arrow)=>{const a=link(prepCard,href,"","dashboard-prep-link");add(a,"span","",text);add(a,"span","",arrow).setAttribute("aria-hidden","true");};
+    if(target){prepLink("Job details and how to apply",jobHref(target),"→");prepLink("Syllabus, papers and mock tests","/services/preparation","→");}
+    else prepLink("Exam preparation resources","/services/preparation","→");
   }
   async function savedPage(wrap){const list=add(wrap,"div","public-card-list"),jobs=await apiCollection("/saved-jobs?page=1&limit=100");if(!jobs.length){notice(list,"You haven't saved any jobs yet.");link(list,"/jobs","Browse Jobs","small-btn");return;}jobs.forEach(job=>{const c=add(list,"article","public-card");jobCard(c,job);button(c,"Remove",async event=>{const b=event.currentTarget;b.disabled=true;try{await api(`/saved-jobs/${job._id}`,{method:"DELETE"});c.remove();}catch(e){b.disabled=false;notice(c,e.message,"is-error");}},"public-danger-button");});}
   async function userNotifications(wrap){
@@ -534,6 +793,14 @@
     const name=field("Name","text",user.name);
     const dob=field("Date of birth","date",user.dateOfBirth?new Date(user.dateOfBirth).toISOString().slice(0,10):"");
     const email=field("Email","email",user.email);email.readOnly=true;
+    const eligibility=(user.preferences||{}).eligibility||{};
+    const selectField=(text,options,value)=>{const box=add(form,"label","public-field profile-field");add(box,"span","",text);const select=add(box,"select","profile-control");options.forEach(([optionValue,label])=>select.append(new Option(label,optionValue)));select.value=value||"";return select;};
+    const gender=selectField("Gender",[["","Select gender"],["female","Female"],["male","Male"],["other","Other"]],eligibility.gender);
+    const reservation=selectField("Category (for age relaxation)",[["","Select category"],["General","General"],["OBC","OBC"],["SC","SC"],["ST","ST"],["EWS","EWS"]],eligibility.reservation);
+    const checkField=(text,checked)=>{const box=add(form,"label","public-field profile-field profile-check-field");const input=add(box,"input");input.type="checkbox";input.checked=Boolean(checked);add(box,"span","",text);return input;};
+    const pwd=checkField("Person with disability (PwD)",eligibility.pwd);
+    const exServiceman=checkField("Ex-serviceman",eligibility.exServiceman);
+    add(form,"p","profile-legacy-note","Used only to check which posts you are eligible for.");
     const [taxonomy,locs,cats]=await Promise.all([fetch("/data/qualification-taxonomy.json").then(r=>r.json()),fetch("/data/india-locations.json").then(r=>r.json()),fetch("/data/job-taxonomy.json").then(r=>r.json())]);
     const prefs=user.preferences||{},edu=prefs.education||{};
     const values=value=>Array.isArray(value)?value:(value?[value]:[]);
@@ -579,7 +846,7 @@
     const structuredLocation=[prefs.location?.state,prefs.location?.district].filter(Boolean).join(", ");
     if(user.location&&user.location!==structuredLocation)notice(form,`Existing location details are preserved: ${user.location}.`);
     const save=add(form,"button","small-btn profile-save","Save profile");save.type="submit";const msg=add(wrap,"p","public-notice","");
-    form.addEventListener("submit",async event=>{event.preventDefault();save.disabled=true;const education={};if(level.value)education.level=level.value;if(degreeTouched)education.degrees=degreePicker.inputs.filter(input=>input.checked).map(input=>input.value);if(fieldTouched)education.fields=fieldPicker.inputs.filter(input=>input.checked).map(input=>input.value);const preferences={};if(Object.keys(education).length)preferences.education=education;if(state.value&&(locationTouched||prefs.location?.state)&&!(prefs.location?.district&&!district.value&&!locationTouched))preferences.location={state:state.value,...(district.value?{district:district.value}:{})};if(categoriesTouched)preferences.jobCategories=categories.inputs.filter(input=>input.checked).map(input=>input.value);if(boardsTouched)preferences.preferredBoards=boards.inputs.filter(input=>input.checked).map(input=>input.value);
+    form.addEventListener("submit",async event=>{event.preventDefault();save.disabled=true;const education={};if(level.value)education.level=level.value;if(degreeTouched)education.degrees=degreePicker.inputs.filter(input=>input.checked).map(input=>input.value);if(fieldTouched)education.fields=fieldPicker.inputs.filter(input=>input.checked).map(input=>input.value);const preferences={eligibility:{gender:gender.value||null,reservation:reservation.value||null,pwd:pwd.checked,exServiceman:exServiceman.checked}};if(Object.keys(education).length)preferences.education=education;if(state.value&&(locationTouched||prefs.location?.state)&&!(prefs.location?.district&&!district.value&&!locationTouched))preferences.location={state:state.value,...(district.value?{district:district.value}:{})};if(categoriesTouched)preferences.jobCategories=categories.inputs.filter(input=>input.checked).map(input=>input.value);if(boardsTouched)preferences.preferredBoards=boards.inputs.filter(input=>input.checked).map(input=>input.value);
       const body={name:name.value,dateOfBirth:dob.value||undefined};if(Object.keys(preferences).length)body.preferences=preferences;
       try{await api("/users/me",{method:"PATCH",body:JSON.stringify(body)});msg.textContent="Profile saved.";}catch(error){msg.textContent=error.message||"Could not save profile.";msg.classList.add("is-error");}finally{save.disabled=false;}
     });
@@ -616,7 +883,7 @@
     const save=add(preferences,"button","small-btn","Save notification settings");save.type="submit";const preferenceMessage=status(notifications);
     preferences.addEventListener("submit",async event=>{event.preventDefault();save.disabled=true;save.textContent="Saving…";preferenceMessage.classList.remove("is-error");try{await api("/users/me/notification-preferences",{method:"PATCH",body:JSON.stringify(Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,input.checked])))});preferenceMessage.textContent="Notification settings saved.";}catch(error){preferenceMessage.textContent=error.message||"Could not save notification settings.";preferenceMessage.classList.add("is-error");}finally{save.disabled=false;save.textContent="Save notification settings";}});
 
-    const management=block("Account management","Deactivate your account if you no longer want to use SetBGet.");
+    const management=block("Account management","Deactivate your account if you no longer want to use Set Become Get.");
     add(management,"p","settings-warning","Deactivation signs you out and removes your saved jobs, application tracker entries, community memberships, and personal notifications. Your account record is deactivated rather than permanently erased.");
     const dialog=add(management,"dialog","settings-confirm-dialog");add(dialog,"h3","","Are you sure you want to deactivate your account?");add(dialog,"p","","You will be signed out and your account will no longer be active. Your saved jobs, application tracker entries, community memberships, and personal notifications will be removed.");const dialogActions=add(dialog,"div","settings-dialog-actions"),cancel=add(dialogActions,"button","small-btn","Cancel");cancel.type="button";const deactivate=add(dialogActions,"button","public-danger-button","Confirm deactivation");deactivate.type="button";const deactivateMessage=status(management);
     const open=button(management,"Deactivate account",()=>{deactivateMessage.textContent="";if(typeof dialog.showModal==="function")dialog.showModal();else if(window.confirm("Are you sure you want to deactivate your account? You will be signed out and your account will no longer be active."))void deactivateAccount();},"public-danger-button");

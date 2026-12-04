@@ -4,13 +4,8 @@
   const root = document.querySelector("#jobDetailRoot");
   if (!root) return;
   const i18n = window.SetBGetI18n;
-  const contentLanguage = window.SetBGetJobContentLanguage;
   const t = (key, values) => i18n?.t(key, values) ?? key;
   const formatNumber = (value) => i18n?.formatNumber(value) ?? String(value);
-  const formatMoney = (value) =>
-    typeof value === "number" && Number.isFinite(value)
-      ? i18n?.formatCurrency(value, "INR") ?? formatNumber(value)
-      : value;
   const apiError = (error, fallbackKey) => {
     if (error?.code || error?.status) {
       const key = i18n?.errorKey(error);
@@ -46,54 +41,6 @@
     if (text !== undefined) item.textContent = text;
     return item;
   };
-  let contentLanguageControlId = 0;
-  function contentSwitcher(parent, translations, render) {
-    const available = contentLanguage?.available(translations) || [];
-    if (!available.length) {
-      render(parent, null, "en");
-      return;
-    }
-    const desiredLocale = i18n?.locale || "en";
-    const initialLocale = contentLanguage?.initialLocale(desiredLocale, translations) || "en";
-    const control = el("div", "job-detail-content-language");
-    const label = el("label", "job-detail-content-language-label", t("jobDetails.contentLanguage"));
-    label.dataset.i18n = "jobDetails.contentLanguage";
-    const select = el("select", "job-detail-content-language-select");
-    const selectId = `job-content-language-${++contentLanguageControlId}`;
-    select.id = selectId;
-    select.setAttribute("aria-label", t("jobDetails.contentLanguage"));
-    select.dataset.i18nAriaLabel = "jobDetails.contentLanguage";
-    select.append(new Option(t("jobDetails.contentLanguageOriginal"), "en"));
-    if (available.includes("hi")) select.append(new Option(t("jobDetails.contentLanguageHindi"), "hi"));
-    if (available.includes("bn")) select.append(new Option(t("jobDetails.contentLanguageBengali"), "bn"));
-    select.value = initialLocale;
-    label.htmlFor = selectId;
-    control.append(label, select);
-    const unavailable = el("p", "job-detail-translation-unavailable");
-    unavailable.setAttribute("aria-live", "polite");
-    let showInitialUnavailable = ["hi", "bn"].includes(desiredLocale) && !available.includes(desiredLocale);
-    const setUnavailableMessage = () => {
-      const language = desiredLocale === "hi"
-        ? t("jobDetails.contentLanguageHindi")
-        : t("jobDetails.contentLanguageBengali");
-      unavailable.textContent = t("jobDetails.contentTranslationUnavailable", { language });
-      unavailable.hidden = !(showInitialUnavailable && select.value === "en");
-    };
-    control.append(unavailable);
-    const body = el("div", "job-detail-translated-content");
-    parent.append(control, body);
-    const update = () => {
-      const selected = select.value;
-      body.replaceChildren();
-      render(body, selected === "en" ? null : translations[selected], selected);
-      setUnavailableMessage();
-    };
-    select.addEventListener("change", () => {
-      showInitialUnavailable = false;
-      update();
-    });
-    update();
-  }
   const api = async (path, options = {}) => {
     const response = await fetch(`${API_BASE}${path}`, {
       credentials: "include",
@@ -178,339 +125,10 @@
     parent.append(item);
     return item;
   }
-  function dataTable(parent, title, headers, rows, translations = null, localizeRows = value => value) {
-    if (!rows.length) return;
-    const group = section(parent, title);
-    contentSwitcher(group, translations, (target, translation) => {
-      const table = el("table", "job-detail-data-table");
-      const thead = el("thead"),
-        headerRow = el("tr");
-      headers.forEach((header) => headerRow.append(el("th", "", header)));
-      thead.append(headerRow);
-      table.append(thead);
-      const body = el("tbody");
-      localizeRows(rows, translation).forEach((values) => {
-        const row = el("tr");
-        values.forEach((value) => row.append(el("td", "", text(value))));
-        body.append(row);
-      });
-      table.append(body);
-      const wrap = el("div", "job-detail-table-wrap");
-      wrap.append(table);
-      target.append(wrap);
-    });
-    return group;
-  }
-  function arrayTextTranslations(job, path, field, sourceItems) {
-    const result = {};
-    for (const locale of ["hi", "bn"]) {
-      const values = (sourceItems || []).map((item, index) => {
-        const source = typeof item === "string" ? item : item?.[field];
-        const candidate = typeof item === "string"
-          ? job.contentTranslations?.[locale]?.[path]?.[index]
-          : job.contentTranslations?.[locale]?.[path]?.[index]?.[field];
-        return exists(source) && contentLanguage?.hasText(candidate) ? candidate : "";
-      });
-      if (contentLanguage?.hasText(values)) result[locale] = values;
-    }
-    return result;
-  }
-  function localizedValue(translation, source) {
-    return contentLanguage?.value(translation, source) ?? source;
-  }
-  function localizedParagraph(parent, source, translations) {
-    contentSwitcher(parent, translations, (target, translation) => {
-      target.append(el("p", "job-detail-paragraph", localizedValue(translation, source)));
-    });
-  }
-  function renderedPostTranslations(job) {
-    const result = {};
-    for (const locale of ["hi", "bn"]) {
-      const values = (job.posts || []).map((post, index) => {
-        const translated = job.contentTranslations?.[locale]?.posts?.[index] || {};
-        const visible = {};
-        if (post.ageMin == null && post.ageMax == null && exists(post.ageDescription) && contentLanguage?.hasText(translated.ageDescription))
-          visible.ageDescription = translated.ageDescription;
-        if (post.categoryVacancyBreakdown?.length)
-          visible.categoryVacancyBreakdown = post.categoryVacancyBreakdown.map((row, rowIndex) =>
-            exists(row.notes) && contentLanguage?.hasText(translated.categoryVacancyBreakdown?.[rowIndex]?.notes)
-              ? { notes: translated.categoryVacancyBreakdown[rowIndex].notes }
-              : {},
-          );
-        if (post.qualifications?.length)
-          visible.qualifications = post.qualifications.map((row, rowIndex) =>
-            exists(row.additionalRequirement) && contentLanguage?.hasText(translated.qualifications?.[rowIndex]?.additionalRequirement)
-              ? { additionalRequirement: translated.qualifications[rowIndex].additionalRequirement }
-              : {},
-          );
-        if (post.experienceRequirements?.length)
-          visible.experienceRequirements = post.experienceRequirements.map((row, rowIndex) =>
-            exists(row.description) && contentLanguage?.hasText(translated.experienceRequirements?.[rowIndex]?.description)
-              ? { description: translated.experienceRequirements[rowIndex].description }
-              : {},
-          );
-        if (exists(post.additionalRequirements) && contentLanguage?.hasText(translated.additionalRequirements))
-          visible.additionalRequirements = translated.additionalRequirements;
-        if (exists(post.postSpecificNotes) && contentLanguage?.hasText(translated.postSpecificNotes))
-          visible.postSpecificNotes = translated.postSpecificNotes;
-        return visible;
-      });
-      if (contentLanguage?.hasText(values)) result[locale] = values;
-    }
-    return result;
-  }
-  function renderAuthoringData(parent, job) {
-    const dates = job.importantDates || [];
-    dataTable(
-      parent,
-      t("jobDetails.importantDates"),
-      [t("jobDetails.event"), t("jobDetails.date"), t("jobDetails.description")],
-      dates.map((x) => [
-        x.event,
-        date(x.date),
-        x.description,
-      ]),
-      arrayTextTranslations(job, "importantDates", "description", dates),
-      (rows, translation) => rows.map((row, index) => [row[0], row[1], localizedValue(translation?.[index], row[2])]),
-    );
-    const vacancies = job.vacancyBreakdown || [];
-    dataTable(
-      parent,
-      t("jobDetails.vacancyBreakdown"),
-      [t("jobDetails.post"), t("jobDetails.vacancies"), t("jobDetails.notesLabel")],
-      vacancies.map((x) => [
-        x.post,
-        x.vacancyCount,
-        x.notes,
-      ]),
-      arrayTextTranslations(job, "vacancyBreakdown", "notes", vacancies),
-      (rows, translation) => rows.map((row, index) => [row[0], row[1], localizedValue(translation?.[index], row[2])]),
-    );
-    const relaxations = job.ageRelaxations || [];
-    dataTable(
-      parent,
-      t("jobDetails.ageRelaxations"),
-      [t("jobDetails.category"), t("jobDetails.relaxation"), t("jobDetails.notesLabel")],
-      relaxations.map((x) => [
-        x.category,
-        x.relaxation,
-        x.notes,
-      ]),
-      arrayTextTranslations(job, "ageRelaxations", "notes", relaxations),
-      (rows, translation) => rows.map((row, index) => [row[0], row[1], localizedValue(translation?.[index], row[2])]),
-    );
-    const fees = job.applicationFees || [];
-    dataTable(
-      parent,
-      t("jobDetails.applicationFees"),
-      [t("jobDetails.category"), t("jobDetails.fee"), t("jobDetails.notesLabel")],
-      fees.map((x) => [x.category, x.fee, x.notes]),
-      arrayTextTranslations(job, "applicationFees", "notes", fees),
-      (rows, translation) => rows.map((row, index) => [row[0], row[1], localizedValue(translation?.[index], row[2])]),
-    );
-    const qualifications = job.qualifications || [];
-    dataTable(
-      parent,
-      t("jobDetails.qualifications"),
-      [t("jobDetails.requirement"), t("jobDetails.field"), t("jobDetails.condition"), t("jobDetails.additionalRequirement")],
-      qualifications.map((x) => [
-        x.name,
-        x.field,
-        x.condition,
-        x.additionalRequirement,
-      ]),
-      arrayTextTranslations(job, "qualifications", "additionalRequirement", qualifications),
-      (rows, translation) => rows.map((row, index) => [row[0], row[1], row[2], localizedValue(translation?.[index], row[3])]),
-    );
-    if (job.selectionStages?.length) {
-      const group = section(parent, t("jobDetails.selectionProcess"));
-      contentSwitcher(group, arrayTextTranslations(job, "selectionStages", "description", job.selectionStages), (target, translation) => {
-        const list = el("ol", "job-detail-list");
-        job.selectionStages.forEach((stage, index) => {
-          const item = el("li");
-          item.append(el("strong", "", stage.name));
-          const description = localizedValue(translation?.[index], stage.description);
-          if (description) item.append(el("p", "", description));
-          const details = [
-            stage.maximumMarks != null
-              ? t("jobDetails.maximumMarks", { value: stage.maximumMarks })
-              : "",
-            stage.qualifyingMarks != null
-              ? t("jobDetails.qualifyingMarks", { value: stage.qualifyingMarks })
-              : "",
-            stage.qualifyingPercentage != null
-              ? t("jobDetails.qualifyingPercentage", { value: stage.qualifyingPercentage })
-              : "",
-            stage.duration,
-            stage.weightage ? t("jobDetails.weightage", { value: stage.weightage }) : "",
-          ].filter(Boolean);
-          if (details.length) item.append(el("p", "", details.join(" · ")));
-          if (stage.components?.length) {
-            const comps = el("ul");
-            stage.components.forEach((c) =>
-              comps.append(
-                el(
-                  "li",
-                  "",
-                  `${c.name}${c.maximumMarks != null ? ` · ${t("jobDetails.marks", { value: c.maximumMarks })}` : ""}${c.qualifyingOnly ? ` · ${t("jobDetails.qualifyingOnly")}` : ""}`,
-                ),
-              ),
-            );
-            item.append(comps);
-          }
-          list.append(item);
-        });
-        target.append(list);
-      });
-    }
-    if (job.salaryInfo && Object.values(job.salaryInfo).some(exists)) {
-      const group = section(parent, t("jobDetails.payAndSalary"));
-      const salaryTranslations = {};
-      for (const locale of ["hi", "bn"]) {
-        const value = job.contentTranslations?.[locale]?.salaryInfo?.description;
-        if (exists(job.salaryInfo.description) && contentLanguage?.hasText(value))
-          salaryTranslations[locale] = { description: value };
-      }
-      contentSwitcher(group, salaryTranslations, (target, translation) => {
-        const dl = el("dl", "job-detail-fields");
-        for (const [label, key] of [
-          [t("jobDetails.payLevel"), "payLevel"],
-          [t("jobDetails.payScale"), "payScale"],
-          [t("jobDetails.gradePay"), "gradePay"],
-          [t("jobDetails.minimum"), "minimum"],
-          [t("jobDetails.maximum"), "maximum"],
-          [t("jobDetails.description"), "description"],
-        ])
-          field(dl, label, key === "description"
-            ? localizedValue(translation?.description, job.salaryInfo[key])
-            : job.salaryInfo[key]);
-        target.append(dl);
-      });
-    }
-    if (job.importantLinks?.length) {
-      const group = section(parent, t("jobDetails.importantLinks"));
-      const links = job.importantLinks;
-      contentSwitcher(group, arrayTextTranslations(job, "importantLinks", "description", links), (target, translation) => {
-        const list = el("ul", "job-detail-list");
-        links.forEach((item, index) => {
-          const li = el("li");
-          const a = link(item.label || t("jobDetails.officialLink"), item.url);
-          if (a) li.append(a);
-          const description = localizedValue(translation?.[index], item.description);
-          if (description)
-            li.append(el("span", "", ` · ${description}`));
-          if (li.childNodes.length) list.append(li);
-        });
-        if (list.children.length) target.append(list);
-        else group.remove();
-      });
-    }
-    if (job.documentsRequired?.length) {
-      const group = section(parent, t("jobDetails.documentsRequired"));
-      const documents = job.documentsRequired;
-      contentSwitcher(group, arrayTextTranslations(job, "documentsRequired", "description", documents), (target, translation) => {
-        const list = el("ul", "job-detail-list");
-        documents.forEach((x, index) => {
-          const description = localizedValue(translation?.[index], x.description);
-          list.append(el("li", "", `${x.name}${x.required === false ? ` (${t("jobDetails.optional")})` : ""}${description ? ` — ${description}` : ""}`));
-        });
-        target.append(list);
-      });
-    }
-    if (job.importantInstructions?.length) {
-      const group = section(parent, t("jobDetails.importantInstructions"));
-      const instructions = job.importantInstructions;
-      contentSwitcher(group, arrayTextTranslations(job, "importantInstructions", "text", instructions), (target, translation) => {
-        const list = el("ul", "job-detail-list");
-        instructions.forEach((x, index) => list.append(el("li", "", localizedValue(translation?.[index], x.text))));
-        target.append(list);
-      });
-    }
-    if (job.posts?.length) {
-      const buckets = new Map();
-      job.posts.forEach((post) => {
-        const key = post.groupName || t("jobDetails.posts");
-        if (!buckets.has(key)) buckets.set(key, []);
-        buckets.get(key).push(post);
-      });
-      for (const [groupName, posts] of buckets) {
-        const group = job.postGroups?.find((item) => item.name === groupName);
-        const postIndices = posts.map((post) => job.posts.indexOf(post));
-        const ageTranslations = {};
-        for (const locale of ["hi", "bn"]) {
-          const values = postIndices.map((index) => {
-            const post = job.posts[index];
-            const source = post.ageMin == null && post.ageMax == null ? post.ageDescription : "";
-            const translated = job.contentTranslations?.[locale]?.posts?.[index]?.ageDescription;
-            return exists(source) && contentLanguage?.hasText(translated) ? translated : "";
-          });
-          if (contentLanguage?.hasText(values)) ageTranslations[locale] = values;
-        }
-        const section = dataTable(
-          parent,
-          group?.totalVacancies != null ? `${groupName} — ${t("jobDetails.groupVacancies", { count: group.totalVacancies })}` : groupName,
-          [t("jobDetails.post"), t("jobDetails.vacancies"), t("jobDetails.age")],
-          posts.map((post) => [
-            post.name,
-            post.vacancyCount,
-            post.ageMin != null || post.ageMax != null
-              ? `${post.ageMin ?? t("jobDetails.any")}–${post.ageMax ?? t("jobDetails.any")}${post.ageCutoffDate ? ` ${t("jobDetails.asOfDate", { date: date(post.ageCutoffDate) })}` : ""}`
-              : post.ageDescription,
-          ]),
-          ageTranslations,
-          (rows, translation) => rows.map((row, index) => [
-            row[0], row[1], localizedValue(translation?.[index], row[2]),
-          ]),
-        );
-        if (section && group?.description) {
-          const groupIndex = job.postGroups.indexOf(group);
-          const groupTranslations = {};
-          for (const locale of ["hi", "bn"]) {
-            const value = job.contentTranslations?.[locale]?.postGroups?.[groupIndex]?.description;
-            if (contentLanguage?.hasText(value)) groupTranslations[locale] = { description: value };
-          }
-          localizedParagraph(section, group.description, Object.keys(groupTranslations).length
-            ? Object.fromEntries(Object.entries(groupTranslations).map(([locale, data]) => [locale, data.description]))
-            : null);
-        }
-      }
-      if (window.JInfoJobContent) {
-        contentSwitcher(parent, renderedPostTranslations(job), (target, _translation, locale) => {
-          const postDetails = window.JInfoJobContent.renderPosts(job, "job-detail", locale);
-          if (postDetails) target.append(postDetails);
-        });
-      }
-    }
-    if (window.JInfoJobContent) {
-      if (Array.isArray(job.contentDocument) && job.contentDocument.length) {
-        const documentTranslations = Object.fromEntries(["hi", "bn"].flatMap((locale) => {
-          const map = job.contentTranslations?.[locale]?.contentDocument;
-          return contentLanguage?.hasText(map) ? [[locale, map]] : [];
-        }));
-        parent.append(window.JInfoJobContent.renderDocument(job.contentDocument, {
-          contentTranslations: documentTranslations,
-        }));
-      }
-      else parent.append(window.JInfoJobContent.renderSections(job.contentSections, job.contentBlocks));
-    }
-  }
   function field(parent, label, value) {
     if (!exists(value)) return;
     const row = el("div", "job-detail-field");
     row.append(el("dt", "", label), el("dd", "", text(value)));
-    parent.append(row);
-  }
-  function localizedField(parent, label, source, translations) {
-    if (!(contentLanguage?.available(translations) || []).length) {
-      field(parent, label, source);
-      return;
-    }
-    const row = el("div", "job-detail-field");
-    const value = el("dd");
-    row.append(el("dt", "", label), value);
-    contentSwitcher(value, translations, (target, translation) => {
-      target.append(el("span", "", text(localizedValue(translation, source))));
-    });
     parent.append(row);
   }
   function listSection(parent, title, items) {
@@ -555,45 +173,6 @@
     });
     if (list.children.length) group.append(list);
     else group.remove();
-  }
-  function renderHowToApply(parent, job) {
-    const videoId =
-      window.JInfoYouTubeVideoId?.(job.howToApplyYoutubeUrl) || null;
-    const steps = Array.isArray(job.howToApplySteps)
-      ? job.howToApplySteps.map((step, index) => ({ step, index })).filter(({ step }) => String(step).trim())
-      : [];
-    if (!videoId && !steps.length) return;
-    const group = section(parent, t("jobDetails.howToApply"));
-    if (videoId) {
-      const note = el(
-        "p",
-        "job-detail-video-note",
-        t("jobDetails.videoGuidance"),
-      );
-      const frame = el("div", "job-detail-video-frame");
-      const iframe = el("iframe");
-      iframe.src = `https://www.youtube.com/embed/${videoId}`;
-      iframe.title = `${t("jobDetails.howToApplyFor")} ${job.title || t("jobDetails.fallbackTitle")}`;
-      iframe.loading = "lazy";
-      iframe.referrerPolicy = "strict-origin-when-cross-origin";
-      iframe.allow =
-        "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-      iframe.allowFullscreen = true;
-      frame.append(iframe);
-      group.append(note, frame);
-    }
-    if (steps.length) {
-      const translations = {};
-      for (const locale of ["hi", "bn"]) {
-        const values = steps.map(({ index }) => job.contentTranslations?.[locale]?.howToApplySteps?.[index] || "");
-        if (contentLanguage?.hasText(values)) translations[locale] = values;
-      }
-      contentSwitcher(group, translations, (target, translation) => {
-        const list = el("ol", "job-detail-list");
-        steps.forEach(({ step, index }, position) => list.append(el("li", "", localizedValue(translation?.[position], step))));
-        target.append(list);
-      });
-    }
   }
   function showSignIn(message, capabilityKey) {
     message.replaceChildren(el("span", "", t("jobDetails.signInCapability", { capability: t(capabilityKey) }) + " "));
@@ -782,6 +361,162 @@
     root.replaceChildren(page);
     return { page, main };
   }
+  // Eligibility check for job format v2 posts. Works without signing in;
+  // signed-in users get their date of birth and education prefilled.
+  function renderEligibilityCheck(parent, job, currentUser) {
+    const F = window.SetBGetJobFormat;
+    const posts = (job.posts || []).filter((post) => post?.name);
+    if (!F || !posts.length) return;
+    const STORAGE_KEY = "setbget.eligibility";
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {}; } catch { saved = {}; }
+    const fromProfile = {
+      dateOfBirth: currentUser?.dateOfBirth ? String(currentUser.dateOfBirth).slice(0, 10) : "",
+      qualificationLevel: currentUser?.preferences?.education?.level || "",
+      ...(currentUser?.preferences?.eligibility || {}),
+    };
+    const candidate = {
+      dateOfBirth: fromProfile.dateOfBirth || saved.dateOfBirth || "",
+      reservation: fromProfile.reservation || saved.reservation || "",
+      gender: fromProfile.gender || saved.gender || "",
+      pwd: Boolean(fromProfile.pwd ?? saved.pwd),
+      exServiceman: Boolean(fromProfile.exServiceman ?? saved.exServiceman),
+      qualificationLevel: fromProfile.qualificationLevel || saved.qualificationLevel || "",
+    };
+    const box = section(parent, t("jobDetails.eligibilityTitle"));
+    box.classList.add("job-eligibility");
+    box.append(el("p", "job-detail-muted", t("jobDetails.eligibilityIntro")));
+    const form = el("form", "job-eligibility-form");
+    const fields = el("div", "job-eligibility-fields");
+    const field = (labelKey, control) => {
+      const label = el("label", "tool-field");
+      label.append(el("span", "", t(labelKey)), control);
+      fields.append(label);
+      return control;
+    };
+    const dob = field("jobDetails.eligibilityDob", el("input"));
+    dob.type = "date";
+    dob.value = candidate.dateOfBirth;
+    dob.max = new Date().toISOString().slice(0, 10);
+    const level = field("jobDetails.eligibilityQualification", el("select"));
+    level.append(new Option(t("jobDetails.eligibilitySelect"), ""));
+    Object.entries(F.LEVELS).forEach(([id, info]) => level.append(new Option(info.label, id)));
+    level.value = candidate.qualificationLevel;
+    form.append(fields);
+    // Pill chips, as in the paper tools. Single-choice groups can be cleared by tapping again.
+    const chipGroup = (labelKey, options, selected, multiple = false) => {
+      const group = el("div", "job-eligibility-group");
+      group.setAttribute("role", "group");
+      const label = el("span", "tool-result-label", t(labelKey));
+      label.id = `eligibility-${labelKey.split(".").pop()}`;
+      group.setAttribute("aria-labelledby", label.id);
+      const chips = el("div", "tool-chips");
+      const buttons = options.map(([value, text]) => {
+        const chip = el("button", "tool-chip", text);
+        chip.type = "button";
+        chip.dataset.value = value;
+        chip.setAttribute("aria-pressed", String(multiple ? Boolean(selected[value]) : selected === value));
+        chip.addEventListener("click", () => {
+          const pressed = chip.getAttribute("aria-pressed") === "true";
+          if (!multiple) buttons.forEach((other) => other.setAttribute("aria-pressed", "false"));
+          chip.setAttribute("aria-pressed", String(!pressed));
+          update();
+        });
+        chips.append(chip);
+        return chip;
+      });
+      group.append(label, chips);
+      form.append(group);
+      return {
+        value: () => buttons.find((chip) => chip.getAttribute("aria-pressed") === "true")?.dataset.value || "",
+        pressed: (value) => buttons.find((chip) => chip.dataset.value === value)?.getAttribute("aria-pressed") === "true",
+      };
+    };
+    const reservation = chipGroup("jobDetails.eligibilityCategory", F.RESERVATION.map((value) => [value, value === "General" ? t("jobDetails.categoryGeneral") : value]), candidate.reservation);
+    const gender = chipGroup("jobDetails.eligibilityGender", [["female", t("jobDetails.genderFemale")], ["male", t("jobDetails.genderMale")], ["other", t("jobDetails.genderOther")]], candidate.gender);
+    const extras = chipGroup("jobDetails.eligibilityAlsoMe", [["pwd", t("jobDetails.eligibilityPwd")], ["exServiceman", t("jobDetails.eligibilityExServiceman")]], { pwd: candidate.pwd, exServiceman: candidate.exServiceman }, true);
+    const summary = el("p", "job-eligibility-summary");
+    summary.setAttribute("aria-live", "polite");
+    const results = el("ol", "job-eligibility-results");
+    box.append(form, summary, results, el("p", "job-detail-muted job-eligibility-note", t("jobDetails.eligibilityDisclaimer")));
+    const STAMP = {
+      eligible: ["is-ink", "jobDetails.eligibilityEligible"],
+      not_eligible: ["", "jobDetails.eligibilityNotEligible"],
+      incomplete: ["is-pencil", "jobDetails.eligibilityIncomplete"],
+    };
+    const previous = new Map();
+    function update() {
+      const values = { dateOfBirth: dob.value, reservation: reservation.value(), gender: gender.value(), pwd: extras.pressed("pwd"), exServiceman: extras.pressed("exServiceman"), qualificationLevel: level.value };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(values)); } catch { /* storage unavailable */ }
+      const outcomes = posts.map((post) => ({ post, outcome: F.evaluatePost(post, values, job) }));
+      const eligible = outcomes.filter(({ outcome }) => outcome.status === "eligible").length;
+      summary.replaceChildren();
+      if (!values.dateOfBirth || !values.qualificationLevel) summary.append(el("span", "", t("jobDetails.eligibilityNeedDetails", { total: formatNumber(posts.length) })));
+      else {
+        const count = el("strong", eligible ? "" : "is-none", formatNumber(eligible));
+        summary.append(count, el("span", "", t("jobDetails.eligibilitySummary", { total: formatNumber(posts.length) })));
+      }
+      results.replaceChildren();
+      outcomes.forEach(({ post, outcome }, index) => {
+        const [stampClass, labelKey] = STAMP[outcome.status];
+        const item = el("li", "job-eligibility-post");
+        const head = el("div", "job-eligibility-head");
+        const title = el("div", "job-eligibility-title");
+        title.append(el("h3", "", post.name));
+        if (post.vacancies != null) title.append(el("span", "job-detail-muted", `${t("jobDetails.vacancies")}: ${formatNumber(post.vacancies)}`));
+        const stamp = el("span", `paper-stamp job-eligibility-stamp ${stampClass}`.trim(), t(labelKey));
+        if (previous.get(index) === outcome.status) stamp.classList.add("is-settled");
+        previous.set(index, outcome.status);
+        head.append(title, stamp);
+        item.append(head);
+        const lines = [...outcome.fails.map((text) => ["is-fail", text]), ...outcome.passes.map((text) => ["", text])];
+        if (lines.length) {
+          const reasons = el("ul", "job-eligibility-reasons");
+          lines.forEach(([cls, text]) => reasons.append(el("li", cls, text)));
+          item.append(reasons);
+        }
+        if (outcome.checks.length) {
+          item.append(el("p", "tool-result-label job-eligibility-subhead", t("jobDetails.eligibilityAlsoCheck")));
+          const checks = el("ul", "job-eligibility-checks");
+          outcome.checks.forEach((text) => checks.append(el("li", "", text)));
+          item.append(checks);
+        }
+        results.append(item);
+      });
+    }
+    form.addEventListener("input", update);
+    form.addEventListener("change", update);
+    form.addEventListener("submit", (event) => { event.preventDefault(); update(); });
+    update();
+  }
+  // Splits the article's "How to Apply" section out so it can sit with the video.
+  function splitHowToApply(nodes) {
+    const text = (node) => (node?.text || "") + (node?.content || []).map(text).join("");
+    const start = nodes.findIndex((node) => node.type === "h2" && /^how to apply$/i.test(text(node).trim()));
+    if (start < 0) return { article: nodes, steps: [] };
+    let end = nodes.findIndex((node, index) => index > start && node.type === "h2");
+    if (end < 0) end = nodes.length;
+    return { article: [...nodes.slice(0, start), ...nodes.slice(end)], steps: nodes.slice(start + 1, end) };
+  }
+  function renderHowToApply(parent, job, steps) {
+    const videoId = window.JInfoYouTubeVideoId?.(job.howToApplyYoutubeUrl) || null;
+    if (!videoId && !steps.length) return;
+    const group = section(parent, t("jobDetails.howToApply"));
+    group.classList.add("job-how-to-apply");
+    if (videoId) {
+      const frame = el("div", "job-detail-video-frame");
+      const iframe = el("iframe");
+      iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}`;
+      iframe.title = `${t("jobDetails.howToApplyFor")} ${job.title || t("jobDetails.fallbackTitle")}`;
+      iframe.loading = "lazy";
+      iframe.referrerPolicy = "strict-origin-when-cross-origin";
+      iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+      iframe.allowFullscreen = true;
+      frame.append(iframe);
+      group.append(frame, el("p", "job-detail-video-note", t("jobDetails.videoGuidance")));
+    }
+    if (steps.length && window.JInfoJobContent) group.append(window.JInfoJobContent.renderDocument(steps, { className: "job-document job-how-to-apply-steps" }));
+  }
   async function start() {
     await i18n?.ready;
     const { page, main } = loadingPage();
@@ -830,7 +565,7 @@
     }
     const canonical = `https://www.setbget.in/jobs/${encodeURIComponent(job.slug || job._id)}`;
     const metaDescription = String(job.description || `${job.title || t("jobDetails.fallbackTitle")}${job.organization ? ` at ${job.organization}` : ""}. ${t("jobDetails.metaDescription")}`).replace(/\s+/g, " ").slice(0, 300);
-    document.title = `${job.title || t("jobDetails.fallbackTitle")}${job.organization ? ` at ${job.organization}` : ""} | SetBGet`;
+    document.title = `${job.title || t("jobDetails.fallbackTitle")}${job.organization ? ` at ${job.organization}` : ""} | Set Become Get`;
     const setMeta = (selector, attr, value, tag, key, keyValue) => {
       let node = document.head.querySelector(selector);
       if (!node) { node = document.createElement(tag); node.setAttribute(key, keyValue); document.head.append(node); }
@@ -916,6 +651,8 @@
     field(summary, t("jobDetails.vacancies"), job.vacancyCount);
     field(summary, t("jobDetails.location"), job.location);
     field(summary, t("jobDetails.applicationDeadline"), date(job.applicationDeadline));
+    field(summary, t("jobDetails.feeLastDate"), date(job.feeLastDate));
+    field(summary, t("jobDetails.advertisementNumber"), job.advertisementNumber);
     field(summary, t("jobDetails.status"), closed ? t("jobDetails.applicationClosed") : t("jobDetails.open"));
     header.append(summary);
     content.replaceChildren(header);
@@ -1089,55 +826,15 @@
         ),
       );
     const sections = el("div", "job-detail-sections");
-    const facts = section(sections, t("jobDetails.jobInformation"));
-    const hasMin = exists(job.ageMin),
-      hasMax = exists(job.ageMax);
-    const age =
-      hasMin || hasMax
-        ? t("jobDetails.ageYears", { age: `${hasMin ? formatNumber(job.ageMin) : t("jobDetails.any")}${hasMax ? `–${formatNumber(job.ageMax)}` : ""}` })
-        : "";
-    const varying = new Map(
-      (job.conditionalFields || [])
-        .filter((x) => x.mode === "VARIES")
-        .map((x) => [x.field, x]),
-    );
-    const display = (key, value) =>
-      varying.has(key) ? t("jobDetails.variesByPost") : value;
-    const translationFor = (key, source) => Object.fromEntries(["hi", "bn"].flatMap((locale) => {
-      const value = job.contentTranslations?.[locale]?.[key];
-      const hasSource = Array.isArray(source)
-        ? source.some((item) => typeof item === "string" && item.trim())
-        : exists(source);
-      return hasSource && contentLanguage?.hasText(value) ? [[locale, value]] : [];
-    }));
-    field(facts, t("jobDetails.vacancyCount"), display("vacancyCount", job.vacancyCount));
-    field(facts, t("jobDetails.applicationStartDate"), date(job.applicationStartDate));
-    field(facts, t("jobDetails.applicationDeadline"), date(job.applicationDeadline));
-    field(facts, t("jobDetails.examDate"), date(job.examDate));
-    if (varying.has("qualification")) field(facts, t("jobDetails.qualification"), display("qualification", job.qualification));
-    else localizedField(facts, t("jobDetails.qualification"), job.qualification, translationFor("qualification", job.qualification));
-    field(facts, t("jobDetails.ageLimit"), display("ageLimit", age));
-    localizedField(facts, t("jobDetails.ageRelaxation"), job.ageRelaxation, translationFor("ageRelaxation", job.ageRelaxation));
-    field(facts, t("jobDetails.location"), display("location", job.location));
-    field(facts, t("jobDetails.salary"), display("salary", formatMoney(job.salary)));
-    if (varying.has("selectionProcess")) field(facts, t("jobDetails.selectionProcess"), display("selectionProcess", job.selectionProcess));
-    else localizedField(facts, t("jobDetails.selectionProcess"), job.selectionProcess, translationFor("selectionProcess", job.selectionProcess));
-    field(facts, t("jobDetails.applicationFee"), display("applicationFee", formatMoney(job.applicationFee)));
-    field(facts, t("jobDetails.categoryEligibility"), job.categoryEligibility);
-    field(facts, t("jobDetails.genderEligibility"), job.genderEligibility);
-    if (!facts.querySelector("dd")) facts.remove();
-    if (varying.size && window.JInfoJobContent)
-      sections.append(window.JInfoJobContent.renderConditionalFields(job));
-    if (job.description) {
-      const descriptionTranslations = {};
-      for (const locale of ["hi", "bn"]) {
-        const value = job.contentTranslations?.[locale]?.description;
-        if (contentLanguage?.hasText(value)) descriptionTranslations[locale] = value;
-      }
-      localizedParagraph(section(sections, t("jobDetails.aboutRecruitment")), job.description, descriptionTranslations);
+    renderEligibilityCheck(sections, job, user);
+    const { article, steps } = splitHowToApply(Array.isArray(job.contentDocument) ? job.contentDocument : []);
+    if (article.length && window.JInfoJobContent) {
+      const articleSection = el("section", "job-detail-section job-article");
+      articleSection.append(window.JInfoJobContent.renderDocument(article));
+      sections.append(articleSection);
     }
-    renderHowToApply(sections, job);
-    renderAuthoringData(sections, job);
+    else if (job.description) section(sections, t("jobDetails.aboutRecruitment")).append(el("p", "", job.description));
+    renderHowToApply(sections, job, steps);
     listSection(sections, t("jobDetails.syllabus"), job.syllabusResources);
     listSection(sections, t("jobDetails.previousYearPapers"), job.pyqResources);
     listSection(sections, t("jobDetails.mockTests"), job.mockTestResources);
@@ -1191,7 +888,7 @@
             const icon = el(
               "div",
               "job-icon",
-              (item.board?.name || "SetBGet").slice(0, 2).toUpperCase(),
+              (item.board?.name || "Set Become Get").slice(0, 2).toUpperCase(),
             );
             const info = el("div", "job-info");
             info.append(

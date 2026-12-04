@@ -1,0 +1,161 @@
+{
+ "note": "Exam names grouped for filtering. Dates and patterns are not stored; check each official notification.",
+ "categories": [
+  {
+   "id": "ssc",
+   "name": "SSC",
+   "exams": [
+    "SSC CGL",
+    "SSC CHSL",
+    "SSC MTS",
+    "SSC GD Constable",
+    "SSC CPO",
+    "SSC JE",
+    "SSC Stenographer",
+    "SSC Selection Post"
+   ]
+  },
+  {
+   "id": "upsc",
+   "name": "UPSC",
+   "exams": [
+    "UPSC Civil Services",
+    "UPSC NDA",
+    "UPSC CDS",
+    "UPSC CAPF",
+    "UPSC Engineering Services",
+    "UPSC Combined Medical Services",
+    "UPSC EPFO"
+   ]
+  },
+  {
+   "id": "banking",
+   "name": "Banking",
+   "exams": [
+    "IBPS PO",
+    "IBPS Clerk",
+    "IBPS SO",
+    "IBPS RRB Officer",
+    "IBPS RRB Office Assistant",
+    "SBI PO",
+    "SBI Clerk",
+    "RBI Grade B",
+    "RBI Assistant",
+    "NABARD Grade A"
+   ]
+  },
+  {
+   "id": "insurance",
+   "name": "Insurance and regulators",
+   "exams": [
+    "LIC AAO",
+    "LIC ADO",
+    "NIACL AO",
+    "NIACL Assistant",
+    "SEBI Grade A"
+   ]
+  },
+  {
+   "id": "railway",
+   "name": "Railways",
+   "exams": [
+    "RRB NTPC",
+    "RRB Group D",
+    "RRB ALP",
+    "RRB Technician",
+    "RRB JE",
+    "RPF Constable",
+    "RPF Sub-Inspector"
+   ]
+  },
+  {
+   "id": "defence",
+   "name": "Defence",
+   "exams": [
+    "AFCAT",
+    "Agniveer Army",
+    "Agniveer Air Force",
+    "Agniveer Navy",
+    "Indian Coast Guard"
+   ]
+  },
+  {
+   "id": "police",
+   "name": "Police",
+   "exams": [
+    "West Bengal Police",
+    "UP Police",
+    "Bihar Police",
+    "Delhi Police",
+    "Rajasthan Police",
+    "MP Police"
+   ]
+  },
+  {
+   "id": "teaching",
+   "name": "Teaching",
+   "exams": [
+    "CTET",
+    "State TET",
+    "UGC NET",
+    "KVS",
+    "NVS",
+    "DSSSB"
+   ]
+  },
+  {
+   "id": "state-psc",
+   "name": "State PSC",
+   "exams": [
+    "WBPSC",
+    "UPPSC",
+    "BPSC",
+    "MPPSC",
+    "RPSC",
+    "MPSC",
+    "TNPSC",
+    "APPSC",
+    "TGPSC",
+    "KPSC",
+    "OPSC",
+    "JPSC",
+    "HPSC",
+    "GPSC",
+    "Kerala PSC",
+    "Assam PSC",
+    "Punjab PSC",
+    "CGPSC",
+    "UKPSC",
+    "HPPSC"
+   ]
+  },
+  {
+   "id": "judiciary",
+   "name": "Judiciary",
+   "exams": [
+    "State Judicial Services",
+    "High Court Recruitment",
+    "District Court Recruitment"
+   ]
+  },
+  {
+   "id": "psu-health",
+   "name": "PSU, health and others",
+   "exams": [
+    "GATE (PSU recruitment)",
+    "India Post GDS",
+    "FCI",
+    "AIIMS Recruitment",
+    "State Health Recruitment",
+    "Forest Recruitment"
+   ]
+  },
+  {
+   "id": "general",
+   "name": "General practice",
+   "exams": [
+    "General Practice"
+   ]
+  }
+ ]
+}

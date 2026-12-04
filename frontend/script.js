@@ -402,10 +402,10 @@ function renderAuth(mode = "login", options = {}) {
   };
   const brand = node("a", "auth-brand");
   brand.href = "/";
-  brand.setAttribute("aria-label", "SetBGet home");
+  brand.setAttribute("aria-label", "Set Become Get home");
   const logo = node("img");
   logo.src = "/logo.png";
-  logo.alt = "SetBGet";
+  logo.alt = "Set Become Get";
   brand.append(logo);
   const heading = node("h2", "", titles[mode] || titles.login);
   heading.id = "authTitle";
@@ -759,7 +759,7 @@ function renderAuth(mode = "login", options = {}) {
     phone.type = "button";
     phone.disabled = true;
     content.append(phone);
-    if (mode === "login") switchLine("New to SetBGet?", "Create an account", "register");
+    if (mode === "login") switchLine("New to Set Become Get?", "Create an account", "register");
     else switchLine("Already have an account?", "Sign in", "login");
     const legal = node("p", "auth-legal", "By continuing you agree to the ");
     const terms = node("a", "", "Terms");
@@ -954,7 +954,7 @@ async function syncPersonalState() {
     id: String(item._id),
     label: item.type,
     text: `${item.title}${item.message ? ` — ${item.message}` : ""}`,
-    jobId: item.relatedJob ? String(item.relatedJob) : undefined,
+    jobId: item.relatedJob ? String(item.relatedJob._id || item.relatedJob) : undefined,
   }));
   state.notificationPreferences = preferences;
   updateCounts();
@@ -1181,6 +1181,7 @@ function renderPreparation() {
     card.type = "button";
     card.dataset.prep = item.id;
     if (item.url) card.dataset.url = item.url;
+    if (item.type) card.dataset.type = item.type;
     const glyph = node("span", "prep-icon");
     glyph.append(icon(item.icon));
     card.append(
@@ -1516,7 +1517,7 @@ function openModal(jobId) {
     node(
       "div",
       "modal-note",
-      "These are seed/demo details. Confirm current dates and eligibility in the official recruitment notice.",
+      "Always confirm dates and eligibility in the official recruitment notice before applying.",
     ),
   );
   save.addEventListener("click", async () => {
@@ -1635,6 +1636,10 @@ function bindEvents() {
       card.classList.add("selected");
       if (card.dataset.url)
         window.open(card.dataset.url, "_blank", "noopener,noreferrer");
+      else if (card.dataset.type === "MOCK_TEST")
+        window.location.assign("/mock-tests/");
+      else
+        window.location.assign(`/services/preparation${card.dataset.type ? `?type=${encodeURIComponent(card.dataset.type)}` : ""}`);
     }
   });
   $("#saveAlertBtn").addEventListener("click", saveAlert);
@@ -1671,9 +1676,6 @@ function bindEvents() {
       showMessage(friendlyAuthError(error));
     }
   }
-  const checkEligibilityButton = $("#checkEligibility");
-  if (checkEligibilityButton)
-    checkEligibilityButton.addEventListener("click", checkEligibility);
   $("#modalClose").addEventListener("click", closeModal);
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !$("#modalBackdrop").hidden) closeModal();
@@ -1731,33 +1733,6 @@ function moveCarousel(direction) {
     : 184;
   $("#communityTrack").style.transform =
     `translateX(-${communityIndex * step}px)`;
-}
-function checkEligibility() {
-  const age = Number($("#ageInput").value);
-  const education = $("#educationInput").value;
-  const job = state.data.jobs.find(
-    (item) => item.id === $("#eligibilityJob").value,
-  );
-  const result = $("#eligibilityResult");
-  if (!age) {
-    result.hidden = false;
-    result.textContent = "Enter your age first.";
-    return;
-  }
-  const [min, max] = (job?.age || "0–0").split(/[–-]/).map(Number);
-  const required = job.qualification.toLowerCase();
-  const educationLevel =
-    education === "10th Pass"
-      ? "10th"
-      : education === "12th Pass"
-        ? "12th"
-        : "graduate";
-  const educationOk = required.includes(educationLevel);
-  result.hidden = false;
-  result.textContent =
-    age >= min && age <= max && educationOk
-      ? "Basic criteria appear compatible with the sample details shown here."
-      : "The selected profile does not match the sample basic criteria. Check the official notification for exact rules, relaxations and conditions.";
 }
 async function init() {
   try {

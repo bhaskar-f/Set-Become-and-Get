@@ -1,12 +1,12 @@
 /*
- * SetBGet connectivity controller.
+ * Set Become Get connectivity controller.
  *
  * One explicit state machine decides whether the offline fallback (Number Rush) may be used:
  *
- *   ONLINE               SetBGet answered a real request, or nothing suggests a problem.
+ *   ONLINE               Set Become Get answered a real request, or nothing suggests a problem.
  *   VERIFYING            A reachability check is in flight.
- *   OFFLINE              SetBGet is unreachable AND an independent internet check failed too.
- *   WEBSITE_UNAVAILABLE  The internet works, but SetBGet itself does not answer correctly.
+ *   OFFLINE              Set Become Get is unreachable AND an independent internet check failed too.
+ *   WEBSITE_UNAVAILABLE  The internet works, but Set Become Get itself does not answer correctly.
  *
  * Rules:
  *  - Browser `online`/`offline` events and `navigator.onLine` are only HINTS. They start a
@@ -138,7 +138,7 @@
         method: "GET", mode: "same-origin", redirect: "error", cache: "no-store", credentials: "omit",
       }, true);
       if (response.ok && response.status === 200) {
-        // A 200 with the wrong body is a captive portal / proxy, not SetBGet.
+        // A 200 with the wrong body is a captive portal / proxy, not Set Become Get.
         return body.trim() === "ok" ? "reachable" : "offline";
       }
       // The origin answered with an error status: the internet itself clearly works.
@@ -149,7 +149,7 @@
         await timedFetch(cfg.internetCheckUrl, {
           method: "GET", mode: "no-cors", cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer",
         }, false);
-        return "site-down"; // the wider internet answered; only SetBGet failed
+        return "site-down"; // the wider internet answered; only Set Become Get failed
       } catch (_2) { return "offline"; }
     }
   }
@@ -198,7 +198,7 @@
     if (result === "reachable") {
       retryAttempt = 0;
       setState(STATES.ONLINE);
-      if (!isGame && !isFallback) store.clear(); // a real SetBGet page loaded: any old session is obsolete
+      if (!isGame && !isFallback) store.clear(); // a real Set Become Get page loaded: any old session is obsolete
       if (isFallback) reloadFallbackOnce();
       return;
     }

@@ -75,7 +75,7 @@
       const result = await api(`/boards/${encodeURIComponent(decodeURIComponent(slug))}?page=${page}&limit=20`);
       const { board, jobs = [], upcomingJobs = [], resources = [] } = result.data;
       if (!board) { root.replaceChildren(el('p', 'board-detail-state', t('boards.notFound'))); return; }
-      document.title = `${board.name} ${t('boards.titleSuffix')} | SetBGet`;
+      document.title = `${board.name} ${t('boards.titleSuffix')} | Set Become Get`;
       const canonical = `https://www.setbget.in/boards/${encodeURIComponent(board.slug || slug)}`;
       const description = String(board.shortDescription || board.description || `${t('boards.fallbackDescriptionPrefix')} ${board.name} ${t('boards.fallbackDescriptionSuffix')}`).replace(/\s+/g, ' ').slice(0, 300);
       const setMeta = (selector, attr, value, tag, key, keyValue) => { let node = document.head.querySelector(selector); if (!node) { node = document.createElement(tag); node.setAttribute(key, keyValue); document.head.append(node); } node.setAttribute(attr, value); };

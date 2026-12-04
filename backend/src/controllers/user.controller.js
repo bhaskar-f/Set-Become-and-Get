@@ -17,6 +17,7 @@ const updateMe = async (req, res) => {
       location,
       jobCategories: preferences.jobCategories ?? old.jobCategories ?? [],
       preferredBoards: preferences.preferredBoards ?? old.preferredBoards ?? [],
+      eligibility: preferences.eligibility ? Object.fromEntries(Object.entries({ ...(old.eligibility || {}), ...preferences.eligibility }).filter(([, value]) => value != null)) : old.eligibility,
     };
     if (preferences.jobCategories !== undefined) req.user.preferredJobCategories = preferences.jobCategories;
     if (preferences.preferredBoards !== undefined) req.user.preferredExams = preferences.preferredBoards;
@@ -31,7 +32,7 @@ const updateMe = async (req, res) => {
   await req.user.save();
   success(res, { user: auth.safeUser(req.user) });
 };
-const deleteMe = async (req, res) => { await Promise.all([SavedJob.deleteMany({ user: req.user._id }), Application.deleteMany({ user: req.user._id }), CommunityMember.deleteMany({ user: req.user._id }), Notification.deleteMany({ user: req.user._id })]); req.user.isActive = false; req.user.authTokenVersion = (req.user.authTokenVersion || 0) + 1; req.user.email = req.user.email ? `deleted-${req.user.id}@invalid.local` : undefined; req.user.phoneNumber = undefined; req.user.refreshTokenHash = undefined; await req.user.save(); clearAccessCookie(res); clearRefreshCookie(res); success(res, { deleted: true }); };
+const deleteMe = async (req, res) => { await Promise.all([SavedJob.deleteMany({ user: req.user._id }), Application.deleteMany({ user: req.user._id }), CommunityMember.deleteMany({ user: req.user._id }), Notification.deleteMany({ user: req.user._id }), ...['attempt', 'record', 'report'].map((name) => require(`../models/mock-${name}.model`).deleteMany({ user: req.user._id }))]); req.user.isActive = false; req.user.authTokenVersion = (req.user.authTokenVersion || 0) + 1; req.user.email = req.user.email ? `deleted-${req.user.id}@invalid.local` : undefined; req.user.phoneNumber = undefined; req.user.refreshTokenHash = undefined; await req.user.save(); clearAccessCookie(res); clearRefreshCookie(res); success(res, { deleted: true }); };
 const preferences = async (req, res) => { const value = await NotificationPreference.findOneAndUpdate({ user: req.user._id }, { $set: req.body, $setOnInsert: { user: req.user._id } }, { upsert: true, new: true }); success(res, value); };
 const changeEmail=async(req,res)=>{try{return success(res,{verificationEmailSent:await auth.requestEmailChange(req.user,req.body.email)});}catch(error){if(error.code==='EMAIL_IN_USE')throw new AppError(400,'EMAIL_CHANGE_UNAVAILABLE','Unable to start this email change. Check the address and try again.');throw error;}};
 const changePassword=async(req,res)=>{await auth.changePassword(req.user._id,req.body.currentPassword,req.body.newPassword,req.body.confirmPassword);clearAccessCookie(res);clearRefreshCookie(res);success(res,{passwordChanged:true,sessionsInvalidated:true});};

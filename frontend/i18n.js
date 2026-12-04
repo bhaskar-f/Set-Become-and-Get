@@ -25,9 +25,9 @@
       hidePassword: "Hide password",
       closeNavigation: "Close navigation",
       openDashboardNavigation: "Open dashboard navigation",
-      setbgetHome: "SetBGet Home",
+      setbgetHome: "Set Become Get Home",
     },
-    loading: { publicPage: "Loading SetBGet…" },
+    loading: { publicPage: "Loading Set Become Get…" },
     errors: {
       pageUnavailable: "Page unavailable",
       pageLoadFailed: "We could not load this page right now.",

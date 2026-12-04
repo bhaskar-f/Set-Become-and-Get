@@ -1192,7 +1192,7 @@ body:not(.admin-shell) summary:focus-visible {
   white-space: nowrap;
 }
 
-/* Admin dashboard foundation; public SetBGet layout stays untouched. */
+/* Admin dashboard foundation; public Set Become Get layout stays untouched. */
 body.admin-shell {
   background: #fff;
   color: #111;
@@ -2425,7 +2425,7 @@ body.public-route #publicPageRoot {
   }
 }
 
-/* Public job detail page uses the existing SetBGet palette and typography. */
+/* Public job detail page uses the existing Set Become Get palette and typography. */
 body.job-details-shell {
   background: #fff;
   color: #111;
@@ -4092,3 +4092,48 @@ body.board-details-shell .back-top-wrap { display: none !important; }
   body.public-mobile-shell .site-header,
   body.public-mobile-shell .public-page { width: calc(100% - 36px); }
 }
+
+/* Admin: paste-from-AI job editor (job format v2) */
+.admin-paste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (min-width: 1100px) { .admin-paste { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
+.admin-paste h2 { margin: 0 0 6px; font-size: 16px; }
+.admin-paste-step { margin-bottom: 18px; }
+.admin-paste-step .admin-muted { margin: 0 0 8px; }
+.admin-paste-answer, .admin-paste-prompt { width: 100%; box-sizing: border-box; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; border: var(--border); padding: 10px; resize: vertical; background: #fff; }
+.admin-paste-prompt { margin-top: 8px; min-height: 160px; }
+.admin-paste-output { min-width: 0; }
+.admin-paste-board { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; font-size: 13px; }
+.admin-paste-board select { flex: 1; min-width: 0; padding: 6px; border: var(--border); background: #fff; }
+.admin-paste-checks { margin-bottom: 18px; }
+.admin-paste-list { margin: 0 0 10px; padding: 10px 12px; border: 2px solid #aaa; font-size: 12px; }
+.admin-paste-list ul { margin: 6px 0 0; padding-left: 18px; }
+.admin-paste-list li + li { margin-top: 3px; }
+.admin-paste-list.is-error { border-color: #a64b4b; color: #812929; }
+.admin-paste-list.is-warning { border-color: #b08a2e; color: #6b5212; background: #fffaeb; }
+.admin-paste-list.is-ok { border-color: #54825d; color: #315b38; }
+.admin-paste-preview { border: var(--border); padding: 16px; background: #fff; min-width: 0; overflow-wrap: anywhere; }
+.admin-paste-posts { margin: 16px 0; }
+.admin-paste-table { overflow-x: auto; }
+.admin-paste-table table { border-collapse: collapse; width: 100%; font-size: 12px; }
+.admin-paste-table th, .admin-paste-table td { border: 1px solid #bbb; padding: 6px 8px; text-align: left; vertical-align: top; }
+.admin-paste-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
+.profile-form .profile-check-field { display: flex; align-items: center; gap: 8px; align-self: end; min-height: 44px; }
+.profile-form .profile-check-field input { width: 18px; height: 18px; margin: 0; }
+.admin-paste-extras { margin: 0 0 14px; border: 2px solid #ccc; padding: 8px 12px; }
+.admin-paste-extras summary { cursor: pointer; font-size: 13px; font-weight: 700; }
+.admin-paste-extras-fields { display: grid; gap: 10px; margin-top: 10px; }
+.admin-paste-extras-fields select[multiple] { width: 100%; }
+.eligibility-form .eligibility-check-field { display: flex; flex-direction: row; align-items: center; gap: 8px; align-self: end; min-height: 44px; }
+.eligibility-form .eligibility-check-field input { width: 18px; height: 18px; margin: 0; }
+.eligibility-results { display: grid; gap: 12px; }
+.eligibility-job h3 { margin: 0 0 4px; font-size: 18px; }
+.eligibility-job p { margin: 4px 0 0; }
+.admin-paste-video { margin-top: 18px; } .admin-paste-video .job-detail-video-frame { width: 100%; }
+.admin-daily-card { padding: 10px 0; border-bottom: 1px solid #ddd; }
+.admin-daily-card h3 { margin: 0 0 4px; font-size: 15px; }
+.admin-daily-card p { margin: 3px 0; font-size: 13px; }
+.admin-daily-image { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; }
+.admin-daily-image img { max-height: 90px; max-width: 160px; object-fit: contain; }
+.admin-daily-image input[type="url"] { flex: 1 1 200px; min-width: 0; padding: 6px; border: 1px solid #bbb; }
+.admin-question-image { display: block; max-width: 100%; max-height: 220px; margin: 6px 0; }

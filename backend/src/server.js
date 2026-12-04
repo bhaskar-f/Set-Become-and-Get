@@ -39,7 +39,7 @@ async function start() {
         );
       });
       server.listen(env.port, () =>
-        console.info(`SetBGet background worker ready on port ${env.port}.`),
+        console.info(`Set Become Get background worker ready on port ${env.port}.`),
       );
       server.on("error", (error) => {
         console.error({
@@ -57,13 +57,13 @@ async function start() {
     stage = "http_server_start";
     const server = app.listen(env.port, () =>
       console.info(
-        `SetBGet API listening on port ${env.port} (${env.nodeEnv})`,
+        `Set Become Get API listening on port ${env.port} (${env.nodeEnv})`,
       ),
     );
     server.on("error", (error) => {
       if (error.code === "EADDRINUSE") {
         console.error(
-          `Port ${env.port} is already in use. Stop the other SetBGet server or set PORT to a free port before starting this one.`,
+          `Port ${env.port} is already in use. Stop the other Set Become Get server or set PORT to a free port before starting this one.`,
         );
         process.exit(1);
       }
