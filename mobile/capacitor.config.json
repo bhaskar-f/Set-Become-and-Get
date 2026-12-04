@@ -9,5 +9,5 @@
     "errorPath": "offline.html",
     "allowNavigation": ["www.setbget.in", "setbget.in"]
   },
-  "ios": { "contentInset": "always" }
+  "ios": { "contentInset": "never" }
 }
