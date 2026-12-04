@@ -138,14 +138,19 @@
         startY = event.clientY;
         dx = 0;
         dragging = false;
+        // Hold on to the pointer from the press, so the release is heard wherever it happens.
+        try { card.setPointerCapture(pointer); } catch { /* pointer already gone */ }
+        // A mouse press must not start selecting text or dragging a picture instead.
+        if (event.pointerType === 'mouse') { event.preventDefault(); deckEl.focus({ preventScroll: true }); }
       });
       card.addEventListener('pointermove', (event) => {
         if (event.pointerId !== pointer) return;
+        // The button was released without the card being told: finish the drag now.
+        if (event.pointerType === 'mouse' && !(event.buttons & 1)) { end(event); return; }
         const moveX = event.clientX - startX;
         if (!dragging) {
           if (Math.abs(moveX) < 8 || Math.abs(moveX) < Math.abs(event.clientY - startY)) return;
           dragging = true;
-          card.setPointerCapture(pointer);
           card.classList.add('is-dragging');
         }
         dx = moveX;
@@ -170,6 +175,7 @@
       };
       card.addEventListener('pointerup', end);
       card.addEventListener('pointercancel', end);
+      card.addEventListener('lostpointercapture', end);
     }
 
     host.querySelectorAll('.daily-tab').forEach((tab) => tab.addEventListener('click', () => start(tab.dataset.deck)));
