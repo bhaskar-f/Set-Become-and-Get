@@ -5,10 +5,10 @@ const { success, AppError } = require('../utils/http');
 const { pagination, pageMeta } = require('../utils/pagination');
 const mongoose = require('mongoose');
 const { evaluateJobMatch } = require('../services/jobMatch.service');
-const PUBLIC_JOB_FIELDS=['_id','title','slug','organization','board','boardName','category','tags','description','vacancyCount','applicationStartDate','applicationDeadline','examDate','qualification','ageMin','ageMax','ageRelaxation','location','salary','selectionProcess','applicationFee','categoryEligibility','genderEligibility','officialWebsite','officialNotificationUrl','officialApplyUrl','howToApplyYoutubeUrl','source','sourceUrl','syllabusResources','pyqResources','studyResources','mockTestResources','otherResources','importantDates','vacancyBreakdown','ageCutoffDate','ageDescription','ageRelaxations','applicationFees','qualifications','selectionStages','salaryInfo','howToApplySteps','importantLinks','contentDocument','contentBlocks','contentSections','conditionalFields','documentsRequired','importantInstructions','posts','postGroups','status','formatVersion','advertisementNumber','feeLastDate'];
-const publicJob= (job, { includeContentTranslations = false } = {}) => {
+const PUBLIC_JOB_FIELDS=['_id','formatVersion','title','slug','organization','board','boardName','category','tags','location','advertisementNumber','description','vacancyCount','applicationStartDate','applicationDeadline','feeLastDate','examDate','qualification','ageMin','ageMax','ageCutoffDate','posts','officialWebsite','officialNotificationUrl','officialApplyUrl','howToApplyYoutubeUrl','source','sourceUrl','syllabusResources','pyqResources','studyResources','mockTestResources','otherResources','contentDocument','status'];
+const publicJob= (job) => {
   const value=typeof job.toObject==='function'?job.toObject({ flattenMaps: true }):job;
-  const fields = includeContentTranslations ? [...PUBLIC_JOB_FIELDS, 'contentTranslations'] : PUBLIC_JOB_FIELDS;
+  const fields = PUBLIC_JOB_FIELDS;
   return Object.fromEntries(fields.filter(key=>value[key]!==undefined).map(key=>[key,value[key]]));
 };
 const list = async (req,res) => { const privileged=['ADMIN','SUPER_ADMIN'].includes(req.user?.role);const result = await jobs.list(req.query, privileged?req.user.role:undefined);const data=privileged?result.data:result.data.map(publicJob);success(res, data, 200, { pagination: result.pagination }); };
@@ -23,7 +23,7 @@ const get = async (req,res) => {
   const canSeePrivate = ['ADMIN','SUPER_ADMIN'].includes(req.user?.role) || isOwner;
   if (!job || (!canSeePrivate && !['PUBLISHED','EXPIRED'].includes(job.status))) throw new AppError(404,'JOB_NOT_FOUND','Job not found.');
   if (canSeePrivate) return success(res,job);
-  success(res,publicJob(job, { includeContentTranslations: true }));
+  success(res,publicJob(job));
 };
 const getPublic = async (req,res) => {
   const id=req.params.id;
@@ -32,7 +32,7 @@ const getPublic = async (req,res) => {
     .populate('source','name organization websiteUrl')
     .populate('syllabusResources pyqResources studyResources mockTestResources otherResources','title type description url externalUrl sourceType accessMode fileName mimeType youtubeUrl cloudinaryUrl exam');
   if(!job)throw new AppError(404,'JOB_NOT_FOUND','Job not found.');
-  success(res,publicJob(job, { includeContentTranslations: true }));
+  success(res,publicJob(job));
 };
 const related = async (req,res) => success(res, await jobs.related(req.params.id));
 const recommended = async (req,res) => {

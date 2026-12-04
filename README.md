@@ -40,13 +40,13 @@ Before switching production traffic, configure MongoDB Atlas Network Access for 
 
 Set `CLIENT_ORIGINS` to the exact allowed frontend HTTPS origin(s) and `GOOGLE_CALLBACK_URL` to the backend origin plus `/api/auth/google/callback`. Keep the existing Render origin and callback registered in Google Cloud during the backup period. Set Gmail App Password SMTP values and Cloudinary API values only in the Vercel backend environment. The repository is prepared for deployment but has not been deployed or connected to these providers.
 
-Seed/update boards, jobs, communities, preparation resources, eligible global notifications, and FAQs from the current `data.json`:
+Seed/update boards, communities, preparation resources, recruitment sources and FAQs from `backend/src/data/seed.json`:
 
 ```sh
 npm run seed
 ```
 
-Seeding uses stable upserts. The supplied job dates are demo values: new job records enter `PENDING_REVIEW` and are not publicly searchable until a human verifies and publishes them. Seed notices tied to those jobs are imported as unpublished admin notices and are never issued to users automatically. The initial UPSC, SSC, RRB, West Bengal Police, WBCS, BPSC, and CIL source records are inactive. Only official URLs already provided in the project are recorded; WBCS/BPSC/CIL records have no invented URLs. Configure a verified source adapter before enabling scheduled fetches.
+Seeding uses stable upserts and does not create jobs. The initial UPSC, SSC, RRB, West Bengal Police, WBCS, BPSC, and CIL source records are inactive. Only official URLs already provided in the project are recorded; WBCS/BPSC/CIL records have no invented URLs. Configure a verified source adapter before enabling scheduled fetches.
 
 Configure development bootstrap identities with `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` / optional `SUPER_ADMIN_NAME`, `ADMIN_EMAIL` / `ADMIN_PASSWORD` / optional `ADMIN_NAME` and `ADMIN_MOBILE`, and `AUTHOR_EMAIL` / `AUTHOR_PASSWORD` / optional `AUTHOR_NAME` and `AUTHOR_MOBILE` in the root `.env`. Run `npm run seed` from the project root. Only these explicitly configured identities are reconciled; ordinary users are never touched. Passwords are bcrypt-hashed and never printed. Changing a configured bootstrap password in `.env` and rerunning the seed resets that account's password and invalidates its sessions. The configured email also determines that bootstrap account's intended role. Keep these bootstrap variables for development/test use, not production.
 
@@ -68,7 +68,7 @@ Responses use `{success:true,data:...}` and paginated collections add a `paginat
 - `POST /api/auth/register`, `/login`, `/login/phone`, `/logout`, `/refresh`, `/verify-email`, `/resend-verification`, `/forgot-password`, `/reset-password`, `/send-otp`, `/verify-otp`
 - `GET/PATCH/DELETE /api/users/me`; notification preferences at `/api/users/me/notification-preferences`
 - `GET /api/jobs?q=&board=&category=&qualification=&location=&tag=&deadlineBefore=&deadlineAfter=&page=&limit=`; job detail accepts id or slug
-- `POST/PATCH/DELETE /api/jobs`; `POST /api/jobs/:id/submit-review`
+- `POST/PATCH/DELETE /api/jobs`; `POST /api/jobs/:id/submit-review`; `GET /api/jobs/ai-prompt` (authors and admins)
 - `GET /api/boards`, `/api/boards/:slug`
 - `/api/saved-jobs`, `/api/applications`, `/api/notifications`
 - `/api/communities`, `/api/communities/:id/join`, community post/comment routes, reactions and reports
@@ -79,6 +79,10 @@ Responses use `{success:true,data:...}` and paginated collections add a `paginat
 - Admin global notices: `POST /api/notifications/global`
 
 See route files under `backend/src/routes` for request body shapes and protections.
+
+## Posting jobs
+
+Jobs use one format, described in [docs/job-format.md](docs/job-format.md). In Admin → Create Job, copy the AI prompt, give it and the official notification PDF to any AI, and paste the whole answer back. The editor checks it, shows a preview and saves it as a draft. Only jobs saved this way (`formatVersion: 2`) can be submitted, approved or published. The job page shows an eligibility check for each post, using the same rules as job matching (`frontend/job-format.js` and `backend/src/services/eligibility.js`, kept identical by a test).
 
 ## Boards
 

@@ -1,6 +1,5 @@
 const { Job, Board, AuditLog } = require("../models");
 const mongoose = require("mongoose");
-const { randomUUID } = require("node:crypto");
 const { pagination, pageMeta } = require("../utils/pagination");
 const { AppError } = require("../utils/http");
 const { slugify } = require("./source.service");
@@ -12,8 +11,6 @@ function filtersFrom(query) {
       filter[key] = new RegExp(`^${escapeRegex(query[key])}$`, "i");
   if (query.board) filter.board = query.board;
   if (query.tag) filter.tags = query.tag.toLowerCase();
-  if (query.salary)
-    filter.salary = new RegExp(`^${escapeRegex(query.salary)}$`, "i");
   if (query.excludeJobId && mongoose.isValidObjectId(query.excludeJobId))
     filter._id = { $ne: new mongoose.Types.ObjectId(query.excludeJobId) };
   if (query.deadlineBefore)
@@ -183,140 +180,7 @@ function makeSlug(title) {
     ? `${slugify(value)}-${Date.now().toString(36)}`
     : `draft-${new mongoose.Types.ObjectId().toString()}`;
 }
-function mergeContentTranslations(current, updates) {
-  const currentValues =
-    typeof current?.toObject === "function"
-      ? current.toObject()
-      : current || {};
-  const merged = { ...currentValues };
-  for (const [locale, values] of Object.entries(updates || {})) {
-    merged[locale] = { ...(currentValues[locale] || {}), ...values };
-  }
-  return merged;
-}
-const REPEATER_FIELDS = {
-  importantDates: "importantDates",
-  vacancyBreakdown: "vacancyBreakdown",
-  ageRelaxations: "ageRelaxations",
-  applicationFees: "applicationFees",
-  qualifications: "qualifications",
-  experienceRequirements: "experienceRequirements",
-  selectionStages: "selectionStages",
-  importantLinks: "importantLinks",
-  documentsRequired: "documentsRequired",
-  importantInstructions: "importantInstructions",
-  postGroups: "postGroups",
-};
-const makeTranslationId = () => randomUUID();
-function sourceTranslationIds(job, field) {
-  if (field === "selectionProcess")
-    return job.selectionProcessTranslationIds || [];
-  if (field === "howToApplySteps")
-    return job.howToApplyStepTranslationIds || [];
-  return (job[field] || []).map((item) => item?.translationId);
-}
-function ensureSourceTranslationIds(job, previous = {}) {
-  const next = job;
-  const ensureObjectRows = (field) => {
-    if (!Array.isArray(next[field])) return;
-    next[field] = next[field].map((row, index) => ({
-      ...row,
-      translationId:
-        row.translationId ||
-        previous[field]?.[index]?.translationId ||
-        makeTranslationId(),
-    }));
-  };
-  for (const field of Object.keys(REPEATER_FIELDS)) ensureObjectRows(field);
-  for (const [field, idsField] of [
-    ["selectionProcess", "selectionProcessTranslationIds"],
-    ["howToApplySteps", "howToApplyStepTranslationIds"],
-  ]) {
-    if (!Array.isArray(next[field])) continue;
-    const supplied = next[idsField];
-    next[idsField] = next[field].map(
-      (_, index) =>
-        supplied?.[index] || previous[idsField]?.[index] || makeTranslationId(),
-    );
-  }
-  return next;
-}
-function normalizeTranslationRows(localeValues = {}, job = {}) {
-  const result = { ...localeValues };
-  for (const [sourceField, translationField] of Object.entries(
-    REPEATER_FIELDS,
-  )) {
-    const source = job[sourceField] || [];
-    const values = localeValues[translationField];
-    if (!Array.isArray(values)) continue;
-    const byId = new Map(
-      values
-        .filter(
-          (item) => item && typeof item === "object" && item.translationId,
-        )
-        .map((item) => [item.translationId, item]),
-    );
-    result[translationField] = source.map((item, index) => {
-      const previous = byId.get(item.translationId) || values[index];
-      return previous && typeof previous === "object"
-        ? { ...previous, translationId: item.translationId }
-        : { translationId: item.translationId };
-    });
-  }
-  for (const [sourceField, idsField, translationField] of [
-    ["selectionProcess", "selectionProcessTranslationIds", "selectionProcess"],
-    ["howToApplySteps", "howToApplyStepTranslationIds", "howToApplySteps"],
-  ]) {
-    const values = localeValues[translationField];
-    if (!Array.isArray(values)) continue;
-    const ids = sourceTranslationIds(job, sourceField);
-    const byId = new Map(
-      values
-        .filter(
-          (item) => item && typeof item === "object" && item.translationId,
-        )
-        .map((item) => [item.translationId, item.text]),
-    );
-    result[translationField] = (job[sourceField] || []).map((_, index) => ({
-      translationId: ids[index],
-      text: byId.has(ids[index])
-        ? byId.get(ids[index])
-        : typeof values[index] === "string"
-          ? values[index]
-          : values[index]?.text || "",
-    }));
-    if (!ids.length) delete result[translationField];
-  }
-  return result;
-}
-function normalizeJobTranslationIdentity(job, previous = {}) {
-  ensureSourceTranslationIds(job, previous);
-  if (job.contentTranslations) {
-    const current =
-      typeof job.contentTranslations.toObject === "function"
-        ? job.contentTranslations.toObject()
-        : job.contentTranslations;
-    job.contentTranslations = Object.fromEntries(
-      Object.entries(current).map(([locale, values]) => [
-        locale,
-        normalizeTranslationRows(values, job),
-      ]),
-    );
-  }
-  return job;
-}
 async function create(input, user) {
-  const postIds = new Set(
-    (input.posts || []).map((post) => String(post._id || "")).filter(Boolean),
-  );
-  for (const field of input.conditionalFields || [])
-    for (const entry of field.entries || [])
-      if (entry.postId && !postIds.has(String(entry.postId)))
-        throw new AppError(
-          400,
-          "INVALID_CONDITIONAL_POST",
-          "Conditional values must reference a post included in this recruitment.",
-        );
   if (input.howToApplyYoutubeUrl && !isYoutubeUrl(input.howToApplyYoutubeUrl))
     throw new AppError(
       400,
@@ -328,7 +192,6 @@ async function create(input, user) {
     throw new AppError(400, "INVALID_BOARD", "Board does not exist.");
   const created = await Job.create({
     ...input,
-    contentTranslations: input.contentTranslations,
     board: board?._id,
     boardName: board?.name,
     slug: makeSlug(input.title),
@@ -388,31 +251,12 @@ async function update(jobId, input, user) {
         "Published jobs must keep a job title and recruiting organization.",
       );
   }
-  const postIds = new Set(
-    (input.posts || job.posts || [])
-      .map((post) => String(post._id || post._id?.toString?.() || ""))
-      .filter(Boolean),
-  );
-  for (const field of input.conditionalFields || [])
-    for (const entry of field.entries || [])
-      if (entry.postId && !postIds.has(String(entry.postId)))
-        throw new AppError(
-          400,
-          "INVALID_CONDITIONAL_POST",
-          "Conditional values must reference a post included in this recruitment.",
-        );
   const hasBoard = Object.prototype.hasOwnProperty.call(input, "board");
   const board =
     hasBoard && input.board ? await Board.findById(input.board) : null;
   if (hasBoard && input.board && !board)
     throw new AppError(400, "INVALID_BOARD", "Board does not exist.");
-  const existingContentTranslations = job.contentTranslations;
   Object.assign(job, input);
-  if (Object.prototype.hasOwnProperty.call(input, "contentTranslations"))
-    job.contentTranslations = mergeContentTranslations(
-      existingContentTranslations,
-      input.contentTranslations,
-    );
   if (hasBoard) {
     job.board = board?._id;
     job.boardName = board?.name;
@@ -435,22 +279,11 @@ async function submitReview(jobId, user) {
       "INVALID_WORKFLOW",
       "Only draft or rejected jobs can be submitted.",
     );
-  const documentText = (nodes = []) =>
-    nodes.reduce(
-      (text, node) =>
-        text + (node.text || "") + documentText(node.content || []),
-      "",
-    );
-  const hasArticle =
-    documentText(job.contentDocument || []).trim() ||
-    job.description?.trim() ||
-    (job.contentBlocks || []).length ||
-    (job.contentSections || []).some((section) => section.blocks?.length);
-  if (!hasArticle)
+  if (job.formatVersion !== 2 || !job.contentDocument?.length)
     throw new AppError(
       400,
       "JOB_CONTENT_REQUIRED",
-      "Add article content before submitting for review.",
+      "Paste the AI answer in the job editor and save it before submitting for review.",
     );
   job.status = "PENDING_REVIEW";
   job.rejectionReason = undefined;
@@ -486,6 +319,12 @@ async function review(jobId, reviewer, action, reason) {
       400,
       "JOB_METADATA_REQUIRED",
       "Add a job title and recruiting organization before approving or publishing.",
+    );
+  if (["approve", "publish"].includes(action) && (job.formatVersion !== 2 || !job.contentDocument?.length))
+    throw new AppError(
+      400,
+      "JOB_CONTENT_REQUIRED",
+      "Open the job in the editor and paste the AI answer before approving or publishing.",
     );
   job.reviewedBy = reviewer._id;
   job.reviewedAt = new Date();
@@ -538,5 +377,4 @@ module.exports = {
   review,
   fetchExpired,
   makeSlug,
-  mergeContentTranslations,
 };

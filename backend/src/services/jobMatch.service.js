@@ -1,3 +1,4 @@
+const {evaluatePost}=require('./eligibility');
 const ALL_INDIA = /\ball\s*india\b|\bnationwide\b/i;
 const normal = value => String(value || '').normalize('NFKD').replace(/[^a-z0-9]+/gi, ' ').trim().toLowerCase();
 const locations = require('../data/india-locations.json');
@@ -50,14 +51,29 @@ function qualificationMatches(requirements, profile){
   return labels.some(label=>candidate.includes(label)||label.includes(candidate)||fieldTerms.some(term=>label.split(' ').includes(term)));
 }
 
+// Job format v2: judge each post with the same rules as the job page's eligibility check.
+function evaluatePostsMatch(job,user,reasons){
+  const eligibility=user.preferences?.eligibility||{};
+  const candidate={dateOfBirth:user.dateOfBirth,reservation:eligibility.reservation,pwd:eligibility.pwd,exServiceman:eligibility.exServiceman,gender:eligibility.gender,qualificationLevel:user.preferences?.education?.level};
+  const results=job.posts.map(post=>evaluatePost(post,candidate,job));
+  const eligible=results.filter(result=>result.status==='eligible').length;
+  if(!eligible&&results.every(result=>result.status==='not_eligible'))return {matched:false,level:'INCOMPATIBLE',reasons,unknown:[]};
+  if(eligible)return {matched:true,level:'POTENTIAL_MATCH',reasons:[...reasons,`You meet the age and education rules for ${eligible} of ${results.length} post${results.length===1?'':'s'}`],unknown:[]};
+  const unknown=[];
+  if(!candidate.dateOfBirth)unknown.push('date of birth is not in your profile');
+  if(!candidate.qualificationLevel)unknown.push('qualification could not be evaluated');
+  return {matched:false,level:'PREFERENCE_MATCH',reasons,unknown:unknown.length?unknown:['eligibility needs review']};
+}
+
 function evaluateJobMatch(job,user,application){
   if(locationConflicts(job,user))return {matched:false,level:'INCOMPATIBLE',reasons:[],unknown:[]};
   const reasons=preferenceReasons(job,user);
   if(!reasons.length)return {matched:false,level:'NO_MATCH',reasons:[],unknown:[]};
   if(job.applicationDeadline&&new Date(job.applicationDeadline)<new Date())return {matched:false,level:'CLOSED',reasons,unknown:[]};
   if(application&&application.status!=='NOT_APPLIED')return {matched:false,level:'ALREADY_TRACKED',reasons,unknown:[]};
+  if(job.formatVersion===2&&(job.posts||[]).length)return evaluatePostsMatch(job,user,reasons);
   const p=userPreferences(user),unknown=[];
-  const requirements=(job.qualifications||[]).length?job.qualifications:(job.qualification?[job.qualification]:[]);
+  const requirements=job.qualification?[job.qualification]:[];
   const qualification=qualificationMatches(requirements,p);
   if(qualification===false)return {matched:false,level:'INCOMPATIBLE',reasons,unknown:[]};
   if(qualification===null)unknown.push('qualification could not be evaluated');
@@ -66,8 +82,6 @@ function evaluateJobMatch(job,user,application){
     if(!p.dateOfBirth)unknown.push('date of birth is not in your profile');
     else {const dob=new Date(p.dateOfBirth),at=job.ageCutoffDate?new Date(job.ageCutoffDate):new Date();let age=at.getFullYear()-dob.getFullYear();if(at.getMonth()<dob.getMonth()||(at.getMonth()===dob.getMonth()&&at.getDate()<dob.getDate()))age--;if(age<(min??0)||age>(max??150))return {matched:false,level:'INCOMPATIBLE',reasons,unknown:[]};reasons.push('Your age is within the recorded range');}
   }
-  if(job.genderEligibility)unknown.push('gender eligibility needs review');
-  if(job.categoryEligibility?.length)unknown.push('category-based relaxation or reservation needs review');
   const posts=job.posts||[];
   if(posts.some(post=>(post.otherConditions||[]).length||post.domicileRequired||(post.gender&&post.gender!=='any')))unknown.push('additional eligibility conditions need review');
   if(job.location&&!ALL_INDIA.test(job.location)&&!p.state)unknown.push('location could not be evaluated');

@@ -17,6 +17,7 @@ const updateMe = async (req, res) => {
       location,
       jobCategories: preferences.jobCategories ?? old.jobCategories ?? [],
       preferredBoards: preferences.preferredBoards ?? old.preferredBoards ?? [],
+      eligibility: preferences.eligibility ? Object.fromEntries(Object.entries({ ...(old.eligibility || {}), ...preferences.eligibility }).filter(([, value]) => value != null)) : old.eligibility,
     };
     if (preferences.jobCategories !== undefined) req.user.preferredJobCategories = preferences.jobCategories;
     if (preferences.preferredBoards !== undefined) req.user.preferredExams = preferences.preferredBoards;

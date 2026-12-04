@@ -17,7 +17,6 @@ const accountRoutes = require("./routes/account.routes");
 const communities = require("./routes/community.routes");
 const resourceRoutes = require("./routes/resource.routes");
 const adminRoutes = require("./routes/admin.routes");
-const authorAssetRoutes = require("./routes/authorAsset.routes");
 const contentRoutes = require("./routes/content.routes");
 const cronRoutes = require("./routes/cron.routes");
 const { notFound, errorHandler } = require("./middleware/error.middleware");
@@ -67,7 +66,6 @@ app.use("/api/communities", communities);
 app.use("/api/posts", communities.postRouter());
 app.use("/api/comments", communities.commentRouter());
 app.use("/api/resources", resourceRoutes);
-app.use("/api/author", authorAssetRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api", contentRoutes);
 app.post(

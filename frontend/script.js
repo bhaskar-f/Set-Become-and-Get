@@ -1138,7 +1138,7 @@ function openModal(jobId) {
     node(
       "div",
       "modal-note",
-      "These are seed/demo details. Confirm current dates and eligibility in the official recruitment notice.",
+      "Always confirm dates and eligibility in the official recruitment notice before applying.",
     ),
   );
   save.addEventListener("click", async () => {
@@ -1296,9 +1296,6 @@ function bindEvents() {
       showMessage(friendlyAuthError(error));
     }
   }
-  const checkEligibilityButton = $("#checkEligibility");
-  if (checkEligibilityButton)
-    checkEligibilityButton.addEventListener("click", checkEligibility);
   $("#modalClose").addEventListener("click", closeModal);
   $("#modalBackdrop").addEventListener("click", (event) => {
     if (event.target === $("#modalBackdrop")) closeModal();
@@ -1353,33 +1350,6 @@ function moveCarousel(direction) {
     : 184;
   $("#communityTrack").style.transform =
     `translateX(-${communityIndex * step}px)`;
-}
-function checkEligibility() {
-  const age = Number($("#ageInput").value);
-  const education = $("#educationInput").value;
-  const job = state.data.jobs.find(
-    (item) => item.id === $("#eligibilityJob").value,
-  );
-  const result = $("#eligibilityResult");
-  if (!age) {
-    result.hidden = false;
-    result.textContent = "Enter your age first.";
-    return;
-  }
-  const [min, max] = (job?.age || "0–0").split(/[–-]/).map(Number);
-  const required = job.qualification.toLowerCase();
-  const educationLevel =
-    education === "10th Pass"
-      ? "10th"
-      : education === "12th Pass"
-        ? "12th"
-        : "graduate";
-  const educationOk = required.includes(educationLevel);
-  result.hidden = false;
-  result.textContent =
-    age >= min && age <= max && educationOk
-      ? "Basic criteria appear compatible with the sample details shown here."
-      : "The selected profile does not match the sample basic criteria. Check the official notification for exact rules, relaxations and conditions.";
 }
 async function init() {
   try {

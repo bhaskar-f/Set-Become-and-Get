@@ -4304,3 +4304,14 @@ body.board-details-shell .back-top-wrap { display: none !important; }
 .job-eligibility-passes { color: #2f6b3c; }
 .job-eligibility-subhead { margin: 8px 0 0; font-size: 12px; font-weight: 700; }
 .job-eligibility-note { margin-top: 12px; }
+.profile-form .profile-check-field { display: flex; align-items: center; gap: 8px; align-self: end; min-height: 44px; }
+.profile-form .profile-check-field input { width: 18px; height: 18px; margin: 0; }
+.admin-paste-extras { margin: 0 0 14px; border: 2px solid #ccc; padding: 8px 12px; }
+.admin-paste-extras summary { cursor: pointer; font-size: 13px; font-weight: 700; }
+.admin-paste-extras-fields { display: grid; gap: 10px; margin-top: 10px; }
+.admin-paste-extras-fields select[multiple] { width: 100%; }
+.eligibility-form .eligibility-check-field { display: flex; flex-direction: row; align-items: center; gap: 8px; align-self: end; min-height: 44px; }
+.eligibility-form .eligibility-check-field input { width: 18px; height: 18px; margin: 0; }
+.eligibility-results { display: grid; gap: 12px; }
+.eligibility-job h3 { margin: 0 0 4px; font-size: 18px; }
+.eligibility-job p { margin: 4px 0 0; }

@@ -4,31 +4,17 @@ const app = require('../app');
 const jobRoutes = require('./job.routes');
 const { Job } = require('../models');
 
-const translationKey = '8b18ebd2-e9ee-4f0d-995c-48f9e10506a1';
+const jobFormat = require('../../../frontend/job-format.js');
 
-// Mirrors the JSON emitted by readDocument() and blocksEditor.readTranslations()
-// in frontend/admin.js when Author clicks Save Draft.
-const authorSaveDraftPayload = JSON.parse(JSON.stringify({
-  contentDocument: [
-    {
-      type: 'h2',
-      attrs: { id: 'heading-application-steps' },
-      content: [{ type: 'span', text: 'Application steps' }],
-    },
-    {
-      type: 'p',
-      content: [{ type: 'span', text: 'Submit the application online.', translationKey }],
-    },
-    {
-      type: 'p',
-      content: [{ type: 'a', attrs: { href: 'https://example.gov/apply' }, content: [{ type: 'span', text: 'Apply online' }] }],
-    },
-  ],
-  contentTranslations: {
-    hi: { contentDocument: { [translationKey]: 'आवेदन ऑनलाइन जमा करें।' } },
-    bn: { contentDocument: { [translationKey]: 'অনলাইনে আবেদন জমা দিন।' } },
-  },
-}));
+// The exact payload the admin paste editor (frontend/admin.js renderPasteEditor) sends on Save Draft.
+const answer = '```json\n' + JSON.stringify({
+  title: 'SSC CGL Recruitment 2026', organization: 'Staff Selection Commission', board: 'SSC', boardType: 'SSC', category: 'Central Government',
+  location: 'All India', totalVacancies: 10, dates: { applyStart: '2026-12-01', applyEnd: '2026-12-31' },
+  links: { notification: 'https://ssc.gov.in/notice.pdf', apply: 'https://ssc.gov.in/apply' },
+  posts: [{ name: 'Assistant', vacancies: 10, age: { min: 18, max: 30, cutoffDate: '2027-01-01' }, qualification: { level: 'BACHELORS', detail: 'Any degree' } }],
+}) + '\n```\n```markdown\n## Overview\nApply online.\n\n## How to Apply\n1. Visit [the portal](https://ssc.gov.in/apply).\n```';
+const parsed = jobFormat.parseAnswer(answer);
+const authorSaveDraftPayload = JSON.parse(JSON.stringify(jobFormat.toJobPayload(parsed.data, parsed.markdown, parsed.document)));
 
 function actualJobRoute(method, routePath) {
   const layer = jobRoutes.stack.find((entry) => entry.route?.path === routePath && entry.route.methods[method]);
@@ -53,33 +39,31 @@ test('Author create and edit route validators accept the browser Save Draft payl
 
   const create = actualJobRoute('post', '/');
   const edit = actualJobRoute('patch', '/:id');
-  assert.deepEqual(await runAttachedValidator(create, authorSaveDraftPayload), authorSaveDraftPayload);
-  assert.deepEqual(await runAttachedValidator(edit, authorSaveDraftPayload), authorSaveDraftPayload);
+  for (const route of [create, edit]) {
+    const body = await runAttachedValidator(route, authorSaveDraftPayload);
+    assert.deepEqual(Object.keys(body).sort(), Object.keys(authorSaveDraftPayload).sort());
+    assert.equal(body.formatVersion, 2);
+    assert.equal(body.applicationDeadline.toISOString().slice(0, 10), '2026-12-31');
+    assert.deepEqual(body.contentDocument, authorSaveDraftPayload.contentDocument);
+  }
 });
 
-test('Author route validator still rejects translation keys without a marked source span', async () => {
-  const invalidPayload = {
-    ...authorSaveDraftPayload,
-    contentDocument: [{ type: 'p', content: [{ type: 'span', text: 'Unmarked source' }] }],
-  };
+test('Author route validator rejects a qualification level outside the taxonomy', async () => {
+  const invalidPayload = { ...authorSaveDraftPayload, posts: [{ name: 'Assistant', qualification: { level: 'graduate' } }] };
   await assert.rejects(
     runAttachedValidator(actualJobRoute('post', '/'), invalidPayload),
-    (error) => error.code === 'VALIDATION_ERROR' && error.details.issues.some((issue) => issue.path.join('.') === `contentTranslations.hi.contentDocument.${translationKey}`),
+    (error) => error.code === 'VALIDATION_ERROR' && error.details.issues.some((issue) => issue.path.join('.') === 'posts.0.qualification.level'),
   );
 });
 
-test('Author GET /api/jobs/:id route returns the saved draft and content translations to its owner', async () => {
+test('Author GET /api/jobs/:id route returns the saved draft with its pasted answer to its owner', async () => {
   const id = '6ac5cce76c94a66e65f7a55f';
   const authorId = '65b000000000000000000001';
   const savedJob = {
     _id: id,
     author: authorId,
     status: 'DRAFT',
-    contentDocument: [{ type: 'p', content: [{ type: 'span', text: 'Apply online.', translationKey }] }],
-    contentTranslations: {
-      hi: { contentDocument: { [translationKey]: 'ऑनलाइन आवेदन करें।' } },
-      bn: { contentDocument: { [translationKey]: 'অনলাইনে আবেদন করুন।' } },
-    },
+    ...authorSaveDraftPayload,
   };
   const originalFindOne = Job.findOne;
   let query;
@@ -104,7 +88,8 @@ test('Author GET /api/jobs/:id route returns the saved draft and content transla
     assert.equal(res.statusCode, 200);
     assert.equal(query.$or[0]._id, id);
     assert.equal(response.data.status, 'DRAFT');
-    assert.deepEqual(response.data.contentTranslations, savedJob.contentTranslations);
+    assert.equal(response.data.article, authorSaveDraftPayload.article);
+    assert.deepEqual(response.data.articleData, authorSaveDraftPayload.articleData);
   } finally {
     Job.findOne = originalFindOne;
   }

@@ -22,7 +22,7 @@ test('Vercel builds require an explicit public API URL and embed only that URL',
   assert.ok(config.includes('https://api-preview.example/api'));
   assert.doesNotMatch(config, /SECRET|MONGODB|PASSWORD|JWT_/);
   assert.ok(fs.existsSync(path.join(root, 'public', 'i18n.js')));
-  assert.ok(fs.existsSync(path.join(root, 'public', 'job-content-language.js')));
+  assert.ok(fs.existsSync(path.join(root, 'public', 'job-format.js')));
   assert.ok(fs.existsSync(path.join(root, 'public', 'offline-connectivity.js')));
   assert.ok(fs.existsSync(path.join(root, 'public', 'service-worker.js')));
   assert.ok(fs.existsSync(path.join(root, 'public', 'offline.html')));
@@ -42,7 +42,7 @@ test('Vercel builds require an explicit public API URL and embed only that URL',
   assert.match(builtHtml, /services-menu-group[\s\S]*data-i18n="navigation\.brainGames"[\s\S]*href="\/number-rush\/"/);
   const mainNav = builtHtml.match(/<nav[^>]*class="main-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1] || '';
   assert.doesNotMatch(mainNav.split('<details')[0], /href="\/number-rush\/"/);
-  assert.ok(fs.readFileSync(path.join(root, 'public', 'job-content.js'), 'utf8').includes('translationMap'));
+  assert.ok(fs.readFileSync(path.join(root, 'public', 'job-content.js'), 'utf8').includes('renderDocument'));
   const html = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
   assert.match(html, /<script defer src="\/analytics\.js"><\/script>/);
   const analytics = fs.readFileSync(path.join(root, 'public', 'analytics.js'), 'utf8');

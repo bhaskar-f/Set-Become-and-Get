@@ -31,3 +31,17 @@ test('does not recommend closed or already tracked jobs', () => {
   assert.equal(evaluateJobMatch({ ...base, applicationDeadline: new Date(Date.now() - 1000) }, user).level, 'CLOSED');
   assert.equal(evaluateJobMatch(base, user, { status: 'APPLIED' }).level, 'ALREADY_TRACKED');
 });
+
+test('format v2 jobs are matched per post with the shared eligibility rules', () => {
+  const { evaluateJobMatch } = require('./jobMatch.service');
+  const job = { formatVersion: 2, category: 'Healthcare', location: 'All India', applicationDeadline: new Date(Date.now() + 86400000), posts: [
+    { name: 'Staff Nurse', age: { min: 21, max: 40, cutoffDate: '2026-01-01' }, relaxationYears: { SC: 5 }, qualification: { level: 'DIPLOMA' } },
+    { name: 'Doctor', age: { min: 21, max: 40, cutoffDate: '2026-01-01' }, qualification: { level: 'PROFESSIONAL' } },
+  ] };
+  const user = (eligibility, level, dateOfBirth = '1984-03-10') => ({ dateOfBirth, preferences: { jobCategories: ['Healthcare'], education: { level }, eligibility } });
+  const sc = evaluateJobMatch(job, user({ reservation: 'SC' }, 'DIPLOMA'));
+  assert.equal(sc.level, 'POTENTIAL_MATCH');
+  assert.match(sc.reasons.at(-1), /1 of 2 posts/);
+  assert.equal(evaluateJobMatch(job, user({ reservation: 'General' }, 'DIPLOMA')).level, 'INCOMPATIBLE');
+  assert.equal(evaluateJobMatch(job, user({}, undefined, null)).level, 'PREFERENCE_MATCH');
+});

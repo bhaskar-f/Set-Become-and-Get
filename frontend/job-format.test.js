@@ -99,3 +99,22 @@ test("evaluates eligibility with category and PwD relaxation", () => {
   assert.equal(format.evaluatePost(post, { dateOfBirth: "2000-01-01", qualificationLevel: "BACHELORS" }, job).fails.length, 0);
   assert.equal(format.evaluatePost(post, {}, job).status, "incomplete");
 });
+
+test("backend eligibility module is an exact copy of the site's eligibility block", () => {
+  const fs = require("node:fs");
+  const block = (file) => { const s = fs.readFileSync(file, "utf8"); return s.slice(s.indexOf("// <eligibility>"), s.indexOf("// </eligibility>")); };
+  const site = block(require.resolve("./job-format.js"));
+  assert.ok(site.length > 1000);
+  assert.equal(block(require.resolve("../backend/src/services/eligibility.js")), site);
+});
+
+test("gender and ex-servicemen rules", () => {
+  const post = { name: "CHA", age: { min: 18, max: 40, cutoffDate: "2026-01-01" }, relaxationYears: { ExServicemen: 3 }, gender: "female" };
+  const base = { dateOfBirth: "1980-01-01", reservation: "General" };
+  assert.equal(format.evaluatePost(post, { ...base, gender: "male" }).fails.some((f) => f.includes("female")), true);
+  assert.equal(format.evaluatePost({ ...post, age: {} }, { gender: "female" }).status, "eligible");
+  const exsm = format.evaluatePost(post, { ...base, gender: "female", exServiceman: true });
+  assert.equal(exsm.status, "eligible");
+  assert.ok(exsm.checks.some((c) => c.includes("Ex-servicemen")));
+  assert.equal(format.evaluatePost(post, { ...base, gender: "female" }).status, "not_eligible");
+});

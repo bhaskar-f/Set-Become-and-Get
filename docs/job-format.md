@@ -1,8 +1,8 @@
 # Job post format (v2)
 
-Status: tier 1 built on branch `job-format-v2` (paste editor, job page, eligibility check). Profile fields and removal of the old fields are still to do. Decided 4 Dec 2026.
+Status: tier 1 built (paste editor, job page, eligibility check, profile fields, Eligibility Checker page); old format removed. Decided 4 Dec 2026.
 
-Implementation: [`frontend/job-format.js`](../frontend/job-format.js) parses and checks the answer, converts the Markdown to `contentDocument`, builds the payload and evaluates eligibility. The paste screen is `renderPasteEditor` in `frontend/admin.js`; v2 jobs have `formatVersion: 2`. Qualification levels and categories use the site's existing taxonomies in `backend/src/data/`.
+Implementation: [`frontend/job-format.js`](../frontend/job-format.js) parses and checks the answer, converts the Markdown to `contentDocument`, builds the payload and evaluates eligibility. Its eligibility block is copied verbatim into [`backend/src/services/eligibility.js`](../backend/src/services/eligibility.js) for job matching; `frontend/job-format.test.js` fails if the copies differ. The paste screen is `renderPasteEditor` in `frontend/admin.js`. Only jobs saved from it (`formatVersion: 2`) can be submitted, approved or published.
 
 ## Goal
 
@@ -77,18 +77,13 @@ Editing an existing job opens the same screen, pre-filled with its JSON and Mark
    - Signed-out users can enter date of birth, category and qualification on the page without an account.
 3. Table of contents, then the article.
 
-## User profile additions
+## User profile
 
-The profile already stores date of birth, education and location. It needs:
-
-- reservation category: General, OBC, SC, ST, EWS
-- PwD: yes / no
-- ex-serviceman: yes / no
-- highest qualification level, using the same fixed list as posts
+The profile stores date of birth, education level and, under `preferences.eligibility`: gender, reservation category (General, OBC, SC, ST, EWS), PwD and ex-serviceman. The job page and the Eligibility Checker page (`/services/eligibility`, which checks every open job at once) prefill from it; visitors can enter the same details without an account (kept only in their browser).
 
 ## Removed
 
-All old structured job fields and editors: importantDates, vacancyBreakdown, ageRelaxations, applicationFees, qualifications, selectionStages, salaryInfo, howToApplySteps, importantLinks, contentDocument, contentBlocks, contentSections, conditionalFields, documentsRequired, importantInstructions, postGroups, per-field translations and their translation-ID machinery. The site has no real jobs yet, so no migration is needed. Existing demo jobs are deleted and re-seeded in the new format.
+The old structured job fields and editors, document templates and saved sections (pages and `/api/author/*` routes), per-field Hindi/Bengali job translations, the translation preview page, and seeded demo jobs. Jobs promoted from Job Discovery start as drafts and must be completed in the paste editor.
 
 ## Later
 

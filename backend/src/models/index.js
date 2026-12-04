@@ -4,59 +4,7 @@ const { Schema } = mongoose;
 const schema = (definition, options = {}) => new Schema(definition, { timestamps: true, ...options });
 const ref = (model, required = true) => ({ type: Schema.Types.ObjectId, ref: model, required });
 const resourceRef = { type: Schema.Types.ObjectId, ref: 'Resource' };
-const translationId = { type: String, match: /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i };
 
-const dateEntry = new Schema({ translationId, event: String, date: Date, description: String }, { _id: false });
-const vacancyEntry = new Schema({ translationId, post: String, vacancyCount: Number, notes: String }, { _id: false });
-const categoryVacancy = new Schema({ translationId, category: String, vacancyCount: Number, notes: String }, { _id: false });
-const ageRelaxation = new Schema({ translationId, category: String, relaxation: String, notes: String }, { _id: false });
-const feeEntry = new Schema({ translationId, category: String, fee: String, notes: String }, { _id: false });
-const qualificationEntry = new Schema({ translationId, name: String, field: String, condition: { type: String, enum: ['ALL','ANY_ONE','OPTIONAL'] }, additionalRequirement: String, minimumMarks: String, notes: String }, { _id: false });
-const experienceEntry = new Schema({ translationId, minimumExperience: String, domain: String, description: String }, { _id: false });
-const selectionComponent = new Schema({ name: String, maximumMarks: Number, qualifyingMarks: Number, qualifyingPercentage: Number, qualifyingOnly: Boolean }, { _id: false });
-const selectionStage = new Schema({ translationId, name: String, description: String, maximumMarks: Number, qualifyingMarks: Number, qualifyingPercentage: Number, duration: String, weightage: String, components: [selectionComponent] }, { _id: false });
-const salaryInfo = new Schema({ payLevel: String, payScale: String, gradePay: String, minimum: String, maximum: String, description: String }, { _id: false });
-const importantLink = new Schema({ translationId, label: String, url: String, description: String }, { _id: false });
-const contentBlock = new Schema({ type: { type: String, enum: ['paragraph','heading','bulletList','numberedList','steps','table','keyValueList','callout','link','externalLink','youtube','image','divider'] }, data: Schema.Types.Mixed }, { _id: false });
-const contentSection = new Schema({ title: { type: String, maxlength: 160 }, blocks: [contentBlock] }, { _id: false });
-const conditionalEntry = new Schema({ postId: { type: Schema.Types.ObjectId }, category: String, value: String }, { _id: false });
-const conditionalField = new Schema({ field: { type: String, enum: ['vacancyCount','qualification','ageLimit','salary','applicationFee','location','experience','selectionProcess'] }, mode: { type: String, enum: ['COMMON','VARIES'] }, entries: [conditionalEntry] }, { _id: false });
-const translatedDateEntry = new Schema({ translationId, description: String }, { _id: false });
-const translatedNotesEntry = new Schema({ translationId, notes: String }, { _id: false });
-const translatedQualificationEntry = new Schema({ translationId, additionalRequirement: String, notes: String }, { _id: false });
-const translatedExperienceEntry = new Schema({ translationId, description: String }, { _id: false });
-const translatedSelectionStage = new Schema({ translationId, description: String }, { _id: false });
-const translatedSalaryInfo = new Schema({ description: String }, { _id: false });
-const translatedImportantLink = new Schema({ translationId, description: String }, { _id: false });
-const translatedDocument = new Schema({ translationId, description: String }, { _id: false });
-const translatedInstruction = new Schema({ translationId, text: String }, { _id: false });
-const translatedTextEntry = new Schema({ translationId, text: String }, { _id: false });
-const translatedPostGroup = new Schema({ description: String }, { _id: false });
-const translatedJobContent = new Schema({
-  description: String,
-  qualification: String,
-  ageRelaxation: String,
-  ageDescription: String,
-  selectionProcess: { type: [translatedTextEntry], default: undefined },
-  importantDates: { type: [translatedDateEntry], default: undefined },
-  vacancyBreakdown: { type: [translatedNotesEntry], default: undefined },
-  ageRelaxations: { type: [translatedNotesEntry], default: undefined },
-  applicationFees: { type: [translatedNotesEntry], default: undefined },
-  qualifications: { type: [translatedQualificationEntry], default: undefined },
-  experienceRequirements: { type: [translatedExperienceEntry], default: undefined },
-  selectionStages: { type: [translatedSelectionStage], default: undefined },
-  salaryInfo: translatedSalaryInfo,
-  howToApplySteps: { type: [translatedTextEntry], default: undefined },
-  importantLinks: { type: [translatedImportantLink], default: undefined },
-  documentsRequired: { type: [translatedDocument], default: undefined },
-  importantInstructions: { type: [translatedInstruction], default: undefined },
-  postGroups: { type: [translatedPostGroup], default: undefined },
-  contentDocument: { type: Map, of: String, default: undefined },
-}, { _id: false, strict: 'throw' });
-const contentTranslations = new Schema({
-  hi: { type: translatedJobContent },
-  bn: { type: translatedJobContent },
-}, { _id: false, strict: 'throw' });
 const recruitmentPost = new Schema({
   name: String, vacancies: Number,
   age: { min: Number, max: Number, cutoffDate: Date },
@@ -64,13 +12,12 @@ const recruitmentPost = new Schema({
   qualification: { level: String, detail: String },
   gender: { type: String, enum: ['any','male','female'] }, domicileRequired: String, otherConditions: [String],
 }, { _id: true });
-const postGroup = new Schema({ translationId, name: String, description: String, totalVacancies: Number }, { _id: false });
 
 const User = mongoose.model('User', schema({
   name: { type: String, required: true, trim: true, maxlength: 100 }, email: { type: String, lowercase: true, trim: true },
   phoneNumber: { type: String, trim: true }, passwordHash: { type: String, select: false }, profilePicture: String,
   dateOfBirth: Date,
-  preferences: { education: { level: String, degrees: [String], fields: [String], graduationStatus: String, graduationYear: Number }, location: { state: String, district: String }, jobCategories: [String], preferredBoards: [String] },
+  preferences: { education: { level: String, degrees: [String], fields: [String], graduationStatus: String, graduationYear: Number }, location: { state: String, district: String }, eligibility: { gender: { type: String, enum: ['female','male','other'] }, reservation: { type: String, enum: ['General','OBC','SC','ST','EWS'] }, pwd: Boolean, exServiceman: Boolean }, jobCategories: [String], preferredBoards: [String] },
   role: { type: String, enum: Object.values(ROLES), default: ROLES.USER }, education: String, preferredExams: [String], preferredJobCategories: [String], location: String,
   isEmailVerified: { type: Boolean, default: false }, isPhoneVerified: { type: Boolean, default: false }, isActive: { type: Boolean, default: true }, authTokenVersion: { type: Number, default: 0 },
   googleId: { type: String, sparse: true, unique: true }, pendingEmail: { type: String, lowercase: true, trim: true }, emailVerificationHash: String, emailVerificationExpires: Date, passwordResetHash: String, passwordResetExpires: Date,
@@ -81,21 +28,18 @@ User.schema.index({ email: 1 }, { unique: true, sparse: true }); User.schema.ind
 const Board = mongoose.model('Board', schema({ name: { type: String, required: true, trim: true, maxlength: 120 }, slug: { type: String, required: true, unique: true, lowercase: true, trim: true }, shortDescription: { type: String, maxlength: 300 }, description: { type: String, maxlength: 10000 }, about: { type: String, maxlength: 10000 }, organization: { type: String, maxlength: 160 }, category: { type: String, maxlength: 100, lowercase: true, trim: true }, officialWebsite: String, officialNotificationWebsite: String, location: { type: String, maxlength: 160 }, icon: { type: String, maxlength: 500 }, active: { type: Boolean, default: true } }));
 Board.schema.index({ active: 1, name: 1 });
 const Job = mongoose.model('Job', schema({
-  title: { type: String, trim: true }, slug: { type: String, required: true, unique: true, lowercase: true }, organization: { type: String, trim: true }, board: ref('Board', false), boardName: String, category: String, tags: [String], description: String, vacancyCount: Number,
-  applicationStartDate: Date, applicationDeadline: Date, examDate: Date, qualification: String, ageMin: Number, ageMax: Number, ageRelaxation: String, location: String, salary: String,
-  selectionProcess: [String], applicationFee: Schema.Types.Mixed, categoryEligibility: [String], genderEligibility: String, officialWebsite: String, officialNotificationUrl: String, officialApplyUrl: String,
-  howToApplyYoutubeUrl: String, formatVersion: Number, advertisementNumber: String, feeLastDate: Date, article: String, articleData: Schema.Types.Mixed, syllabusResources: [resourceRef], pyqResources: [resourceRef], studyResources: [resourceRef], mockTestResources: [resourceRef], otherResources: [resourceRef],
-  importantDates: [dateEntry], vacancyBreakdown: [vacancyEntry], ageCutoffDate: Date, ageDescription: String,
-  ageRelaxations: [ageRelaxation], applicationFees: [feeEntry], qualifications: [qualificationEntry],
-  selectionStages: [selectionStage], salaryInfo, howToApplySteps: [String], importantLinks: [importantLink],
-  contentDocument: [Schema.Types.Mixed], contentBlocks: [contentBlock], contentSections: [contentSection], conditionalFields: [conditionalField], documentsRequired: [{ translationId, name: String, description: String, required: Boolean }],
-  importantInstructions: [{ translationId, text: String, category: String }], posts: [recruitmentPost], postGroups: [postGroup],
-  selectionProcessTranslationIds: { type: [String], default: undefined }, howToApplyStepTranslationIds: { type: [String], default: undefined },
-  contentTranslations: { type: contentTranslations, default: undefined },
+  formatVersion: Number,
+  title: { type: String, trim: true }, slug: { type: String, required: true, unique: true, lowercase: true }, organization: { type: String, trim: true }, board: ref('Board', false), boardName: String, category: String, tags: [String],
+  location: String, advertisementNumber: String, description: String, vacancyCount: Number,
+  applicationStartDate: Date, applicationDeadline: Date, feeLastDate: Date, examDate: Date,
+  qualification: String, ageMin: Number, ageMax: Number, ageCutoffDate: Date, posts: [recruitmentPost],
+  officialWebsite: String, officialNotificationUrl: String, officialApplyUrl: String, howToApplyYoutubeUrl: String,
+  article: String, articleData: Schema.Types.Mixed, contentDocument: [Schema.Types.Mixed],
+  syllabusResources: [resourceRef], pyqResources: [resourceRef], studyResources: [resourceRef], mockTestResources: [resourceRef], otherResources: [resourceRef],
   source: ref('RecruitmentSource', false), sourceUrl: String, sourceExternalId: String, status: { type: String, enum: JOB_STATUSES, default: 'DRAFT' }, verificationStatus: { type: String, enum: ['UNVERIFIED','PENDING','VERIFIED','REJECTED'], default: 'UNVERIFIED' },
   author: ref('User', false), reviewedBy: ref('User', false), reviewedAt: Date, publishedBy: ref('User', false), publishedAt: Date, rejectionReason: String, rawSourceReference: String
 }));
-Job.schema.index({ board: 1, status: 1, applicationDeadline: 1 }); Job.schema.index({ organization: 1, status: 1 }); Job.schema.index({ source: 1, sourceExternalId: 1 }, { unique: true, sparse: true }); Job.schema.index({ officialNotificationUrl: 1 }, { sparse: true });
+Job.schema.index({ board: 1, status: 1, applicationDeadline: 1 }); Job.schema.index({ organization: 1, status: 1 }); Job.schema.index({ source: 1, sourceExternalId: 1 }, { unique: true, name: 'source_1_sourceExternalId_1', partialFilterExpression: { sourceExternalId: { $type: 'string' } } }); Job.schema.index({ officialNotificationUrl: 1 }, { sparse: true });
 
 const SavedJob = mongoose.model('SavedJob', schema({ user: ref('User'), job: ref('Job') })); SavedJob.schema.index({ user: 1, job: 1 }, { unique: true });
 const Application = mongoose.model('Application', schema({ user: ref('User'), job: ref('Job'), status: { type: String, enum: APPLICATION_STATUSES, default: 'NOT_APPLIED' }, appliedAt: Date, examDate: Date, result: String, notes: { type: String, maxlength: 3000 }, reminderDate: Date, reminderSentAt: Date }, { timestamps: true }));
@@ -118,12 +62,6 @@ const discoveryHistory = new Schema({ status: { type: String, enum: ['DISCOVERED
 const JobDiscovery = mongoose.model('JobDiscovery', schema({ source: ref('RecruitmentSource'), sourceUrl: { type: String, required: true }, externalId: String, rawTitle: String, rawContent: String, extractedData: Schema.Types.Mixed, fingerprint: { type: String, required: true }, discoveredAt: { type: Date, default: Date.now }, processingStatus: { type: String, enum: ['DISCOVERED','DUPLICATE','PENDING_REVIEW','ERROR','MATCHED'], default: 'DISCOVERED' }, matchedJob: ref('Job', false), error: String, reviewedBy: ref('User', false), reviewedAt: Date, processingHistory: { type: [discoveryHistory], default: [] } }, { timestamps: true }));
 JobDiscovery.schema.index({ fingerprint: 1 }, { unique: true }); JobDiscovery.schema.index({ source: 1, sourceUrl: 1 }); JobDiscovery.schema.index({ processingStatus: 1, discoveredAt: -1 });
 
-const AuthorAsset = mongoose.model('AuthorAsset', schema({
-  author: ref('User'), type: { type: String, enum: ['TEMPLATE','SAVED_SECTION'], required: true },
-  name: { type: String, required: true, trim: true, maxlength: 120 }, description: { type: String, maxlength: 500 },
-  data: { type: Schema.Types.Mixed, default: {} },
-}));
-AuthorAsset.schema.index({ author: 1, type: 1, updatedAt: -1 });
 
 const AuditLog = mongoose.model('AuditLog', schema({
   actor: ref('User', false), actorRole: { type: String, enum: Object.values(ROLES) }, action: { type: String, required: true, maxlength: 120 },
@@ -131,4 +69,4 @@ const AuditLog = mongoose.model('AuditLog', schema({
 }));
 AuditLog.schema.index({ createdAt: -1, _id: -1 });
 
-module.exports = { User, Board, Job, SavedJob, Application, Community, CommunityMember, Post, Comment, Reaction, Report, Resource, Notification, NotificationPreference, OtpThrottle, FAQ, RecruitmentSource, JobDiscovery, AuthorAsset, AuditLog };
+module.exports = { User, Board, Job, SavedJob, Application, Community, CommunityMember, Post, Comment, Reaction, Report, Resource, Notification, NotificationPreference, OtpThrottle, FAQ, RecruitmentSource, JobDiscovery, AuditLog };
