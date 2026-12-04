@@ -87,3 +87,31 @@ Application reminders cannot run every 15 minutes on Vercel Hobby: schedules mor
 Render configuration and the root-level combined deployment are retained as a temporary fallback. No database contents or schemas are migrated or reset here. No production Vercel settings, Google settings, Atlas networking, Gmail credentials, Cloudinary settings, or live secrets were changed.
 
 After this preparation, create/import the two projects with the roots above, add environment variables to the matching Vercel environments, configure provider callback/network access, choose the API region based on the real Atlas cluster, and deploy when ready. Keep Render until the separate projects and all authentication, upload, email, and cron workflows have been verified.
+
+## Moving the API from Railway to `api.setbget.in`
+
+Keep Railway running until every check in step 7 passes.
+
+1. **Create the project.** Vercel → Add New → Project → this repository. Set **Root Directory** to `backend`, framework preset **Other**. Leave build and output settings empty.
+2. **Environment variables (Production).** Copy the values from Railway → your API service → Variables:
+   - `NODE_ENV` = `production`
+   - `CLIENT_ORIGINS` (must include `https://www.setbget.in`)
+   - `COOKIE_SECURE` = `true`, `COOKIE_SAME_SITE` (same value as Railway)
+   - `MONGODB_URI`
+   - `JWT_SECRET`, `JWT_REFRESH_SECRET` (copy exactly, or everyone is signed out), `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_DAYS`
+   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+   - `GOOGLE_CALLBACK_URL` = `https://api.setbget.in/api/auth/google/callback`
+   - `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_SECURE`, `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_FROM`
+   - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
+   - `TWILIO_*`, if Railway has them
+   - `CRON_SECRET`: new, random, at least 16 characters
+   - Do not copy `PORT` or `RAILWAY_*`.
+3. **Region.** MongoDB Atlas shows your cluster's region. In Vercel → Settings → Functions, choose the region closest to it.
+4. **Database access.** Atlas → Network Access: Vercel has no fixed IP addresses, so `0.0.0.0/0` is normally needed. Use a strong database password.
+5. **Domain.** Vercel → the API project → Settings → Domains → add `api.setbget.in`, then create the DNS record Vercel shows at your domain provider.
+6. **Google.** Google Cloud → Credentials → your OAuth client → add `https://api.setbget.in/api/auth/google/callback` as a redirect URI. Keep the old one for now.
+7. **Check before switching.** `https://api.setbget.in/api/health` and `/api/jobs` answer. Then test sign-in, Google sign-in, password-reset email and a file upload.
+8. **Switch the website.** Frontend project → Environment Variables → `PUBLIC_API_BASE_URL` = `https://api.setbget.in/api` → redeploy. To go back, restore the old value and redeploy.
+9. **After a few quiet days,** stop the Railway services and remove the old Google redirect URI.
+
+Differences on Vercel: scheduled tasks run once a day, request bodies are limited to about 4.5 MB (images are capped at 4 MB; large resource files upload straight to Cloudinary), and work such as job-match notifications finishes before the request is answered.

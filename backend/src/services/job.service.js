@@ -5,6 +5,7 @@ const { AppError } = require("../utils/http");
 const { slugify } = require("./source.service");
 const { isYoutubeUrl } = require("../utils/urls");
 const { earliestOpenDeadline } = require("../utils/deadline");
+const { background } = require("../utils/background");
 const HEAVY_FIELDS = { article: 0, articleData: 0, contentDocument: 0 };
 function filtersFrom(query) {
   const filter = { status: "PUBLISHED" };
@@ -207,14 +208,14 @@ async function create(input, user) {
     status: "DRAFT",
     verificationStatus: "UNVERIFIED",
   });
-  AuditLog.create({
+  await background("job_audit_failure", () => AuditLog.create({
     actor: user._id,
     actorRole: user.role,
     action: "job.created",
     targetType: "Job",
     targetId: String(created._id),
     summary: `Created draft ${created.title || "Untitled Draft"}`,
-  }).catch(() => {});
+  }));
   return created;
 }
 async function update(jobId, input, user) {
@@ -296,14 +297,14 @@ async function submitReview(jobId, user) {
   job.status = "PENDING_REVIEW";
   job.rejectionReason = undefined;
   await job.save();
-  AuditLog.create({
+  await background("job_audit_failure", () => AuditLog.create({
     actor: user._id,
     actorRole: user.role,
     action: "job.submitted",
     targetType: "Job",
     targetId: String(job._id),
     summary: `Submitted ${job.title} for review`,
-  }).catch(() => {});
+  }));
   return job;
 }
 async function review(jobId, reviewer, action, reason) {
@@ -355,7 +356,7 @@ async function review(jobId, reviewer, action, reason) {
       reject: "rejected",
       unpublish: "unpublished",
     }[action] || action;
-  AuditLog.create({
+  await background("job_audit_failure", () => AuditLog.create({
     actor: reviewer._id,
     actorRole: reviewer.role,
     action: `job.${action}`,
@@ -366,7 +367,7 @@ async function review(jobId, reviewer, action, reason) {
         0,
         500,
       ),
-  }).catch(() => {});
+  }));
   return job;
 }
 async function fetchExpired() {
