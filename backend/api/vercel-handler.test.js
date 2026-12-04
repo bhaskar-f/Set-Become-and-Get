@@ -14,6 +14,8 @@ test('split Vercel projects have independent static and Express roots with prote
   assert.ok(fs.existsSync(path.join(__dirname, '..', '..', 'frontend', 'build.js')));
   assert.ok(fs.existsSync(path.join(__dirname, 'index.js')));
   assert.equal(backend.framework, null);
+  // Prompt files are read from disk at load, so they must be packaged with the function.
+  assert.equal(backend.functions['api/index.js'].includeFiles, 'src/data/**');
   assert.deepEqual(backend.rewrites, [{ source: '/api/(.*)', destination: '/api/index' }]);
   assert.deepEqual(backend.crons.map(job => job.path), [
     '/api/cron/recruitment', '/api/cron/application-reminders',
