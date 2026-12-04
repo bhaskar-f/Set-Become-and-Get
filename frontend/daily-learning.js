@@ -1,16 +1,15 @@
 /* Daily Learning: a swipeable card deck.
    Swipe or drag right = "Got it", left = "Review again" (the card comes back at the end).
-   Buttons and the arrow keys do the same. The popup opens only on a visitor's first visit. */
+   Buttons and the arrow keys do the same. The popup opens once per visit: again after the tab is closed, not when moving around the site. */
 (() => {
   if (!['/', '/index.html'].includes(location.pathname)) return;
   const API = window.JPEDIA_CONFIG?.API_BASE_URL || '/api';
-  const WELCOME_KEY = 'setbget-daily-learning-welcomed';
+  // Remembered only until the tab is closed, so a new visit shows the cards again.
+  const WELCOME_KEY = 'setbget-daily-learning-shown';
+  const shownThisVisit = () => { try { return sessionStorage.getItem(WELCOME_KEY) === '1'; } catch { return false; } };
+  const markShown = () => { try { sessionStorage.setItem(WELCOME_KEY, '1'); } catch { /* storage unavailable */ } };
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const storage = {
-    get(key) { try { return localStorage.getItem(key); } catch { return null; } },
-    set(key, value) { try { localStorage.setItem(key, value); } catch { /* storage unavailable */ } },
-  };
 
   const root = document.createElement('section');
   root.className = 'section daily-learning-section';
@@ -216,8 +215,8 @@
       root.querySelector('[data-daily-date]').textContent = data.isToday === false && shown ? `${data.date === yesterday ? 'Yesterday' : 'Latest'} · ${shown}` : shown;
       mountDeck(host);
       if (pendingOpen) { pendingOpen = false; openDailyLearning(); }
-      else if (!storage.get(WELCOME_KEY) && !location.search && document.querySelector('#modalBackdrop')?.hidden !== false) {
-        storage.set(WELCOME_KEY, '1');
+      else if (!shownThisVisit() && !location.search && document.querySelector('#modalBackdrop')?.hidden !== false) {
+        markShown();
         // Never cover a screen the visitor opened in the meantime (for example sign in).
         setTimeout(() => { if (document.querySelector('#modalBackdrop')?.hidden !== false) openDailyLearning(); }, 600);
       }

@@ -1680,8 +1680,15 @@ function bindEvents() {
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !$("#modalBackdrop").hidden) closeModal();
   });
+  // Close only for a press that starts and ends on the background. A swipe or text selection
+  // that merely finishes there is not a request to close.
+  let pressedBackdrop = false;
+  $("#modalBackdrop").addEventListener("pointerdown", (event) => {
+    pressedBackdrop = event.target === $("#modalBackdrop");
+  });
   $("#modalBackdrop").addEventListener("click", (event) => {
-    if (event.target === $("#modalBackdrop")) closeModal();
+    if (pressedBackdrop && event.target === $("#modalBackdrop")) closeModal();
+    pressedBackdrop = false;
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closeModal();
