@@ -1463,10 +1463,35 @@
     if (!resources.length) extrasForm.prepend(el("p", "admin-muted", "No resources yet. Add them under Resources to link them here."));
     extras.append(extrasForm);
     if (resourcePickers.some(([key]) => job[key]?.length)) extras.open = true;
+    // When the recruiter has no board yet, admins can create it here.
+    const newBoard = el("div", "admin-paste-new-board");
+    function offerBoard() {
+      newBoard.replaceChildren();
+      const data = parsed?.data;
+      const name = String(data?.board || data?.organization || "").trim().slice(0, 120);
+      if (!name || boardSelect.value || state.user.role === "AUTHOR") return;
+      const create = button(`Create board "${name}"`, async () => {
+        create.disabled = true;
+        const website = data.links?.website;
+        const organization = String(data.organization || "").slice(0, 160);
+        try {
+          const { data: board } = await api("/admin/boards", { method: "POST", body: JSON.stringify({ name, active: true, ...(organization ? { organization } : {}), ...(/^https:\/\//i.test(website || "") ? { officialWebsite: website } : {}) }) });
+          boards.push(board);
+          boardSelect.append(new Option(board.name, board._id));
+          boardSelect.value = board._id;
+          boardChosen = true;
+          refresh();
+        } catch (error) {
+          create.disabled = false;
+          newBoard.append(notice(validationMessage(error), "is-error"));
+        }
+      }, "is-secondary");
+      newBoard.append(create);
+    }
     const checks = el("div", "admin-paste-checks");
     checks.setAttribute("aria-live", "polite");
     const preview = el("div", "admin-paste-preview");
-    right.append(el("h2", "", "Checks"), boardLabel, extras, checks, el("h2", "", "Preview"), preview);
+    right.append(el("h2", "", "Checks"), boardLabel, newBoard, extras, checks, el("h2", "", "Preview"), preview);
 
     let parsed = null;
     function renderChecks() {
@@ -1503,6 +1528,7 @@
       if (parsed.data && !boardSelect.value && !isBlankText(parsed.data.board))
         parsed.warnings.push(`No board on the site matches "${parsed.data.board}". Choose one above or add the board first.`);
       renderChecks();
+      offerBoard();
       renderPreview();
     }
     const isBlankText = (value) => value == null || !String(value).trim();
