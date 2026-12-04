@@ -5,10 +5,12 @@ const { publicRange } = require('./daily-learning.controller');
 
 async function run(query, rows = []) {
   const original = DailyLearning.find;
+  const originalOne = DailyLearning.findOne;
+  DailyLearning.findOne = () => ({ sort() { return this; }, select() { return this; }, lean: async () => rows[0] || null });
   const seen = {};
   DailyLearning.find = (filter) => { seen.filter = filter; return { sort() { return this; }, select() { return this; }, lean: async () => rows }; };
   const res = { status() { return this; }, json(body) { seen.body = body; return this; } };
-  try { await publicRange({ query }, res); return seen; } finally { DailyLearning.find = original; }
+  try { await publicRange({ query }, res); return seen; } finally { DailyLearning.find = original; DailyLearning.findOne = originalOne; }
 }
 
 test('range returns only published days and never future ones', async () => {

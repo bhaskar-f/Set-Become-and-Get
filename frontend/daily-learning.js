@@ -211,7 +211,9 @@
       }
       data = result.data;
       const date = new Date(`${data.date}T00:00:00+05:30`);
-      root.querySelector('[data-daily-date]').textContent = Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+      const shown = Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+      const yesterday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(Date.now() - 86400000);
+      root.querySelector('[data-daily-date]').textContent = data.isToday === false && shown ? `${data.date === yesterday ? 'Yesterday' : 'Latest'} · ${shown}` : shown;
       mountDeck(host);
       if (pendingOpen) { pendingOpen = false; openDailyLearning(); }
       else if (!storage.get(WELCOME_KEY) && !location.search && document.querySelector('#modalBackdrop')?.hidden !== false) {
