@@ -23,7 +23,7 @@
       const name = text(section?.name) || `Section ${s + 1}`;
       const questions = (Array.isArray(section?.questions) ? section.questions : []).map((q, i) => {
         const label = `${name}, question ${i + 1}`;
-        const item = { text: text(q?.text), options: (Array.isArray(q?.options) ? q.options : []).map(text), answer: q?.answer, explanation: text(q?.explanation) };
+        const item = { text: text(q?.text), options: (Array.isArray(q?.options) ? q.options : []).map(text), answer: q?.answer, explanation: text(q?.explanation), topic: text(q?.topic), difficulty: ["easy", "medium", "hard"].includes(q?.difficulty) ? q.difficulty : "" };
         count += 1;
         if (item.text.length < 2) errors.push(`${label}: no question text.`);
         if (item.options.length < 2 || item.options.length > 5 || item.options.some((o) => !o)) errors.push(`${label}: give 2 to 5 non-empty options.`);
@@ -32,6 +32,7 @@
         if (seen.has(item.text.toLowerCase())) warnings.push(`${label}: the same question appears twice.`);
         seen.add(item.text.toLowerCase());
         if (!item.explanation) warnings.push(`${label}: no explanation.`);
+        if (!item.topic) warnings.push(`${label}: no topic, so the weakness report can only use the section name.`);
         return item;
       });
       if (!questions.length) errors.push(`${name}: no questions.`);

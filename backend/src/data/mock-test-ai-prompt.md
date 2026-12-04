@@ -8,6 +8,7 @@ Reply with EXACTLY one fenced ```json block and nothing else.
 3. Solve each question again before answering, and give a short explanation.
 4. Avoid facts that change over time (current office holders, recent rankings) unless I give you a source.
 5. Follow the exam's marking scheme if I give it.
+7. Every question needs a "topic" (short and consistent, such as "Percentages" or "Coding-Decoding") and a "difficulty" of easy, medium or hard.
 6. Only for exams with sectional timing, add "minutes" to every section.
 
 ## Format
@@ -22,7 +23,7 @@ Reply with EXACTLY one fenced ```json block and nothing else.
   "instructions": ["Optional extra instruction"],
   "sections": [
     { "name": "General Intelligence", "questions": [
-      { "text": "Question?", "options": ["A", "B", "C", "D"], "answer": 0, "explanation": "Why." }
+      { "text": "Question?", "options": ["A", "B", "C", "D"], "answer": 0, "explanation": "Why.", "topic": "Percentages", "difficulty": "easy" }
     ] }
   ]
 }

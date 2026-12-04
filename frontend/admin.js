@@ -3163,7 +3163,25 @@
     const draft = button("Save as draft", () => submit(false), "is-secondary"), publish = button("Publish", () => submit(true), "is-primary");
     actions.append(draft, publish);
     const history = el("section", "admin-section");
-    content.append(layout, feedback, actions, history);
+    const reported = el("section", "admin-section");
+    content.append(layout, feedback, actions, history, reported);
+    async function loadReports() {
+      reported.replaceChildren(el("h2", "", "Reported questions"));
+      try {
+        const { data } = await api("/mock-tests/admin/reports");
+        if (!data.length) reported.append(el("p", "admin-muted", "No open reports."));
+        data.forEach((item) => {
+          const row = el("div", "admin-list-row");
+          row.append(el("strong", "", `${item.slug}, question ${item.question + 1}`), el("span", "", `${item.text} — “${item.reason}”`),
+            button("Mark resolved", async () => {
+              try { await api(`/mock-tests/admin/reports/${item._id}/resolve`, { method: "POST" }); await loadReports(); }
+              catch (error) { feedback.replaceChildren(notice(error.message, "is-error")); }
+            }, "is-secondary"));
+          reported.append(row);
+        });
+      } catch (error) { reported.append(notice(error.message, "is-error")); }
+    }
+    loadReports();
     function refresh() {
       parsed = F.parseAnswer(answer.value, { exams });
       if (parsed.test && saved.some((item) => item.slug === parsed.test.slug)) parsed.warnings.push(`A test with the address "${parsed.test.slug}" exists. Saving replaces it.`);

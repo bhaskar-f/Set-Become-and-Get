@@ -117,9 +117,14 @@
     app.replaceChildren(shell);
 
     const save = () => store.set(state);
+    // Seconds spent on each question, for the student's report.
+    state.times = state.times || {};
+    let shownAt = Date.now();
+    const clockQuestion = () => { state.times[state.current] = (state.times[state.current] || 0) + (Date.now() - shownAt) / 1000; shownAt = Date.now(); };
     function go(index) {
       let target = Math.max(0, Math.min(questions.length - 1, index));
       if (sectional && questions[target].section !== openSection) target = questions[state.current].section === openSection ? state.current : firstOf(openSection);
+      clockQuestion();
       state.current = target;
       state.visited[state.current] = true;
       picked = state.answers[state.current];
@@ -198,11 +203,12 @@
     async function finish() {
       if (finished) return;
       finished = true;
+      clockQuestion();
       clearInterval(timer);
       document.querySelectorAll("dialog").forEach((d) => d.remove());
       app.replaceChildren(el("p", "wait", "Submitting your answers…"));
       try {
-        const result = await api(`/${encodeURIComponent(slug)}/${test.ranked ? "finish" : "submit"}`, { method: "POST", body: JSON.stringify({ answers: state.answers }) });
+        const result = await api(`/${encodeURIComponent(slug)}/${test.ranked ? "finish" : "submit"}`, { method: "POST", body: JSON.stringify({ answers: state.answers, times: state.times }) });
         store.clear();
         showResult(test, result);
       } catch (error) {
@@ -254,12 +260,37 @@
       item.append(el("div", q.chosen === q.answer ? "right" : q.chosen === null ? "" : "wrong", `Your answer: ${q.chosen === null ? "not answered" : q.options[q.chosen]}`));
       item.append(el("div", "right", `Correct answer: ${q.options[q.answer]}`));
       if (q.explanation) item.append(el("div", "", q.explanation));
+      item.append(reportControl(number - 1));
       page.append(item);
     }));
+    page.append(link("See your weakness report", "/mock-tests/report.html"));
     app.replaceChildren(bar(test.title, link("All mock tests", "/mock-tests/")), page);
     scrollTo(0, 0);
   }
 
+  // Lets a student flag a wrong or unclear question for the admin.
+  function reportControl(index) {
+    const box = el("div");
+    const open = button("Report this question", "btn", () => {
+      const input = el("input"), note = el("span");
+      input.placeholder = "What is wrong?"; input.maxLength = 300; input.setAttribute("aria-label", "What is wrong with this question?");
+      const send = button("Send", "btn primary", async () => {
+        if (input.value.trim().length < 3) { note.textContent = " Describe the problem."; return; }
+        send.disabled = true;
+        try {
+          await api(`/${encodeURIComponent(slug)}/report`, { method: "POST", body: JSON.stringify({ question: index, reason: input.value.trim() }) });
+          box.replaceChildren(el("span", "", "Thank you. We will check this question."));
+        } catch (error) {
+          send.disabled = false;
+          note.textContent = error.status === 401 ? " Sign in to report a question." : ` ${error.message}`;
+        }
+      });
+      box.replaceChildren(input, document.createTextNode(" "), send, note);
+      input.focus();
+    });
+    box.append(open);
+    return box;
+  }
   async function showBoard(host) {
     let data;
     try { data = await api(`/${encodeURIComponent(slug)}/leaderboard`); } catch { return; }

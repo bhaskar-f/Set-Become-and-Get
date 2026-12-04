@@ -21,7 +21,9 @@
       "44"
      ],
      "answer": 2,
-     "explanation": "The differences are 4, 6, 8, 10, 12, so 30 + 12 = 42."
+     "explanation": "The differences are 4, 6, 8, 10, 12, so 30 + 12 = 42.",
+     "topic": "Number series",
+     "difficulty": "easy"
     },
     {
      "text": "Book is to Reading as Fork is to:",
@@ -32,7 +34,9 @@
       "Stirring"
      ],
      "answer": 2,
-     "explanation": "A fork is used for eating."
+     "explanation": "A fork is used for eating.",
+     "topic": "Analogy",
+     "difficulty": "easy"
     },
     {
      "text": "If CAT is coded as DBU, how is DOG coded?",
@@ -43,7 +47,9 @@
       "FQI"
      ],
      "answer": 0,
-     "explanation": "Each letter moves forward by one."
+     "explanation": "Each letter moves forward by one.",
+     "topic": "Coding-Decoding",
+     "difficulty": "easy"
     },
     {
      "text": "Which one is the odd one out?",
@@ -54,7 +60,9 @@
       "Rhombus"
      ],
      "answer": 2,
-     "explanation": "A triangle has three sides; the others have four."
+     "explanation": "A triangle has three sides; the others have four.",
+     "topic": "Odd one out",
+     "difficulty": "easy"
     },
     {
      "text": "A man walks 3 km north, then 4 km east. How far is he from the start?",
@@ -65,7 +73,9 @@
       "1 km"
      ],
      "answer": 0,
-     "explanation": "The straight-line distance is the square root of 9 + 16 = 5."
+     "explanation": "The straight-line distance is the square root of 9 + 16 = 5.",
+     "topic": "Direction sense",
+     "difficulty": "easy"
     }
    ]
   },
@@ -81,7 +91,9 @@
       "40"
      ],
      "answer": 2,
-     "explanation": "10% is 24 and 5% is 12; together 36."
+     "explanation": "10% is 24 and 5% is 12; together 36.",
+     "topic": "Percentages",
+     "difficulty": "easy"
     },
     {
      "text": "A train travels 180 km in 3 hours. Its speed in metres per second is:",
@@ -92,7 +104,9 @@
       "50"
      ],
      "answer": 0,
-     "explanation": "60 km/h = 60 x 5/18 = 16.67 m/s."
+     "explanation": "60 km/h = 60 x 5/18 = 16.67 m/s.",
+     "topic": "Speed and distance",
+     "difficulty": "easy"
     },
     {
      "text": "The average of 10, 20, 30, 40 and 50 is:",
@@ -103,7 +117,9 @@
       "40"
      ],
      "answer": 1,
-     "explanation": "The sum 150 divided by 5 is 30."
+     "explanation": "The sum 150 divided by 5 is 30.",
+     "topic": "Average",
+     "difficulty": "easy"
     },
     {
      "text": "Simple interest on Rs 5000 at 8% a year for 2 years is:",
@@ -114,7 +130,9 @@
       "Rs 1000"
      ],
      "answer": 1,
-     "explanation": "5000 x 8 x 2 / 100 = 800."
+     "explanation": "5000 x 8 x 2 / 100 = 800.",
+     "topic": "Simple interest",
+     "difficulty": "easy"
     },
     {
      "text": "If 3x + 7 = 22, then x equals:",
@@ -125,7 +143,9 @@
       "6"
      ],
      "answer": 2,
-     "explanation": "3x = 15, so x = 5."
+     "explanation": "3x = 15, so x = 5.",
+     "topic": "Algebra",
+     "difficulty": "easy"
     }
    ]
   },
@@ -141,7 +161,9 @@
       "Weak"
      ],
      "answer": 1,
-     "explanation": "Abundant means plentiful."
+     "explanation": "Abundant means plentiful.",
+     "topic": "Synonyms",
+     "difficulty": "easy"
     },
     {
      "text": "Choose the antonym of 'Ancient'.",
@@ -152,7 +174,9 @@
       "Antique"
      ],
      "answer": 2,
-     "explanation": "Modern is the opposite of ancient."
+     "explanation": "Modern is the opposite of ancient.",
+     "topic": "Antonyms",
+     "difficulty": "easy"
     },
     {
      "text": "Fill in the blank: She has been living here ___ 2019.",
@@ -163,7 +187,9 @@
       "by"
      ],
      "answer": 2,
-     "explanation": "'Since' is used with a point in time."
+     "explanation": "'Since' is used with a point in time.",
+     "topic": "Prepositions",
+     "difficulty": "easy"
     },
     {
      "text": "Choose the correctly spelt word.",
@@ -174,7 +200,9 @@
       "Receve"
      ],
      "answer": 1,
-     "explanation": "The correct spelling is 'receive'."
+     "explanation": "The correct spelling is 'receive'.",
+     "topic": "Spelling",
+     "difficulty": "easy"
     },
     {
      "text": "Choose the correct sentence.",
@@ -185,7 +213,9 @@
       "He not like tea."
      ],
      "answer": 2,
-     "explanation": "Third person singular takes 'doesn't' with the base verb."
+     "explanation": "Third person singular takes 'doesn't' with the base verb.",
+     "topic": "Grammar",
+     "difficulty": "easy"
     }
    ]
   },
@@ -201,7 +231,9 @@
       "S. Radhakrishnan"
      ],
      "answer": 1,
-     "explanation": "Dr Rajendra Prasad was the first President."
+     "explanation": "Dr Rajendra Prasad was the first President.",
+     "topic": "Polity",
+     "difficulty": "easy"
     },
     {
      "text": "In which year did the Constitution of India come into force?",
@@ -212,7 +244,9 @@
       "1952"
      ],
      "answer": 2,
-     "explanation": "It came into force on 26 January 1950."
+     "explanation": "It came into force on 26 January 1950.",
+     "topic": "Polity",
+     "difficulty": "easy"
     },
     {
      "text": "Which gas do plants take in during photosynthesis?",
@@ -223,7 +257,9 @@
       "Hydrogen"
      ],
      "answer": 2,
-     "explanation": "Plants take in carbon dioxide and release oxygen."
+     "explanation": "Plants take in carbon dioxide and release oxygen.",
+     "topic": "Biology",
+     "difficulty": "easy"
     },
     {
      "text": "The chemical symbol for sodium is:",
@@ -234,7 +270,9 @@
       "S"
      ],
      "answer": 2,
-     "explanation": "Na comes from the Latin 'natrium'."
+     "explanation": "Na comes from the Latin 'natrium'.",
+     "topic": "Chemistry",
+     "difficulty": "easy"
     },
     {
      "text": "Which is the largest planet in the solar system?",
@@ -245,7 +283,9 @@
       "Earth"
      ],
      "answer": 1,
-     "explanation": "Jupiter is the largest."
+     "explanation": "Jupiter is the largest.",
+     "topic": "Astronomy",
+     "difficulty": "easy"
     }
    ]
   }

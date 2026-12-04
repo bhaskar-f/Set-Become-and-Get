@@ -111,6 +111,7 @@
     }
     select.addEventListener("change", () => { exam = select.value; render(); });
     const parts = [top, block("Practice by exam", chips, select, list)];
+    if (me) parts.splice(1, 0, link("My weakness report and mistake notebook →", "/mock-tests/report.html", "mock-row"));
     if (me?.recent.length) {
       const results = el("div", "mock-card");
       me.recent.slice(0, 8).forEach((r) => results.append(link(`${r.title}: ${r.score} / ${r.maxScore}`, examUrl(r.slug), "mock-row")));

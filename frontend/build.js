@@ -54,7 +54,7 @@ for (const name of ['index.html', 'typing.js'])
   fs.copyFileSync(path.join(root, 'typing', name), path.join(output, 'typing', name));
 // Computer-based mock tests.
 fs.mkdirSync(path.join(output, 'mock-tests'), { recursive: true });
-for (const name of ['index.html', 'list.js', 'exam.html', 'exam.css', 'exam.js'])
+for (const name of ['index.html', 'list.js', 'report.html', 'report.js', 'exam.html', 'exam.css', 'exam.js'])
   fs.copyFileSync(path.join(root, 'mock-tests', name), path.join(output, 'mock-tests', name));
 // Daily Learning page.
 fs.mkdirSync(path.join(output, 'daily-learning'), { recursive: true });

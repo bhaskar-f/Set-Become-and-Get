@@ -2338,3 +2338,18 @@ body.admin-shell .admin-status { border: 1.5px solid var(--ink); border-radius: 
 .mock-select { align-self: flex-start; min-height: 44px; max-width: 100%; padding: 0 12px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--sheet); color: var(--ink); }
 .mock-row { display: block; padding: 10px 0; border-bottom: 1px solid var(--rule-soft); font-weight: 600; text-decoration: none; }
 @media (max-width: 850px) { .mock-top { grid-template-columns: minmax(0, 1fr); } }
+
+/* Phones have the bottom menu, so footers do not repeat its destinations. */
+@media (max-width: 850px) {
+  :is(.paper-page-footer, .site-footer) a:is([href="/"], [href="/jobs"], [href="/tools/"], [href="/communities"], [href="/services"]):not(.brand-mark):not(:has(img)) { display: none; }
+}
+
+/* Mock test report */
+.mock-page #mocks { display: flex; flex-direction: column; gap: 20px; }
+.report-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--rule-soft); }
+.report-row small { color: var(--pencil); grid-column: 1 / -1; }
+.report-track { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--rule-soft); overflow: hidden; }
+.report-track span { display: block; height: 100%; background: var(--ink); }
+.report-track span.is-weak { background: var(--sindoor); }
+.report-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.mock-card .report-question { color: var(--ink); font-size: 16px; white-space: pre-wrap; }
