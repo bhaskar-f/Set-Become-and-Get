@@ -43,9 +43,34 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
-// The website's own screen, with the iPhone's swipe-from-the-edge to go back.
+// The website's own screen, kept between the clock and the home indicator, with the iPhone's
+// swipe-from-the-edge to go back. The page itself gets no extra insets: adding them left the
+// bottom bar floating above the end of a page.
 class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
-        webView?.allowsBackForwardNavigationGestures = true
+        guard let web = webView else { return }
+        web.allowsBackForwardNavigationGestures = true
+
+        let container = UIView()
+        container.backgroundColor = UIColor(red: 243/255, green: 239/255, blue: 230/255, alpha: 1)
+        // Continues the white of the bottom bar behind the home indicator.
+        let underBar = UIView()
+        underBar.backgroundColor = UIColor(red: 255/255, green: 253/255, blue: 248/255, alpha: 1)
+        view = container
+        for child in [web, underBar] {
+            child.translatesAutoresizingMaskIntoConstraints = false
+            container.addSubview(child)
+        }
+        let safe = container.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            web.topAnchor.constraint(equalTo: safe.topAnchor),
+            web.bottomAnchor.constraint(equalTo: safe.bottomAnchor),
+            web.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            web.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            underBar.topAnchor.constraint(equalTo: safe.bottomAnchor),
+            underBar.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            underBar.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            underBar.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+        ])
     }
 }
