@@ -1,9 +1,10 @@
+const { staleWhileRevalidate }=require('../utils/swr-cache');
 const { Job,Board,Community,CommunityMember,Resource,Notification,FAQ,AuditLog }=require('../models');const mongoose=require('mongoose');const {success,AppError}=require('../utils/http');const {pagination,pageMeta}=require('../utils/pagination');
 function mapJob(job){return{id:String(job._id),title:job.title,slug:job.slug,organization:job.organization,boardName:job.board?.name||job.boardName,icon:job.category==='police'?'shield':'document',deadline:job.applicationDeadline?new Date(job.applicationDeadline).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'See official notice',applicationDeadline:job.applicationDeadline,age:job.ageMin!==undefined||job.ageMax!==undefined?`${job.ageMin??'Any'}–${job.ageMax??'Any'}`:'See official notice',ageMin:job.ageMin,ageMax:job.ageMax,qualification:job.qualification||'',location:job.location||'',category:job.category||'',tags:job.tags||[],status:'Recruitment Update',source:job.source?.name||job.organization,officialUrl:job.officialApplyUrl||job.officialNotificationUrl||job.officialWebsite,howToApplyYoutubeUrl:job.howToApplyYoutubeUrl,board:job.board?.slug||job.category};}
-// The home page data is the same for everyone and costs several queries, so keep it briefly.
-// A newly published job appears within this window.
-const BOOTSTRAP_TTL_MS=30000;let bootstrapCache=null;
-function cachedBootstrap(){if(!bootstrapCache||Date.now()-bootstrapCache.at>BOOTSTRAP_TTL_MS){const entry={at:Date.now(),value:loadBootstrap()};entry.value.catch(()=>{if(bootstrapCache===entry)bootstrapCache=null;});bootstrapCache=entry;}return bootstrapCache.value;}
+// The home page data is the same for everyone and costs several queries, so it is kept.
+// A newly published job appears within about 30 seconds.
+const bootstrapCache=staleWhileRevalidate({freshMs:30000,staleMs:10*60000});
+function cachedBootstrap(){return bootstrapCache('home',()=>loadBootstrap());}
 // The home page always shows the four categories; each opens Exam Preparation filtered to its type.
 const PREPARATION_TILES=[['Syllabus','SYLLABUS','Know what to study','list'],['Previous Papers','PYQ','Practice real questions','document'],['Mock Tests','MOCK_TEST','Test your preparation','check'],['Study Materials','STUDY_MATERIAL','Keep everything together','book']].map(([name,type,description,icon])=>({id:type,name,type,description,icon}));
 const bootstrap=async(req,res)=>success(res,await cachedBootstrap());

@@ -1,3 +1,4 @@
+const { earliestOpenDeadline } = require('../utils/deadline');
 const { Board, Job, Resource, Community, RecruitmentSource, AuditLog } = require('../models');
 const mongoose = require('mongoose');
 const { success, AppError } = require('../utils/http');
@@ -37,11 +38,10 @@ const get = async (req, res) => {
   if (!board) throw new AppError(404, 'BOARD_NOT_FOUND', 'Board not found.');
   const { page, limit, skip } = pagination(req.query);
   const filter = { board: board._id, status: 'PUBLISHED' };
-  const now = new Date();
   const [jobs, total, upcomingJobs, resources] = await Promise.all([
     Job.find(filter).select('title slug organization category tags applicationDeadline createdAt board').sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
     Job.countDocuments(filter),
-    Job.find({ ...filter, applicationDeadline: { $gte: now } }).select('title slug organization applicationDeadline').sort({ applicationDeadline: 1, _id: 1 }).limit(6).lean(),
+    Job.find({ ...filter, applicationDeadline: { $gte: earliestOpenDeadline() } }).select('title slug organization applicationDeadline').sort({ applicationDeadline: 1, _id: 1 }).limit(6).lean(),
     Resource.find({ board: board._id, active: true, type: { $in: ['SYLLABUS', 'PYQ', 'MOCK_TEST', 'STUDY_MATERIAL'] } }).select('title type description url youtubeUrl cloudinaryUrl exam createdAt').sort({ createdAt: -1 }).limit(100).lean(),
   ]);
   success(res, { board: publicBoard(board), jobs, upcomingJobs, resources }, 200, { pagination: pageMeta(page, limit, total) });

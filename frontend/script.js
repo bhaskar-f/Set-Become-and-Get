@@ -30,11 +30,11 @@ function store(key, value) {
 /* Public lists are the same for everyone, so a recent copy is shown at once and refreshed
    in the background. Account data is never stored.
      younger than 1 minute:   use the copy
-     younger than 10 minutes: use the copy now, refresh it for next time
+     younger than 12 hours:   use the copy now, refresh it for next time
      older:                   ask the server */
 const DATA_PREFIX = "sbg-data:v1:";
 const DATA_FRESH_MS = 60 * 1000;
-const DATA_USABLE_MS = 10 * 60 * 1000;
+const DATA_USABLE_MS = 12 * 60 * 60 * 1000;
 const PUBLIC_DATA = /^\/(bootstrap|faqs|resources|boards|communities|jobs\/public\/[^/?]+|jobs)(\?.*)?$/;
 const pendingRequests = new Map();
 let dataGeneration = 0;

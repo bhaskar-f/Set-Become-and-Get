@@ -293,7 +293,8 @@
     await i18n?.ready;
     const current = new URLSearchParams(location.search), currentPage = Math.max(1, Number(current.get("page")) || 1);
     const wrap = page(t("jobs.title"), t("jobs.description"));
-    if (user) await renderRecommendations(wrap, user);
+    // Recommendations fill in when ready; the job list does not wait for them.
+    if (user) renderRecommendations(wrap, user).catch(() => {});
     else { const recommendations = section(wrap, t("jobs.recommendedForYou"), "/?auth=login", t("jobs.signIn")); notice(recommendations, t("jobs.signInPrompt")); }
     const results = section(wrap, t("jobs.findJobs"), "/jobs", t("jobs.results"));
     const form = add(results, "form", "public-filter-form");
