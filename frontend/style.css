@@ -4130,3 +4130,9 @@ body.board-details-shell .back-top-wrap { display: none !important; }
 .eligibility-job h3 { margin: 0 0 4px; font-size: 18px; }
 .eligibility-job p { margin: 4px 0 0; }
 .admin-paste-video { margin-top: 18px; } .admin-paste-video .job-detail-video-frame { width: 100%; }
+.admin-daily-card { padding: 10px 0; border-bottom: 1px solid #ddd; }
+.admin-daily-card h3 { margin: 0 0 4px; font-size: 15px; }
+.admin-daily-card p { margin: 3px 0; font-size: 13px; }
+.admin-daily-image { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; }
+.admin-daily-image img { max-height: 90px; max-width: 160px; object-fit: contain; }
+.admin-daily-image input[type="url"] { flex: 1 1 200px; min-width: 0; padding: 6px; border: 1px solid #bbb; }

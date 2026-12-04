@@ -26,12 +26,12 @@
     path === "/jobs" || path === "/communities" || path.startsWith("/communities/") ||
     path === "/services" || path.startsWith("/services/") || ["/privacy", "/terms", "/about", "/contact", "/faqs", "/boards", "/notifications"].includes(path)
   );
-  if (mobilePublicRoute) {
-    document.body.classList.add("public-mobile-shell");
+  if (mobilePublicRoute || userWorkspaceRoute) {
+    if (mobilePublicRoute) document.body.classList.add("public-mobile-shell");
     const mobileNav = document.querySelector("#mobileBottomNav");
     const active = path === "/jobs" ? "navigation.jobs"
       : path === "/communities" || path.startsWith("/communities/") ? "navigation.communities"
-        : path.startsWith("/services") ? "navigation.services" : "navigation.home";
+        : path.startsWith("/services") ? "navigation.services" : userWorkspaceRoute ? "" : "navigation.home";
     const items = [["navigation.home", "/", "home"], ["navigation.jobs", "/jobs", "work"], ["navigation.tools", "/tools/", "document"], ["navigation.communities", "/communities", "people"], ["navigation.services", "/services", "list"]];
     if (mobileNav) mobileNav.replaceChildren(...items.map(([label, href, symbol]) => {
       const link = document.createElement("a");
@@ -485,7 +485,7 @@
         ["Job Tracker", "/services/tracker", "Update the stage of each application.", "work"],
       ]],
       ["Prepare", "Study a little every day.", [
-        ["Daily Learning", "/#daily-learning", "Today's current affairs and vocabulary cards.", "list"],
+        ["Daily Learning", "/daily-learning/", "Today's current affairs and vocabulary cards.", "list"],
         ["Exam Preparation", "/services/preparation", "Syllabus, previous papers, mock tests and study material.", "document"],
       ]],
       ["Play", "Build speed while you take a break.", [
@@ -520,18 +520,20 @@
     const layout=add(root,"div","user-dashboard-layout");
     const overlay=add(layout,"button","user-dashboard-drawer-backdrop");overlay.type="button";overlay.hidden=true;overlay.tabIndex=-1;overlay.setAttribute("aria-hidden","true");overlay.setAttribute("aria-label","Close dashboard navigation");
     const sidebar=add(layout,"aside","user-dashboard-sidebar");sidebar.id="userWorkspaceNavigation";sidebar.setAttribute("aria-label","User workspace navigation");
-    const drawerHeader=add(sidebar,"div","user-dashboard-drawer-header");add(drawerHeader,"div","user-dashboard-brand","SetBGet");
+    const drawerHeader=add(sidebar,"div","user-dashboard-drawer-header");const drawerBrand=link(drawerHeader,"/","","user-dashboard-brand");const drawerLogo=add(drawerBrand,"img");drawerLogo.src="/logo.png";drawerLogo.alt="Set Become Get";
     const drawerClose=button(drawerHeader,"",()=>closeDrawer(),"user-dashboard-drawer-close");drawerClose.dataset.i18nAriaLabel="accessibility.closeNavigation";drawerClose.setAttribute("aria-label",t("accessibility.closeNavigation"));drawerClose.append(icon("close"));
     const nav=add(sidebar,"nav","user-dashboard-nav");
-    const items=[["Overview","/dashboard"],["Saved Jobs","/dashboard/saved"],["Applications","/dashboard/applications"],["Notifications","/dashboard/notifications"],["Profile","/profile"],["Settings","/settings"]];
+    const items=[["Overview","/dashboard"],["Jobs for me","/services/eligibility"],["Saved Jobs","/dashboard/saved"],["Applications","/dashboard/applications"],["Notifications","/dashboard/notifications"],["Profile","/profile"],["Settings","/settings"]];
     const activePath=path==="/dashboard"?"/dashboard":path;
+    add(nav,"span","user-dashboard-nav-label","My workspace");
     items.forEach(([name,href])=>{const a=link(nav,href,name,activePath===href?"is-active":"");if(activePath===href)a.setAttribute("aria-current","page");a.addEventListener("click",()=>closeDrawer(false));});
+    add(nav,"span","user-dashboard-nav-label is-section","Prepare");
+    [["Daily Learning","/daily-learning/"],["Typing Arena","/typing/"],["File tools","/tools/"]].forEach(([name,href])=>link(nav,href,name));
     const main=add(layout,"section","user-dashboard-main");
-    const topbar=add(main,"header","user-workspace-topbar");
-    const menuButton=button(topbar,"",()=>setDrawerOpen(true),"user-workspace-menu-button");menuButton.dataset.i18nAriaLabel="accessibility.openDashboardNavigation";menuButton.setAttribute("aria-label",t("accessibility.openDashboardNavigation"));menuButton.setAttribute("aria-controls",sidebar.id);menuButton.setAttribute("aria-expanded","false");menuButton.append(icon("menu"));
-    add(topbar,"div","user-workspace-title","SetBGet · User Workspace");
-    const actions=add(topbar,"div","user-workspace-actions");
-    const home=link(actions,"/","","user-workspace-home");home.dataset.i18nAriaLabel="accessibility.setbgetHome";home.dataset.i18nTitle="navigation.home";home.setAttribute("aria-label",t("accessibility.setbgetHome"));home.title=t("navigation.home");home.append(icon("home","user-workspace-home-icon"));
+    const header=document.querySelector(".site-header")||add(main,"header","site-header");
+    header.querySelectorAll(".user-workspace-menu-button,.user-workspace-actions").forEach(node=>node.remove());
+    const menuButton=button(header,"",()=>setDrawerOpen(true),"user-workspace-menu-button");menuButton.dataset.i18nAriaLabel="accessibility.openDashboardNavigation";menuButton.setAttribute("aria-label",t("accessibility.openDashboardNavigation"));menuButton.setAttribute("aria-controls",sidebar.id);menuButton.setAttribute("aria-expanded","false");menuButton.append(icon("menu"));header.prepend(menuButton);
+    const actions=add(header,"div","user-workspace-actions");
     const bell=add(actions,"details","user-notification-menu");
     const bellButton=add(bell,"summary","user-notification-trigger");bellButton.setAttribute("aria-label","Notifications");bellButton.append(icon("bell","user-notification-icon"));
     const badge=add(bellButton,"span","user-notification-count","0");badge.hidden=true;
@@ -549,22 +551,128 @@
     function setDrawerOpen(open){if(!mobile.matches)return;if(open){bodyOverflowBeforeDrawer=document.body.style.overflow;sidebar.classList.add("is-drawer-open");sidebar.inert=false;sidebar.setAttribute("aria-hidden","false");sidebar.setAttribute("role","dialog");sidebar.setAttribute("aria-modal","true");overlay.hidden=false;main.inert=true;menuButton.setAttribute("aria-expanded","true");const active=nav.querySelector('[aria-current="page"]');(active||drawerClose).focus();}else closeDrawer();}
     function syncDrawerMode(){if(mobile.matches){if(!sidebar.classList.contains("is-drawer-open")){sidebar.inert=true;sidebar.setAttribute("aria-hidden","true");}}else{closeDrawer(false);sidebar.inert=false;sidebar.setAttribute("aria-hidden","false");}}
     menuButton.addEventListener("click",()=>setDrawerOpen(true));overlay.addEventListener("click",()=>closeDrawer());document.addEventListener("keydown",event=>{if(event.key==="Escape"&&sidebar.classList.contains("is-drawer-open"))closeDrawer();if(event.key==="Tab"&&sidebar.classList.contains("is-drawer-open")){const focusable=[...sidebar.querySelectorAll('a[href],button:not(:disabled)')];const first=focusable[0],last=focusable.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}});mobile.addEventListener?.("change",syncDrawerMode);syncDrawerMode();
-    document.addEventListener("click",event=>{if(!topbar.contains(event.target)){bell.open=false;account.open=false;}});
+    document.addEventListener("click",event=>{if(!actions.contains(event.target)){bell.open=false;account.open=false;}});
     if(currentPage)main.append(currentPage);
   }
-  async function accountPage(user){const titles={"/dashboard":[`Welcome back, ${user.name||"there"}`,"Your job search and next steps."],"/dashboard/saved":["Saved Jobs","Keep promising opportunities in one place."],"/dashboard/applications":["Applications","Track progress and notes for each opportunity."],"/dashboard/notifications":["Notifications","Updates and potential job matches for your account."],"/profile":["Profile","Your information helps personalize job matching."],"/settings":["Settings","Manage your account, security, and notifications."]};const [title,description]=titles[path];const wrap=page(title,description);if(path!=="/dashboard/applications")userNav(user);try{if(path==="/profile")return await profileForm(wrap,user);if(path==="/settings")return await settingsForm(wrap,user);if(path==="/dashboard/saved")return await savedPage(wrap);if(path==="/dashboard/applications"){await trackerPage(user);const h=root.querySelector("h1");if(h)h.textContent="Applications";userNav(user);return;}if(path==="/dashboard/notifications")return await userNotifications(wrap);return await dashboardOverview(wrap,user);}catch(error){notice(wrap,error.message||"This account page could not be loaded.","is-error");}}
+  async function accountPage(user){const hour=new Date().getHours();const firstName=String(user.name||"").trim().split(/\s+/)[0]||"there";const titles={"/dashboard":[`Good ${hour<12?"morning":hour<17?"afternoon":"evening"}, ${firstName}.`,"Here is what needs you this week."],"/dashboard/saved":["Saved Jobs","Keep promising opportunities in one place."],"/dashboard/applications":["Applications","Track progress and notes for each opportunity."],"/dashboard/notifications":["Notifications","Updates and potential job matches for your account."],"/profile":["Profile","Your information helps personalize job matching."],"/settings":["Settings","Manage your account, security, and notifications."]};const [title,description]=titles[path];const wrap=page(title,description);if(path!=="/dashboard/applications")userNav(user);try{if(path==="/profile")return await profileForm(wrap,user);if(path==="/settings")return await settingsForm(wrap,user);if(path==="/dashboard/saved")return await savedPage(wrap);if(path==="/dashboard/applications"){await trackerPage(user);const h=root.querySelector("h1");if(h)h.textContent="Applications";userNav(user);return;}if(path==="/dashboard/notifications")return await userNotifications(wrap);return await dashboardOverview(wrap,user);}catch(error){notice(wrap,error.message||"This account page could not be loaded.","is-error");}}
+  // Dashboard overview (paper design): profile slip, counters, jobs you can apply for,
+  // application stages, updates and preparation. Eligibility uses frontend/job-format.js.
   async function dashboardOverview(wrap,user){
-    const [saved,apps,notes,jobs,unread]=await Promise.all([
-      apiCollection("/saved-jobs?page=1&limit=100"),apiCollection("/applications?page=1&limit=100"),
-      apiCollection("/notifications?page=1&limit=5"),apiCollection("/jobs/recommended?limit=5"),api("/notifications/unread-count")
+    const F=window.SetBGetJobFormat;
+    const settle=async(promise,fallback)=>{try{return await promise;}catch{return fallback;}};
+    const [saved,apps,notes,openJobs,daily]=await Promise.all([
+      settle(apiCollection("/saved-jobs?page=1&limit=100"),[]),settle(apiCollection("/applications?page=1&limit=100"),[]),
+      settle(apiCollection("/notifications?page=1&limit=5"),[]),settle(apiCollection("/jobs?page=1&limit=100"),[]),settle(api("/daily-learning/today"),null)
     ]);
+    const DAY=86400000,now=Date.now();
+    const daysLeft=job=>job?.applicationDeadline?Math.ceil((new Date(job.applicationDeadline).getTime()-now)/DAY):null;
+    const jobHref=job=>`/jobs/${encodeURIComponent(job.slug||job._id)}`;
+    const prefs=user.preferences||{},edu=prefs.education||{},elig=prefs.eligibility||{};
+    const candidate={dateOfBirth:user.dateOfBirth?String(user.dateOfBirth).slice(0,10):"",qualificationLevel:edu.level||"",reservation:elig.reservation||"",gender:elig.gender||"",pwd:Boolean(elig.pwd),exServiceman:Boolean(elig.exServiceman)};
+    const canCheck=Boolean(F&&candidate.dateOfBirth&&candidate.qualificationLevel);
+
+    const eyebrow=wrap.querySelector(".public-eyebrow");if(eyebrow)eyebrow.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
+    wrap.classList.add("dashboard-overview");
     if(user.isEmailVerified===false){const verification=notice(wrap,"Your email is not verified yet.");button(verification,"Resend verification email",async event=>{const b=event.currentTarget;b.disabled=true;try{await api("/auth/resend-verification",{method:"POST",body:JSON.stringify({email:user.email})});b.textContent="If verification is needed, an email will be sent";}catch(error){b.disabled=false;notice(verification,error.message||"Could not send verification email.","is-error");}});}
-    const stats=add(wrap,"div","dashboard-stat-grid");
-    [["Saved jobs",saved.length,"/dashboard/saved"],["Applications",apps.filter(x=>x.status!=="NOT_APPLIED").length,"/dashboard/applications"],["Unread",unread.count||0,"/dashboard/notifications"]].forEach(([label,n,href])=>link(stats,href,`${label}  ${n}`,"dashboard-stat-card"));
-    const savedBlock=section(wrap,"Recently saved","/dashboard/saved","View saved jobs");if(!saved.length)notice(savedBlock,"You haven't saved any jobs yet.");saved.slice(0,3).forEach(job=>jobCard(savedBlock,job));
-    const applicationBlock=section(wrap,"Recent applications","/dashboard/applications","View tracker");if(!apps.length)notice(applicationBlock,"No applications are tracked yet.");apps.slice(0,3).forEach(app=>{const card=add(applicationBlock,"article","public-card");if(app.job)link(card,`/jobs/${encodeURIComponent(app.job.slug||app.job._id)}`,app.job.title,"public-card-title");add(card,"p","public-card-meta",`${app.status.replaceAll("_"," ")} · ${new Date(app.updatedAt||app.createdAt).toLocaleDateString()}`);});
-    const recommendations=section(wrap,"Potential job matches","/profile","Update preferences");if(!jobs.length)notice(recommendations,"No potential matches yet. Add your preferences to improve matching.");jobs.forEach(job=>{jobCard(recommendations,job);add(recommendations.lastElementChild,"p","public-card-meta",`${job.match.level.replaceAll("_"," ")} · ${job.match.reasons.join("; ")}${job.match.unknown.length?` · Review: ${job.match.unknown.join(", ")}`:""}`);});
-    const notificationBlock=section(wrap,"Latest notifications","/dashboard/notifications","View all");if(!notes.length)notice(notificationBlock,"You're all caught up.");notes.forEach(item=>{const card=add(notificationBlock,"article",`public-card${item.read?"":" is-unread"}`);add(card,"p","user-notification-category",notificationCategory(item));add(card,"h3","",item.title);if(item.message)add(card,"p","",item.message);if(item.createdAt)add(card,"time","user-notification-date",new Date(item.createdAt).toLocaleString());const destination=notificationJobPath(item);if(destination){const open=link(card,destination,"Open related job","public-text-link");open.addEventListener("click",async event=>{event.preventDefault();try{await api(`/notifications/${encodeURIComponent(item._id)}/read`,{method:"PATCH"});await workspaceUnreadCount();location.assign(destination);}catch(error){notice(card,error.message||"Could not open this notification.","is-error");}});}});
+
+    // Eligibility profile slip
+    const checks=[["date of birth",candidate.dateOfBirth],["highest qualification",candidate.qualificationLevel],["category",candidate.reservation],["gender",candidate.gender],["state",prefs.location?.state],["PwD / ex-serviceman",elig.pwd!==undefined||elig.exServiceman!==undefined]];
+    const filled=checks.filter(([,value])=>Boolean(value)).length,missing=checks.filter(([,value])=>!value).map(([name])=>name);
+    const head=wrap.querySelector("h1");
+    const slip=add(wrap,"aside","sheet-slip dashboard-profile-slip");
+    const slipTop=add(slip,"div","dashboard-slip-top");add(slipTop,"span","dashboard-label","Eligibility profile");add(slipTop,"strong","",`${filled} of ${checks.length}`);
+    const bar=add(slip,"div","dashboard-profile-bar");bar.setAttribute("aria-hidden","true");checks.forEach(([,value])=>add(bar,"span",value?"is-filled":""));
+    add(slip,"p","",!canCheck?"Add your date of birth and highest qualification to see which jobs you can apply for.":missing.length>2?`${missing.length} details are still missing.`:missing.length?`Add your ${missing.join(" and ")} so every eligibility check is exact.`:"Complete. Every eligibility check uses your details.");
+    link(slip,"/profile",missing.length?"Complete profile →":"Edit profile →","dashboard-more");
+    const heading=add(wrap,"div","dashboard-heading");const intro=wrap.querySelector(".public-intro");
+    const headText=add(heading,"div","dashboard-heading-text");[eyebrow,head,intro].filter(Boolean).forEach(node=>headText.append(node));heading.append(slip);wrap.prepend(heading);
+
+    // Jobs the user can apply for
+    const open=openJobs.filter(job=>job.formatVersion===2&&(job.posts||[]).length&&(daysLeft(job)===null||daysLeft(job)>=0));
+    const eligibleJobs=canCheck?open.map(job=>{const outcomes=job.posts.map(post=>({post,outcome:F.evaluatePost(post,candidate,job)}));return {job,outcomes,eligible:outcomes.filter(item=>item.outcome.status==="eligible")};}).filter(item=>item.eligible.length).sort((a,b)=>(daysLeft(a.job)??9e9)-(daysLeft(b.job)??9e9)):[];
+    const soon=new Map();[...eligibleJobs.map(item=>item.job),...saved].forEach(job=>{const left=daysLeft(job);if(left!==null&&left>=0&&left<=7)soon.set(String(job._id),job);});
+    const ACTIVE=["APPLIED","ADMIT_CARD","EXAM_SCHEDULED","EXAM_COMPLETED","INTERVIEW"];
+    const activeApps=apps.filter(app=>ACTIVE.includes(app.status));
+
+    const counters=add(wrap,"section","dashboard-counters");counters.setAttribute("aria-label","This week");
+    const counter=(value,text,href,urgent)=>{const card=link(counters,href,"","dashboard-counter");add(card,"strong",urgent?"is-urgent":"",String(value));add(card,"span","",text);};
+    const jobCount=canCheck?eligibleJobs.length:open.length;
+    counter(jobCount,`open job${jobCount===1?"":"s"}${canCheck?" you can apply for":""}`,canCheck?"/services/eligibility":"/jobs");
+    counter(soon.size,`deadline${soon.size===1?"":"s"} in the next 7 days`,"/dashboard/saved",soon.size>0);
+    counter(activeApps.length,`application${activeApps.length===1?"":"s"} in progress`,"/dashboard/applications");
+
+    if(canCheck){
+    const jobsBlock=section(wrap,"Closing soon, and you can apply","/services/eligibility","All jobs for me");
+    const grid=add(jobsBlock,"div","dashboard-job-grid");
+    if(!eligibleJobs.length)notice(jobsBlock,"No open job fits your details right now. Browse all jobs or check back soon.");
+    eligibleJobs.slice(0,3).forEach(({job,outcomes,eligible})=>{
+      const card=add(grid,"article","dashboard-job");
+      const top=add(card,"div","dashboard-job-top");const days=add(top,"div","dashboard-days");const left=daysLeft(job);
+      add(days,"strong",left!==null&&left<=7?"is-urgent":"",left===null?"—":String(left));add(days,"span","",left===null?"no last date":left===1?"day left":"days left");
+      // Conditions from the notice (domicile, gender, experience...) still to confirm; informational notes don't count.
+      const rules=new Set(eligible.flatMap(item=>item.outcome.checks.filter(text=>!/^(Required qualification|The notice data has no age relaxation)/.test(text))));
+      add(top,"span",`paper-stamp ${rules.size?"is-pencil":"is-ink"}`,rules.size?`Check ${rules.size} rule${rules.size===1?"":"s"}`:"Likely eligible");
+      add(card,"hr","dashboard-rule");
+      add(card,"span","dashboard-label",job.organization||"");
+      const title=add(card,"h3","");link(title,jobHref(job),job.title||"Job");
+      const ages=eligible.map(item=>item.post.age||{}).filter(age=>age.min!=null||age.max!=null);
+      add(card,"p","dashboard-job-note",[`${eligible.length} of ${outcomes.length} post${outcomes.length===1?"":"s"} fit${eligible.length===1?"s":""} you`,job.location,ages.length?`Age ${ages[0].min??"any"}–${ages[0].max??"any"}`:""].filter(Boolean).join(" · "));
+      const actions=add(card,"div","dashboard-job-actions");
+      if(job.officialApplyUrl&&/^https?:\/\//i.test(job.officialApplyUrl)){const apply=link(actions,job.officialApplyUrl,"Apply ↗","small-btn dashboard-apply");apply.target="_blank";apply.rel="noopener noreferrer";}
+      link(actions,jobHref(job),"Details","small-btn dashboard-outline");
+    });
+
+    }
+
+    const split=add(wrap,"div","dashboard-split");
+    // Applications with stages
+    const appBlock=add(split,"section","dashboard-sheet");
+    const appHead=add(appBlock,"div","dashboard-sheet-head");add(appHead,"h2","","My applications");link(appHead,"/dashboard/applications","Tracker →","dashboard-more");
+    const STAGES=["Applied","Admit card","Exam","Result"];
+    const stageIndex={NOT_APPLIED:-1,APPLIED:0,ADMIT_CARD:1,EXAM_SCHEDULED:1,EXAM_COMPLETED:2,INTERVIEW:2,RESULT:3,SELECTED:3,REJECTED:3};
+    if(!apps.length)notice(appBlock,"No applications are tracked yet. Open a job and choose Track Application.");
+    apps.slice(0,4).forEach(app=>{
+      const row=add(appBlock,"div","dashboard-app");const rowHead=add(row,"div","dashboard-app-head");
+      if(app.job)link(rowHead,jobHref(app.job),app.job.title||"Job","dashboard-app-title");else add(rowHead,"strong","dashboard-app-title","Job");
+      const next=app.examDate?`Exam ${new Date(app.examDate).toLocaleDateString(undefined,{day:"numeric",month:"short"})}`:app.reminderDate?`Reminder ${new Date(app.reminderDate).toLocaleDateString(undefined,{day:"numeric",month:"short"})}`:String(app.status||"").replaceAll("_"," ").toLowerCase();
+      add(rowHead,"span","dashboard-app-next",next);
+      const done=stageIndex[app.status]??-1,finished=["RESULT","SELECTED","REJECTED"].includes(app.status);
+      const stages=add(row,"ol","dashboard-stages");stages.setAttribute("aria-label",`Stage: ${String(app.status||"").replaceAll("_"," ").toLowerCase()}`);
+      // `done` is the last completed stage; the one after it is current.
+      STAGES.forEach((name,index)=>{const li=add(stages,"li",index<=done?"is-done":index===done+1&&!finished?"is-now":"");add(li,"span","dashboard-stage-bar");add(li,"span","",name);});
+    });
+    if(!apps.length)link(appBlock,"/jobs","Browse jobs","small-btn dashboard-add");
+
+    // Updates
+    const updates=add(split,"section","dashboard-sheet");
+    const updHead=add(updates,"div","dashboard-sheet-head");add(updHead,"h2","","Updates");link(updHead,"/dashboard/notifications","All →","dashboard-more");
+    if(!notes.length)notice(updates,"You're all caught up.");
+    const ago=date=>{const minutes=Math.round((now-new Date(date).getTime())/60000);if(minutes<60)return `${Math.max(1,minutes)} min ago`;const hours=Math.round(minutes/60);if(hours<24)return `${hours} hour${hours===1?"":"s"} ago`;const days=Math.round(hours/24);return days===1?"Yesterday":new Date(date).toLocaleDateString(undefined,{day:"numeric",month:"short"});};
+    notes.forEach(item=>{
+      const destination=notificationJobPath(item)||"/dashboard/notifications";
+      const row=link(updates,destination,"",`dashboard-update${item.read?"":" is-unread"}`);
+      add(row,"span","dashboard-update-dot").setAttribute("aria-hidden","true");
+      const text=add(row,"span","dashboard-update-text");add(text,"span","dashboard-label",notificationCategory(item));add(text,"strong","",item.title||"Notification");if(item.createdAt)add(text,"span","dashboard-update-when",ago(item.createdAt));
+    });
+
+    // Prepare
+    const prep=add(wrap,"div","dashboard-split dashboard-prep");
+    const dailyCard=add(prep,"section","dashboard-sheet dashboard-daily");
+    const dailyTop=add(dailyCard,"div","dashboard-slip-top");add(dailyTop,"span","dashboard-label","Today's Daily Learning");
+    const words=daily?.vocabulary||[],affairs=daily?.currentAffairs||[];
+    if(words.length||affairs.length){
+      add(dailyTop,"span","paper-stamp is-pencil","3 min");
+      add(dailyCard,"h3","",words[0]?.word||affairs[0]?.title||"Today's cards");
+      if(words[0]?.meaning)add(dailyCard,"p","dashboard-daily-meaning",words[0].meaning);
+      add(dailyCard,"p","",`${Math.max(0,words.length-1)} more word${words.length-1===1?"":"s"} and ${affairs.length} current-affairs card${affairs.length===1?"":"s"} today.`);
+      link(dailyCard,"/daily-learning/","Start today's cards","small-btn dashboard-dark");
+    } else { add(dailyCard,"p","","Today's cards are not out yet. Check back later today."); }
+    const target=eligibleJobs[0]?.job||saved[0];
+    const prepCard=add(prep,"section","dashboard-sheet dashboard-prep-links");
+    add(prepCard,"span","dashboard-label",target?`Prepare for ${target.title}`:"Prepare");
+    const prepLink=(text,href,arrow)=>{const a=link(prepCard,href,"","dashboard-prep-link");add(a,"span","",text);add(a,"span","",arrow).setAttribute("aria-hidden","true");};
+    if(target){prepLink("Job details and how to apply",jobHref(target),"→");prepLink("Syllabus, papers and mock tests","/services/preparation","→");}
+    else prepLink("Exam preparation resources","/services/preparation","→");
   }
   async function savedPage(wrap){const list=add(wrap,"div","public-card-list"),jobs=await apiCollection("/saved-jobs?page=1&limit=100");if(!jobs.length){notice(list,"You haven't saved any jobs yet.");link(list,"/jobs","Browse Jobs","small-btn");return;}jobs.forEach(job=>{const c=add(list,"article","public-card");jobCard(c,job);button(c,"Remove",async event=>{const b=event.currentTarget;b.disabled=true;try{await api(`/saved-jobs/${job._id}`,{method:"DELETE"});c.remove();}catch(e){b.disabled=false;notice(c,e.message,"is-error");}},"public-danger-button");});}
   async function userNotifications(wrap){

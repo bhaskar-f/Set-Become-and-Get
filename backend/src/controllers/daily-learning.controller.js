@@ -21,6 +21,22 @@ const publicToday = async (req, res) => {
   }
   return success(res, null);
 };
+// Published days between two dates for the public Daily Learning page. Future days are never returned.
+const MAX_RANGE_DAYS = 62;
+const isDate = (value) => DATE_RE.test(String(value || '')) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
+const publicRange = async (req, res) => {
+  const { from, to } = req.query;
+  if (!isDate(from) || !isDate(to) || from > to || (Date.parse(to) - Date.parse(from)) / 86400000 >= MAX_RANGE_DAYS)
+    throw new AppError(400, 'INVALID_RANGE', `Use from and to as YYYY-MM-DD, at most ${MAX_RANGE_DAYS} days apart.`);
+  const now = today();
+  const end = to < now ? to : now;
+  const found = from > end ? [] : await DailyLearning.find({ published: true, date: { $gte: from, $lte: end } }).sort({ date: 1 }).select('date currentAffairs vocabulary').lean();
+  const days = found.map(({ date, currentAffairs, vocabulary }) => ({ date, currentAffairs, vocabulary }));
+  // Same fallback as /today, so the two never disagree about today's cards.
+  if (researchedToday.date === now && now >= from && now <= end && !days.some((day) => day.date === now))
+    days.push({ date: now, currentAffairs: researchedToday.currentAffairs, vocabulary: researchedToday.vocabulary });
+  success(res, { today: now, days });
+};
 const list = async (req, res) => {
   const items = await DailyLearning.find().sort({ date: -1 }).limit(45).select('date published currentAffairs vocabulary updatedAt').lean();
   if (!items.some(item => item.date === researchedToday.date)) items.unshift({ date: researchedToday.date, published: false, currentAffairs: researchedToday.currentAffairs, vocabulary: researchedToday.vocabulary, updatedAt: null, isResearchSeed: true });
@@ -60,4 +76,4 @@ const uploadImage = async (req, res) => {
   success(res,{url:result.secure_url},201);
 };
 
-module.exports = { publicToday, list, get, save, uploadImage };
+module.exports = { publicToday, publicRange, list, get, save, uploadImage };

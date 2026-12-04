@@ -11,8 +11,11 @@ const imageUrl = z.string().url().max(1000).refine(v=>v.startsWith('https://'),'
 const affair = z.object({ imageUrl, title:z.string().trim().min(2).max(240), summary:z.string().trim().min(2).max(1800), whyItMatters:z.string().max(1200).optional(), importantTakeaways:z.array(z.string().max(500)).max(12).optional(), takeaway:z.string().max(500).optional(), source:z.string().max(240).optional(), sourceUrl:z.string().url().max(1000).optional().or(z.literal('')) }).strict();
 const word = z.object({ imageUrl, word:z.string().trim().min(1).max(80), pronunciation:z.string().max(100).optional(), partOfSpeech:z.string().max(40).optional(), meaning:z.string().trim().min(1).max(500), example:z.string().trim().min(1).max(700), synonyms:z.string().max(240).optional() }).strict();
 const schema=z.object({date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),currentAffairs:z.array(affair).max(20),vocabulary:z.array(word).max(10),published:z.boolean()}).strict();
+router.get('/',asyncHandler(controller.publicRange));
 router.get('/today',asyncHandler(controller.publicToday));
 router.get('/admin/list',requireAuth,adminOnly,asyncHandler(controller.list));
+const AI_PROMPT=require('fs').readFileSync(require('path').join(__dirname,'../data/daily-ai-prompt.md'),'utf8');
+router.get('/admin/ai-prompt',requireAuth,adminOnly,(req,res)=>res.json({success:true,data:{prompt:AI_PROMPT}}));
 router.get('/admin/:date',requireAuth,adminOnly,asyncHandler(controller.get));
 router.put('/admin',requireAuth,adminOnly,validate(schema),asyncHandler(controller.save));
 router.put('/admin/save',requireAuth,adminOnly,validate(schema),asyncHandler(controller.save));

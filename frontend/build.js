@@ -24,7 +24,7 @@ esbuild.buildSync({
     'process.env.NODE_ENV': JSON.stringify(process.env.VERCEL === '1' ? 'production' : 'development'),
   },
 });
-for (const name of ['index.html', 'style.css', 'paper.css', 'script.js', 'admin.js', 'public-pages.js', 'job-details.js', 'board-details.js', 'job-content.js', 'job-format.js', 'youtube-video.js', 'i18n.js', 'offline-connectivity.js', 'daily-learning.js', 'daily-learning.css', 'paper-ui.js', 'page-i18n.js', 'data.json', 'logo.png'])
+for (const name of ['index.html', 'style.css', 'paper.css', 'script.js', 'admin.js', 'public-pages.js', 'job-details.js', 'board-details.js', 'job-content.js', 'job-format.js', 'daily-format.js', 'youtube-video.js', 'i18n.js', 'offline-connectivity.js', 'daily-learning.js', 'daily-learning.css', 'paper-ui.js', 'page-i18n.js', 'data.json', 'logo.png'])
   fs.copyFileSync(path.join(root, name), path.join(output, name));
 fs.cpSync(path.join(root, 'locales'), path.join(output, 'locales'), { recursive: true });
 for (const name of ['favicon.ico', 'favicon-16x16.png', 'favicon-32x32.png', 'favicon-48x48.png', 'favicon-192x192.png', 'favicon-512x512.png'])
@@ -52,6 +52,10 @@ esbuild.buildSync({
 });
 for (const name of ['index.html', 'typing.js'])
   fs.copyFileSync(path.join(root, 'typing', name), path.join(output, 'typing', name));
+// Daily Learning page.
+fs.mkdirSync(path.join(output, 'daily-learning'), { recursive: true });
+for (const name of ['index.html', 'page.js'])
+  fs.copyFileSync(path.join(root, 'daily-learning', name), path.join(output, 'daily-learning', name));
 // PDF rendering for "Compress PDF" (patched pdfjs-dist), loaded only when used.
 fs.mkdirSync(path.join(output, 'tools', 'pdfjs'), { recursive: true });
 for (const name of ['pdf.min.mjs', 'pdf.worker.min.mjs'])
@@ -86,7 +90,7 @@ for (const page of ['index.html', path.join('tools', 'index.html'), path.join('t
 }
 fs.writeFileSync(path.join(output, 'api-config.js'), `window.JPEDIA_CONFIG = Object.freeze({ API_BASE_URL: ${JSON.stringify(apiBase.replace(/\/$/, ''))} });\n`);
 const canonicalHost = 'https://www.setbget.in';
-const publicRoutes = ['/', '/jobs', '/communities', '/faqs', '/boards', '/services', '/services/preparation', '/services/eligibility', '/privacy', '/terms', '/about', '/contact', '/tools/', '/typing/'];
+const publicRoutes = ['/', '/jobs', '/communities', '/faqs', '/boards', '/services', '/services/preparation', '/services/eligibility', '/daily-learning/', '/privacy', '/terms', '/about', '/contact', '/tools/', '/typing/'];
 const escapeXml = value => String(value).replace(/[<>&'\"]/g, char => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '\"': '&quot;' })[char]);
 async function writeSitemap() {
   const urls = new Set(publicRoutes.map(route => `${canonicalHost}${route}`));

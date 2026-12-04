@@ -15,7 +15,7 @@
   const root = document.createElement('section');
   root.className = 'section daily-learning-section';
   root.id = 'daily-learning';
-  root.innerHTML = '<div class="section-heading"><div class="daily-learning-heading"><span class="daily-kicker">YOUR DAILY EDGE</span><h2>Daily Learning</h2><p>Swipe right if you knew it, left to see it again.</p></div><span class="daily-date" data-daily-date></span></div><div class="daily-host"><p class="daily-empty">Loading today’s learning cards…</p></div>';
+  root.innerHTML = '<div class="section-heading"><div class="daily-learning-heading"><span class="daily-kicker">YOUR DAILY EDGE</span><h2>Daily Learning</h2><p>Swipe right if you knew it, left to see it again.</p></div><span class="daily-date" data-daily-date></span><a class="small-btn" href="/daily-learning/">Calendar and past days →</a></div><div class="daily-host"><p class="daily-empty">Loading today’s learning cards…</p></div>';
   const home = document.querySelector('#home');
   if (!home) return;
   const slot = home.querySelector('#dailyLearningSlot');
