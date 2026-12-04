@@ -112,7 +112,6 @@
       if (mark) state.marked[state.current] = true; else delete state.marked[state.current];
       const last = state.current === questions.length - 1;
       go(last ? state.current : state.current + 1);
-      if (last) confirmSubmit();
     }
     function render() {
       const q = questions[state.current];
@@ -133,11 +132,11 @@
       qbody.replaceChildren(el("div", "", q.text), options);
       qbody.scrollTop = 0;
       const left = el("div"), right = el("div");
-      // The last question has nowhere to go next, so its buttons save and open the submit summary.
+      // The last question has nowhere to go next; its buttons only save. Submit Test is the one way to finish.
       const last = state.current === questions.length - 1;
-      left.append(button(last ? "Mark for Review & Submit" : "Mark for Review & Next", "btn purple", () => record(true)), button("Clear Response", "btn", () => { picked = undefined; delete state.answers[state.current]; save(); render(); }));
+      left.append(button(last ? "Mark for Review" : "Mark for Review & Next", "btn purple", () => record(true)), button("Clear Response", "btn", () => { picked = undefined; delete state.answers[state.current]; save(); render(); }));
       const back = button("Back", "btn light", () => go(state.current - 1)); back.disabled = state.current === 0;
-      right.append(back, button(last ? "Save & Submit" : "Save & Next", "btn green", () => record(false)));
+      right.append(back, button(last ? "Save" : "Save & Next", "btn green", () => record(false)));
       // The side panel (with its Submit button) is hidden on narrow screens, so offer Submit here too.
       right.append(button("Submit Test", "btn primary narrow-only", confirmSubmit));
       actions.replaceChildren(left, right);
