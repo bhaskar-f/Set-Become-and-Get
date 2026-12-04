@@ -787,8 +787,11 @@
       );
     const sections = el("div", "job-detail-sections");
     renderEligibilityCheck(sections, job, user);
-    if (Array.isArray(job.contentDocument) && job.contentDocument.length && window.JInfoJobContent)
-      sections.append(window.JInfoJobContent.renderDocument(job.contentDocument));
+    if (Array.isArray(job.contentDocument) && job.contentDocument.length && window.JInfoJobContent) {
+      const articleSection = el("section", "job-detail-section job-article");
+      articleSection.append(window.JInfoJobContent.renderDocument(job.contentDocument));
+      sections.append(articleSection);
+    }
     else if (job.description) section(sections, t("jobDetails.aboutRecruitment")).append(el("p", "", job.description));
     renderHowToApplyVideo(sections, job);
     listSection(sections, t("jobDetails.syllabus"), job.syllabusResources);
