@@ -2377,3 +2377,6 @@ html.in-app body:not(#_) footer.site-footer, html.in-app body:not(#_) footer.pap
 .app-info-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 10px; }
 .app-info-links a { min-height: 44px; display: inline-flex; align-items: center; color: var(--ink); font-weight: 600; }
 html.in-app .social-strip > p:last-child { max-width: 36ch; font-weight: 400; letter-spacing: 0; text-transform: none; }
+
+/* ---------- Get the app ---------- */
+.app-download { display: inline-flex; align-items: center; min-height: 52px; padding: 0 30px; border-radius: 999px; background: var(--sindoor); color: var(--ink); font-weight: 700; text-decoration: none; }
