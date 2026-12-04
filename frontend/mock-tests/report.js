@@ -73,6 +73,7 @@
   function mistakeCard(mistake, onLearned) {
     const card = el("article", "mock-card"), options = el("div", "report-options"), feedback = el("p");
     card.append(el("span", "mock-label", `${mistake.topic} · ${mistake.title}`), el("p", "report-question", mistake.text), options, feedback);
+    if (mistake.image && /^https:\/\//i.test(mistake.image)) { const img = el("img"); img.src = mistake.image; img.alt = "Figure for this question"; img.style.maxWidth = "100%"; options.before(img); }
     mistake.options.forEach((text, i) => options.append(button(text, "mock-chip", () => {
       const right = i === mistake.answer;
       feedback.textContent = `${right ? "Correct." : `Not quite. The answer is: ${mistake.options[mistake.answer]}.`} ${mistake.explanation}`;

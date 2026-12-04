@@ -25,3 +25,11 @@ test("catalogue copies match, and unknown exam names are flagged", () => {
   assert.deepEqual(F.parseAnswer(F.toAnswer(sample), { exams }).warnings, []);
   assert.ok(F.parseAnswer(F.toAnswer({ ...sample, exam: "Made Up" }), { exams }).warnings.some((w) => /not in the exam list/.test(w)));
 });
+
+test("question bank removes duplicates and builds a test by topic", () => {
+  const bank = F.questionBank([sample, sample]);
+  assert.equal([...bank.values()].reduce((n, list) => n + list.length, 0), 20);
+  const sections = F.buildFromBank(bank, { Percentages: 5, Synonyms: 1 }, () => 0);
+  assert.deepEqual(sections.map((s) => [s.name, s.questions.length]), [["Quantitative Aptitude", 1], ["English", 1]]);
+  assert.equal("section" in sections[0].questions[0], false);
+});

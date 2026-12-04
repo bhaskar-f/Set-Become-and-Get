@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 const { Schema } = mongoose;
-const question = new Schema({ text: String, options: [String], answer: Number, explanation: String, topic: String, difficulty: String }, { _id: false });
+const question = new Schema({ text: String, options: [String], answer: Number, explanation: String, topic: String, difficulty: String, image: String }, { _id: false });
 const section = new Schema({ name: String, minutes: Number, questions: [question] }, { _id: false });
 const mockTest = new Schema({
   slug: { type: String, required: true, unique: true },

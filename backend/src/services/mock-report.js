@@ -32,7 +32,7 @@ function buildReport(records) {
     }
   }
   const mistakes = [...latest.values()].filter(({ right, item }) => !right && !item.learned).slice(0, 100)
-    .map(({ record, item }) => ({ slug: record.slug, index: item.index, title: record.title, topic: item.topic || item.section || 'Other', text: item.text, options: item.options, answer: item.answer, chosen: item.chosen, explanation: item.explanation || '' }));
+    .map(({ record, item }) => ({ slug: record.slug, index: item.index, title: record.title, topic: item.topic || item.section || 'Other', text: item.text, image: item.image || '', options: item.options, answer: item.answer, chosen: item.chosen, explanation: item.explanation || '' }));
   return {
     tests: records.length, attempted, correct, accuracy: attempted ? Math.round((correct / attempted) * 100) : 0, negativeLost: round(negativeLost), levels,
     topics: finish(topics), sections: finish(sections), mistakes,

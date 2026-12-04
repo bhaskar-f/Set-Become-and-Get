@@ -11,7 +11,7 @@ const questionCount = (test) => test.sections.reduce((total, section) => total +
 const summary = (test) => ({ slug: test.slug, title: test.title, exam: test.exam, durationMinutes: test.durationMinutes, marksCorrect: test.marksCorrect, negativeMarks: test.negativeMarks, questions: questionCount(test), sections: test.sections.map((s) => s.name), published: test.published,
   kind: test.kind || 'practice', date: test.date, phase: phaseOf(test), ...(windowOf(test) || {}), interface: interfaceFor(test.exam) });
 // The paper as a candidate sees it: no correct answers or explanations.
-const paper = (test) => ({ ...summary(test), instructions: test.instructions, sections: test.sections.map((s) => ({ name: s.name, minutes: s.minutes, questions: s.questions.map((q) => ({ text: q.text, options: q.options })) })) });
+const paper = (test) => ({ ...summary(test), instructions: test.instructions, sections: test.sections.map((s) => ({ name: s.name, minutes: s.minutes, questions: s.questions.map((q) => ({ text: q.text, options: q.options, image: q.image || '' })) })) });
 
 // answers: { "0": 2, "5": 0 } keyed by the question's position across all sections.
 function score(test, answers = {}) {
@@ -23,7 +23,7 @@ function score(test, answers = {}) {
       if (chosen === null) result.skipped += 1;
       else if (chosen === q.answer) { result.correct += 1; correct += 1; }
       else { result.wrong += 1; wrong += 1; }
-      result.questions.push({ text: q.text, options: q.options, answer: q.answer, chosen, explanation: q.explanation || '', topic: q.topic || '', difficulty: q.difficulty || '' });
+      result.questions.push({ text: q.text, options: q.options, answer: q.answer, chosen, explanation: q.explanation || '', topic: q.topic || '', difficulty: q.difficulty || '', image: q.image || '' });
       index += 1;
     }
     return result;
@@ -44,7 +44,7 @@ async function remember(req, test, result) {
   if (!req.user || req.user.role !== 'USER') return;
   const questions = test.sections.flatMap((section) => section.questions.map((q) => ({ q, section: section.name })));
   const answered = result.sections.flatMap((s) => s.questions);
-  const items = questions.map(({ q, section }, i) => ({ index: i, section, topic: q.topic || '', difficulty: q.difficulty || '', chosen: answered[i].chosen, answer: q.answer, seconds: secondsFor(req.body.times, i), text: q.text, options: q.options, explanation: q.explanation || '' }));
+  const items = questions.map(({ q, section }, i) => ({ index: i, section, topic: q.topic || '', difficulty: q.difficulty || '', chosen: answered[i].chosen, answer: q.answer, seconds: secondsFor(req.body.times, i), text: q.text, options: q.options, explanation: q.explanation || '', image: q.image || '' }));
   const closes = phaseOf(test) === 'live' ? windowOf(test).closesAt : new Date();
   try { await MockRecord.create({ user: req.user._id, slug: test.slug, title: test.title, exam: test.exam, score: result.score, maxScore: result.maxScore, negativeMarks: test.negativeMarks, visibleFrom: closes, items }); }
   catch (error) { console.error({ event: 'mock_record_failure', code: error.code || error.name }); }
@@ -93,7 +93,7 @@ const finish = async (req, res) => {
   const inTime = now.getTime() <= attempt.deadline.getTime() + GRACE_MS;
   const staff = req.user.role !== 'USER';
   // Claim the attempt atomically so a double submit cannot score twice.
-  const saved = await MockAttempt.findOneAndUpdate({ _id: attempt._id, submittedAt: null }, { $set: { submittedAt: now, answers: req.body.answers, score: result.score, maxScore: result.maxScore, correct: result.correct, wrong: result.wrong, timeSeconds: Math.round((Math.min(now, attempt.deadline) - attempt.startedAt) / 1000), ranked: inTime && !staff } }, { new: true });
+  const saved = await MockAttempt.findOneAndUpdate({ _id: attempt._id, submittedAt: null }, { $set: { submittedAt: now, answers: req.body.answers, times: req.body.times || {}, score: result.score, maxScore: result.maxScore, correct: result.correct, wrong: result.wrong, timeSeconds: Math.round((Math.min(now, attempt.deadline) - attempt.startedAt) / 1000), ranked: inTime && !staff } }, { new: true });
   if (!saved) throw new AppError(409, 'ALREADY_ATTEMPTED', 'You have already taken this test.');
   await remember(req, test, result);
   success(res, { ...forStatus(test, result), ranked: saved.ranked, late: !inTime });
@@ -102,7 +102,7 @@ const myResult = async (req, res) => {
   const test = await published(req.params.slug);
   const attempt = await MockAttempt.findOne({ slug: test.slug, user: req.user._id }).lean();
   if (!attempt?.submittedAt) return success(res, null);
-  success(res, { ...forStatus(test, score(test, attempt.answers || {})), ranked: attempt.ranked });
+  success(res, { ...forStatus(test, score(test, attempt.answers || {})), ranked: attempt.ranked, times: attempt.times || null });
 };
 // Visible after you have submitted, or to anyone once the window has closed.
 const leaderboard = async (req, res) => {
@@ -112,9 +112,14 @@ const leaderboard = async (req, res) => {
   const mine = req.user ? await MockAttempt.findOne({ slug: test.slug, user: req.user._id }).lean() : null;
   if (phase === 'live' && !mine?.submittedAt) return success(res, { available: false, entries: [] });
   const top = await MockAttempt.find({ slug: test.slug, ranked: true }).sort({ score: -1, timeSeconds: 1, submittedAt: 1 }).limit(50).lean();
-  let myRank = null;
+  let myRank = null, percentile = null;
   if (mine?.ranked) myRank = 1 + await MockAttempt.countDocuments({ slug: test.slug, ranked: true, $or: [{ score: { $gt: mine.score } }, { score: mine.score, timeSeconds: { $lt: mine.timeSeconds } }] });
-  success(res, { available: true, final: phase === 'closed', myRank, entries: top.map((a, i) => ({ rank: i + 1, name: a.displayName, score: a.score, maxScore: a.maxScore, timeSeconds: a.timeSeconds, me: Boolean(mine && String(a._id) === String(mine._id)) })) });
+  // Share of the other ranked candidates you finished ahead of. Needs at least five to mean anything.
+  if (myRank) {
+    const total = await MockAttempt.countDocuments({ slug: test.slug, ranked: true });
+    if (total >= 5) percentile = Math.round(((total - myRank) / (total - 1)) * 100);
+  }
+  success(res, { available: true, final: phase === 'closed', myRank, percentile, entries: top.map((a, i) => ({ rank: i + 1, name: a.displayName, score: a.score, maxScore: a.maxScore, timeSeconds: a.timeSeconds, me: Boolean(mine && String(a._id) === String(mine._id)) })) });
 };
 const me = async (req, res) => {
   const attempts = await MockAttempt.find({ user: req.user._id, submittedAt: { $ne: null } }).sort({ submittedAt: -1 }).limit(400).lean();

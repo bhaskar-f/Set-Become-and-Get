@@ -157,7 +157,7 @@
         label.append(radio, el("span", "", text));
         options.append(label);
       });
-      qbody.replaceChildren(el("div", "", q.text), options);
+      qbody.replaceChildren(el("div", "", q.text), ...figure(q), options);
       qbody.scrollTop = 0;
       const left = el("div"), right = el("div");
       // The last question has nowhere to go next; its buttons only save. Submit Test is the one way to finish.
@@ -237,6 +237,11 @@
     tick();
   }
 
+  const figure = (q) => {
+    if (!q.image || !/^https:\/\//i.test(q.image)) return [];
+    const img = el("img", "figure"); img.src = q.image; img.alt = "Figure for this question";
+    return [img];
+  };
   // A ring of coloured parts: each is [share of the circle from 0 to 1, colour].
   function ring(parts, big, small) {
     const NS = "http://www.w3.org/2000/svg", size = 2 * Math.PI * 52;
@@ -313,6 +318,16 @@
     const links = el("p", "links");
     if (!test.locked && !test.ranked) links.append(button("Take the test again", "btn primary", () => showInstructions(test)));
     links.append(link("See your overall report", "/mock-tests/report.html"));
+    // Shares only the test name and score, never answers or account details.
+    const share = button("Share my score", "btn", async () => {
+      const text = `I scored ${result.score}/${result.maxScore} in ${test.title} on Set Become Get.`;
+      const url = `${location.origin}/mock-tests/exam.html?test=${encodeURIComponent(slug)}`;
+      try {
+        if (navigator.share) await navigator.share({ text, url });
+        else { await navigator.clipboard.writeText(`${text} ${url}`); share.textContent = "Copied"; }
+      } catch (error) { if (error.name !== "AbortError") share.textContent = "Could not share"; }
+    });
+    links.append(share);
     page.append(links);
     if (result.solutionsHidden) page.append(el("p", "", "Correct answers, topics and explanations open when this test closes."));
     else {
@@ -323,7 +338,7 @@
         const shown = questions.filter(test_);
         list.replaceChildren(...shown.map((q) => {
           const item = el("div", "review");
-          item.append(el("strong", "", `Q${q.number}. `), document.createTextNode(q.text));
+          item.append(el("strong", "", `Q${q.number}. `), document.createTextNode(q.text), ...figure(q));
           item.append(el("div", "meta", [q.section, q.topic, q.difficulty, times ? `${q.seconds}s` : ""].filter(Boolean).join(" · ")));
           item.append(el("div", q.chosen === q.answer ? "right" : q.chosen === null ? "" : "wrong", `Your answer: ${q.chosen === null ? "not answered" : q.options[q.chosen]}`));
           item.append(el("div", "right", `Correct answer: ${q.options[q.answer]}`));
@@ -373,7 +388,7 @@
     try { data = await api(`/${encodeURIComponent(slug)}/leaderboard`); } catch { return; }
     if (!data.available) return;
     host.append(el("h2", "", data.final ? "Final leaderboard" : "Leaderboard so far"));
-    if (data.myRank) host.append(el("p", "", `Your rank: ${data.myRank}`));
+    if (data.myRank) host.append(el("p", "", `Your rank: ${data.myRank}${data.percentile === null ? "" : ` · ahead of ${data.percentile}% of candidates`}`));
     if (!data.entries.length) return host.append(el("p", "", "No ranked attempts yet."));
     const table = el("table"), head = el("tr");
     ["Rank", "Name", "Score", "Time"].forEach((t) => head.append(el("th", "", t)));
@@ -384,7 +399,7 @@
   async function showMine(test) {
     try {
       const result = await api(`/${encodeURIComponent(slug)}/result`);
-      if (result) return showResult(test, result);
+      if (result) return showResult(test, result, result.times);
     } catch { /* signed out or no attempt: fall through to the instructions */ }
     showInstructions(test);
   }
@@ -398,7 +413,7 @@
       return app.replaceChildren(bar(test.title, link("All mock tests", "/mock-tests/")), page);
     }
     if (test.kind !== "practice") {
-      try { const mine = await api(`/${encodeURIComponent(slug)}/result`); if (mine) return showResult(test, mine); } catch { /* not signed in */ }
+      try { const mine = await api(`/${encodeURIComponent(slug)}/result`); if (mine) return showResult(test, mine, mine.times); } catch { /* not signed in */ }
     }
     const saved = store.get();
     // A ranked attempt is resumed through start(), which returns the server's deadline.

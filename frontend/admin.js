@@ -3157,6 +3157,34 @@
     kind.addEventListener("change", showSchedule);
     showSchedule();
     const schedule = () => ({ kind: kind.value, date: kind.value === "practice" ? "" : date.value, ...(kind.value === "weekly" ? { startTime: startTime.value, windowHours: Number(hours.value) } : {}) });
+    // Build a test from questions already saved in other tests.
+    const bankBox = el("details", "admin-paste-extras");
+    bankBox.append(el("summary", "", "Or build from the question bank"));
+    const bankBody = el("div", "admin-paste-extras-fields");
+    bankBox.append(bankBody);
+    left.prepend(bankBox);
+    function renderBank() {
+      const bank = F.questionBank(saved);
+      bankBody.replaceChildren();
+      if (!bank.size) { bankBody.append(el("p", "admin-muted", "Save a test first. Its questions then appear here.")); return; }
+      bankBody.append(el("p", "admin-muted", "Choose how many questions to take from each topic. The new test appears in the box below for you to check."));
+      const title = field(bankBody, "Title of the new test", "bankTitle", "text", "");
+      const examPick = el("select");
+      examPick.setAttribute("aria-label", "Exam");
+      exams.forEach((name) => examPick.append(new Option(name, name)));
+      const minutes = field(bankBody, "Duration (minutes)", "bankMinutes", "number", 15, { min: 1, max: 300 });
+      bankBody.append(examPick);
+      const inputs = [...bank].map(([topic, list]) => [topic, field(bankBody, `${topic} (${list.length} available)`, "bankCount", "number", 0, { min: 0, max: list.length })]);
+      bankBody.append(button("Build test", () => {
+        const counts = Object.fromEntries(inputs.map(([topic, input]) => [topic, Number(input.value) || 0]));
+        const sections = F.buildFromBank(bank, counts);
+        if (title.value.trim().length < 3 || !sections.length) { feedback.replaceChildren(notice("Give a title and choose at least one question.", "is-error")); return; }
+        const slug = `${title.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60)}-${Date.now().toString(36)}`;
+        answer.value = F.toAnswer({ title: title.value.trim(), slug, exam: examPick.value, durationMinutes: Number(minutes.value) || 15, marksCorrect: 2, negativeMarks: 0.5, instructions: [], sections });
+        feedback.replaceChildren(notice("Built from the question bank. Check it, then save or publish.", "is-success"));
+        refresh();
+      }, "is-secondary"));
+    }
     const checks = el("div", "admin-paste-checks"), preview = el("div", "admin-paste-preview");
     right.append(el("h2", "", "Checks"), checks, el("h2", "", "Preview"), preview);
     const feedback = el("div", "admin-form-feedback"), actions = el("div", "admin-form-actions");
@@ -3203,7 +3231,9 @@
           const card = el("article", "admin-daily-card"), ol = el("ol");
           ol.type = "A";
           q.options.forEach((option, n) => ol.append(el("li", "", n === q.answer ? `${option}  ✓ correct` : option)));
-          card.append(el("h3", "", `${i + 1}. ${q.text}`), ol, el("p", "admin-muted", q.explanation));
+          card.append(el("h3", "", `${i + 1}. ${q.text}`));
+          if (q.image) { const img = el("img", "admin-question-image"); img.src = q.image; img.alt = "Question figure"; card.append(img); }
+          card.append(ol, el("p", "admin-muted", q.explanation));
           preview.append(card);
         });
       });
@@ -3226,6 +3256,7 @@
       history.replaceChildren(el("h2", "", "Saved tests"));
       try {
         saved = (await api("/mock-tests/admin/list")).data;
+        renderBank();
         if (!saved.length) history.append(el("p", "admin-muted", "No tests yet."));
         saved.forEach((item) => {
           const row = el("div", "admin-list-row");

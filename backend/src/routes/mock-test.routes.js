@@ -8,7 +8,7 @@ const { adminOnly } = require('../middleware/role.middleware');
 const { validate } = require('../middleware/validate.middleware');
 const c = require('../controllers/mock-test.controller');
 
-const question = z.object({ text: z.string().trim().min(2).max(2000), options: z.array(z.string().trim().min(1).max(500)).min(2).max(5), answer: z.number().int().min(0), explanation: z.string().max(2000).optional(), topic: z.string().trim().max(60).optional(), difficulty: z.enum(['easy','medium','hard']).or(z.literal('')).optional() }).strict()
+const question = z.object({ text: z.string().trim().min(2).max(2000), options: z.array(z.string().trim().min(1).max(500)).min(2).max(5), answer: z.number().int().min(0), explanation: z.string().max(2000).optional(), topic: z.string().trim().max(60).optional(), difficulty: z.enum(['easy','medium','hard']).or(z.literal('')).optional(), image: z.string().url().max(1000).refine((u) => u.startsWith('https://'), 'Image links must use HTTPS.').or(z.literal('')).optional() }).strict()
   .refine((q) => q.answer < q.options.length, { message: 'The answer must be one of the options.', path: ['answer'] });
 const test = z.object({
   slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(80), title: z.string().trim().min(3).max(160), exam: z.string().max(80).optional(),

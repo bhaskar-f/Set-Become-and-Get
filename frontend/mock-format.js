@@ -23,7 +23,8 @@
       const name = text(section?.name) || `Section ${s + 1}`;
       const questions = (Array.isArray(section?.questions) ? section.questions : []).map((q, i) => {
         const label = `${name}, question ${i + 1}`;
-        const item = { text: text(q?.text), options: (Array.isArray(q?.options) ? q.options : []).map(text), answer: q?.answer, explanation: text(q?.explanation), topic: text(q?.topic), difficulty: ["easy", "medium", "hard"].includes(q?.difficulty) ? q.difficulty : "" };
+        const item = { text: text(q?.text), options: (Array.isArray(q?.options) ? q.options : []).map(text), answer: q?.answer, explanation: text(q?.explanation), topic: text(q?.topic), difficulty: ["easy", "medium", "hard"].includes(q?.difficulty) ? q.difficulty : "", image: text(q?.image) };
+        if (item.image && !/^https:\/\//i.test(item.image)) errors.push(`${label}: image link must start with https://.`);
         count += 1;
         if (item.text.length < 2) errors.push(`${label}: no question text.`);
         if (item.options.length < 2 || item.options.length > 5 || item.options.some((o) => !o)) errors.push(`${label}: give 2 to 5 non-empty options.`);
@@ -50,6 +51,32 @@
     if (exams.length && !exams.includes(test.exam)) warnings.push(`Exam "${test.exam || "(none)"}" is not in the exam list, so it will show under General practice.`);
     return { test, errors, warnings };
   }
+  // Every distinct question in the saved tests, grouped by topic.
+  function questionBank(tests) {
+    const topics = new Map(), seen = new Set();
+    for (const test of tests) for (const section of test.sections || []) for (const q of section.questions || []) {
+      const key = `${q.text}|${(q.options || []).join("|")}|${q.image || ""}`.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const topic = q.topic || section.name;
+      if (!topics.has(topic)) topics.set(topic, []);
+      topics.get(topic).push({ ...q, section: section.name });
+    }
+    return new Map([...topics].sort(([a], [b]) => a.localeCompare(b)));
+  }
+  // Picks the requested number per topic and groups the picks back into their sections.
+  function buildFromBank(bank, counts, random = Math.random) {
+    const sections = new Map();
+    for (const [topic, wanted] of Object.entries(counts)) {
+      const pool = [...(bank.get(topic) || [])];
+      for (let i = 0; i < wanted && pool.length; i++) {
+        const [{ section, ...question }] = pool.splice(Math.floor(random() * pool.length), 1);
+        if (!sections.has(section)) sections.set(section, []);
+        sections.get(section).push(question);
+      }
+    }
+    return [...sections].map(([name, questions]) => ({ name, questions }));
+  }
   const toAnswer = ({ published, kind, date, startTime, windowHours, ...test }) => `\`\`\`json\n${JSON.stringify(test, null, 2)}\n\`\`\``;
-  return { parseAnswer, toAnswer };
+  return { parseAnswer, toAnswer, questionBank, buildFromBank };
 });

@@ -9,6 +9,7 @@ Reply with EXACTLY one fenced ```json block and nothing else.
 4. Avoid facts that change over time (current office holders, recent rankings) unless I give you a source.
 5. Follow the exam's marking scheme if I give it.
 7. Every question needs a "topic" (short and consistent, such as "Percentages" or "Coding-Decoding") and a "difficulty" of easy, medium or hard.
+8. For a figure question, add "image" with an https link I give you. Never invent an image link.
 6. Only for exams with sectional timing, add "minutes" to every section.
 
 ## Format
