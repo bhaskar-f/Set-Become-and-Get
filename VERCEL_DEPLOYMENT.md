@@ -26,7 +26,7 @@ Local frontend: `cd frontend && npm run build` then serve `frontend/public` with
 - Framework Preset: Other
 - Build Command: leave empty (no compile step)
 - Install Command: default `npm install`
-- The Function entrypoint is `backend/api/[...path].js`; it initializes the cached MongoDB connection and Atlas Search index once per warm instance, then passes every `/api/*` request to the existing Express app.
+- The Function entrypoint is `backend/api/index.js`; it initializes the cached MongoDB connection and Atlas Search index once per warm instance, then passes every `/api/*` request to the existing Express app.
 - Local server: `npm run dev` from the repository root uses the root `.env` and starts the combined Express/frontend experience on port 3000. If running the backend package directly with `cd backend && npm install && npm run dev`, copy `backend/.env.example` to `backend/.env` first. For separate frontend/backend local origins, run the root backend command and serve `frontend/public` on `http://localhost:5500`.
 - Select the Vercel Function region after checking the actual MongoDB Atlas cluster region in Atlas. Place the API function in the closest supported Vercel region to that cluster; this repository does not infer or hardcode the Atlas region because the cluster location is account-specific. The frontend stays globally served by Vercel's CDN.
 

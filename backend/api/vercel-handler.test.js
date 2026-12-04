@@ -12,7 +12,9 @@ test('split Vercel projects have independent static and Express roots with prote
   assert.ok(frontend.rewrites.some(rule => rule.source === '/admin/:path*'));
   assert.ok(frontend.rewrites.some(rule => rule.source === '/jobs/:id'));
   assert.ok(fs.existsSync(path.join(__dirname, '..', '..', 'frontend', 'build.js')));
-  assert.ok(fs.existsSync(path.join(__dirname, '[...path].js')));
+  assert.ok(fs.existsSync(path.join(__dirname, 'index.js')));
+  assert.equal(backend.framework, null);
+  assert.deepEqual(backend.rewrites, [{ source: '/api/(.*)', destination: '/api/index' }]);
   assert.deepEqual(backend.crons.map(job => job.path), [
     '/api/cron/recruitment', '/api/cron/application-reminders',
     '/api/cron/deadline-notifications', '/api/cron/expire-jobs',
