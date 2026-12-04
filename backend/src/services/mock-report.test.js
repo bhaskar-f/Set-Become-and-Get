@@ -11,6 +11,7 @@ test('report finds weak topics, negative marks and current mistakes', () => {
   assert.equal(report.topics[0].name, 'Ratio');
   assert.deepEqual([report.topics[0].accuracy, report.topics[0].skipped], [0, 1]);
   assert.deepEqual(report.mistakes.map((m) => m.index), [1]);
+  assert.deepEqual(report.levels.unrated, { attempted: 3, correct: 1, total: 4 });
 });
 
 test('a learned mistake leaves the notebook', () => {

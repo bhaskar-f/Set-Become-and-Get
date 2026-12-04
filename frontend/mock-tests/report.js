@@ -29,6 +29,47 @@
     });
     return card;
   }
+  // A ring drawn with SVG circles: each part is [share of the circle from 0 to 1, colour].
+  function ring(parts, big, small, label) {
+    const NS = "http://www.w3.org/2000/svg", size = 2 * Math.PI * 52;
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 120 120"); svg.setAttribute("class", "report-ring"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", label);
+    const circle = (colour, length, offset) => {
+      const c = document.createElementNS(NS, "circle");
+      for (const [key, value] of Object.entries({ cx: 60, cy: 60, r: 52, fill: "none", stroke: colour, "stroke-width": 11, "stroke-dasharray": `${length} ${size}`, "stroke-dashoffset": -offset, transform: "rotate(-90 60 60)" })) c.setAttribute(key, value);
+      svg.append(c);
+    };
+    circle("var(--rule-soft)", size, 0);
+    let used = 0;
+    parts.forEach(([share, colour]) => { if (share > 0) circle(colour, share * size, used * size); used += share; });
+    [[big, 62, "report-ring-big"], [small, 80, "report-ring-small"]].forEach(([text, y, cls]) => {
+      const node = document.createElementNS(NS, "text");
+      node.setAttribute("x", 60); node.setAttribute("y", y); node.setAttribute("text-anchor", "middle"); node.setAttribute("class", cls); node.textContent = text;
+      svg.append(node);
+    });
+    return svg;
+  }
+  const LEVELS = [["easy", "Easy", "#0f9d8f"], ["medium", "Medium", "#e8a317"], ["hard", "Hard", "#e0453a"], ["unrated", "Not rated", "#8a8278"]];
+  function rings(report) {
+    const total = LEVELS.reduce((sum, [key]) => sum + report.levels[key].total, 0) || 1;
+    const solved = el("div", "mock-card report-rings"), legend = el("div", "report-legend");
+    const parts = LEVELS.map(([key, , colour]) => [report.levels[key].correct / total, colour]);
+    LEVELS.forEach(([key, name, colour]) => {
+      const level = report.levels[key];
+      if (!level.total) return;
+      const row = el("p"), dot = el("span", "report-dot");
+      dot.style.background = colour;
+      row.append(dot, el("strong", "", name), el("span", "", `${level.correct} / ${level.total} correct`));
+      legend.append(row);
+    });
+    solved.append(ring(parts, String(report.correct), `of ${total} solved`, `${report.correct} of ${total} questions answered correctly`), legend);
+    const colour = report.accuracy >= 70 ? "#0f9d8f" : report.accuracy >= 40 ? "#e8a317" : "#e0453a";
+    const accuracy = el("div", "mock-card report-rings");
+    accuracy.append(ring([[report.accuracy / 100, colour]], `${report.accuracy}%`, "accuracy", `Accuracy ${report.accuracy} percent`), el("p", "", `Over ${report.attempted} answered question${report.attempted === 1 ? "" : "s"}.`));
+    const wrap = el("div", "mock-grid");
+    wrap.append(solved, accuracy);
+    return wrap;
+  }
   function mistakeCard(mistake, onLearned) {
     const card = el("article", "mock-card"), options = el("div", "report-options"), feedback = el("p");
     card.append(el("span", "mock-label", `${mistake.topic} · ${mistake.title}`), el("p", "report-question", mistake.text), options, feedback);
@@ -51,10 +92,10 @@
       return;
     }
     const stats = el("div", "mock-grid");
-    [[`${report.accuracy}%`, `accuracy over ${report.attempted} answered question${report.attempted === 1 ? "" : "s"}`], [String(report.tests), report.tests === 1 ? "test taken" : "tests taken"], [String(report.negativeLost), "marks lost to wrong answers"]].forEach(([value, text]) => {
+    [[String(report.tests), report.tests === 1 ? "test taken" : "tests taken"], [String(report.negativeLost), "marks lost to wrong answers"]].forEach(([value, text]) => {
       const card = el("div", "mock-card"); card.append(el("strong", "mock-big", value), el("p", "", text)); stats.append(card);
     });
-    const parts = [stats];
+    const parts = [rings(report), stats];
     const weakest = report.topics.find((t) => t.attempted && t.accuracy < 70);
     const mistakeList = el("div", "mock-grid"), filter = el("select", "mock-select");
     filter.setAttribute("aria-label", "Topic");

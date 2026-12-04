@@ -9,6 +9,7 @@ const finish = (map) => [...map.values()].map((b) => ({ name: b.name, attempted:
 
 function buildReport(records) {
   const topics = new Map(), sections = new Map(), latest = new Map();
+  const levels = Object.fromEntries(['easy', 'medium', 'hard', 'unrated'].map((name) => [name, { attempted: 0, correct: 0, total: 0 }]));
   let attempted = 0, correct = 0, negativeLost = 0;
   for (const record of records) {
     for (const item of record.items) {
@@ -20,7 +21,10 @@ function buildReport(records) {
         if (right) b.correct += 1;
       }
       if (answered) attempted += 1;
-      if (right) correct += 1;
+      const level = levels[item.difficulty] || levels.unrated;
+      level.total += 1;
+      if (answered) level.attempted += 1;
+      if (right) { level.correct += 1; correct += 1; }
       else if (answered) negativeLost += record.negativeMarks || 0;
       // The newest answer to a question decides whether it is still a mistake.
       const key = `${record.slug}:${item.index}`;
@@ -30,7 +34,7 @@ function buildReport(records) {
   const mistakes = [...latest.values()].filter(({ right, item }) => !right && !item.learned).slice(0, 100)
     .map(({ record, item }) => ({ slug: record.slug, index: item.index, title: record.title, topic: item.topic || item.section || 'Other', text: item.text, options: item.options, answer: item.answer, chosen: item.chosen, explanation: item.explanation || '' }));
   return {
-    tests: records.length, attempted, correct, accuracy: attempted ? Math.round((correct / attempted) * 100) : 0, negativeLost: round(negativeLost),
+    tests: records.length, attempted, correct, accuracy: attempted ? Math.round((correct / attempted) * 100) : 0, negativeLost: round(negativeLost), levels,
     topics: finish(topics), sections: finish(sections), mistakes,
     history: records.slice(0, 20).map((r) => ({ slug: r.slug, title: r.title, exam: r.exam, score: r.score, maxScore: r.maxScore, date: r.createdAt })).reverse(),
   };

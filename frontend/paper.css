@@ -2353,3 +2353,10 @@ body.admin-shell .admin-status { border: 1.5px solid var(--ink); border-radius: 
 .report-track span.is-weak { background: var(--sindoor); }
 .report-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .mock-card .report-question { color: var(--ink); font-size: 16px; white-space: pre-wrap; }
+.report-rings { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 20px; }
+.report-ring { width: 150px; height: 150px; flex: none; }
+.report-ring-big { font: 800 28px var(--font-heading); fill: var(--ink); }
+.report-ring-small { font: 600 11px var(--font-body); fill: var(--pencil); }
+.report-legend { display: flex; flex-direction: column; gap: 8px; }
+.report-legend p { display: flex; align-items: center; gap: 8px; margin: 0; }
+.report-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
