@@ -210,7 +210,7 @@
       try {
         const result = await api(`/${encodeURIComponent(slug)}/${test.ranked ? "finish" : "submit"}`, { method: "POST", body: JSON.stringify({ answers: state.answers, times: state.times }) });
         store.clear();
-        showResult(test, result);
+        showResult(test, result, state.times);
       } catch (error) {
         if (error.code === "ALREADY_ATTEMPTED") { store.clear(); return showMine(test); }
         save();
@@ -237,33 +237,110 @@
     tick();
   }
 
-  function showResult(test, result) {
+  // A ring of coloured parts: each is [share of the circle from 0 to 1, colour].
+  function ring(parts, big, small) {
+    const NS = "http://www.w3.org/2000/svg", size = 2 * Math.PI * 52;
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 120 120"); svg.setAttribute("class", "ring"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", `${big} ${small}`);
+    const circle = (colour, length, offset) => {
+      const c = document.createElementNS(NS, "circle");
+      for (const [key, value] of Object.entries({ cx: 60, cy: 60, r: 52, fill: "none", stroke: colour, "stroke-width": 11, "stroke-dasharray": `${length} ${size}`, "stroke-dashoffset": -offset, transform: "rotate(-90 60 60)" })) c.setAttribute(key, value);
+      svg.append(c);
+    };
+    circle("#e4e4e4", size, 0);
+    let used = 0;
+    parts.forEach(([share, colour]) => { if (share > 0) circle(colour, share * size, used * size); used += share; });
+    [[big, 62, "ring-big"], [small, 80, "ring-small"]].forEach(([text, y, cls]) => {
+      const node = document.createElementNS(NS, "text");
+      node.setAttribute("x", 60); node.setAttribute("y", y); node.setAttribute("text-anchor", "middle"); node.setAttribute("class", cls); node.textContent = text;
+      svg.append(node);
+    });
+    return svg;
+  }
+  const table = (headings, rows) => {
+    const wrap = el("div", "scroll"), t = el("table"), head = el("tr");
+    headings.forEach((h) => head.append(el("th", "", h)));
+    t.append(head);
+    rows.forEach((cells) => { const row = el("tr"); cells.forEach((v) => row.append(el("td", "", String(v)))); t.append(row); });
+    wrap.append(t);
+    return wrap;
+  };
+  const percent = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : "–");
+
+  // `times` (seconds per question) is only known right after submitting.
+  function showResult(test, result, times) {
     const page = el("main", "page");
-    page.append(el("h2", "", "Your result"), el("p", "score", `${result.score} / ${result.maxScore}`), el("p", "", `${result.correct} correct · ${result.wrong} wrong · ${result.skipped} not answered`));
-    const table = el("table"), head = el("tr");
-    ["Section", "Correct", "Wrong", "Not answered"].forEach((t) => head.append(el("th", "", t)));
-    table.append(head);
-    result.sections.forEach((s) => { const row = el("tr"); [s.name, s.correct, s.wrong, s.skipped].forEach((v) => row.append(el("td", "", String(v)))); table.append(row); });
-    page.append(table);
+    const attempted = result.correct + result.wrong;
+    const questions = result.sections.flatMap((s) => s.questions.map((q) => ({ ...q, section: s.name }))).map((q, i) => ({ ...q, number: i + 1, seconds: Math.round(times?.[i] || 0) }));
+    page.append(el("h2", "", "Your report"), el("p", "score", `${result.score} / ${result.maxScore}`));
+    const rings = el("div", "rings");
+    rings.append(
+      ring([[result.correct / result.total, "#2e9e5b"], [result.wrong / result.total, "#e0453a"]], `${result.correct}/${result.total}`, "correct"),
+      ring([[attempted ? result.correct / attempted : 0, "#337ab7"]], percent(result.correct, attempted), "accuracy"),
+      ring([[attempted / result.total, "#e8a317"]], `${attempted}/${result.total}`, "attempted"),
+    );
+    page.append(rings, el("p", "", `${result.correct} correct · ${result.wrong} wrong · ${result.skipped} not answered`));
+    const lost = Math.round(result.wrong * test.marksCorrect * 100) / 100, penalty = Math.round(result.wrong * test.negativeMarks * 100) / 100;
+    if (result.wrong) page.append(el("p", "", `Wrong answers: ${penalty} mark${penalty === 1 ? "" : "s"} lost to negative marking, and ${lost} mark${lost === 1 ? "" : "s"} you could have earned.`));
+    if (times) {
+      const total = Math.round(Object.values(times).reduce((a, b) => a + b, 0));
+      page.append(el("p", "", `Time used: ${mmss(total)} of ${test.durationMinutes}m, about ${Math.round(total / Math.max(1, attempted))}s per answered question.`));
+    }
     if (result.late) page.append(el("p", "", "Submitted after the time limit, so it is not ranked."));
+    page.append(el("h2", "", "Sections"), table(["Section", "Correct", "Wrong", "Not answered", "Accuracy"], result.sections.map((s) => [s.name, s.correct, s.wrong, s.skipped, percent(s.correct, s.correct + s.wrong)])));
+    const group = (key, fallback) => {
+      const map = new Map();
+      questions.forEach((q) => {
+        const name = q[key] || fallback(q);
+        const g = map.get(name) || { name, total: 0, correct: 0, tried: 0, seconds: 0 };
+        g.total += 1; g.seconds += q.seconds;
+        if (q.chosen !== null) g.tried += 1;
+        if (q.chosen === q.answer) g.correct += 1;
+        map.set(name, g);
+      });
+      return [...map.values()];
+    };
+    const rows = (groups) => groups.map((g) => [g.name, `${g.correct} of ${g.total}`, percent(g.correct, g.tried), ...(times ? [`${Math.round(g.seconds / g.total)}s`] : [])]);
+    const headings = (first) => [first, "Correct", "Accuracy", ...(times ? ["Avg time"] : [])];
+    if (questions.length) {
+      const topics = group("topic", (q) => q.section).sort((a, b) => a.correct / a.total - b.correct / b.total);
+      page.append(el("h2", "", "Topics, weakest first"), table(headings("Topic"), rows(topics)));
+      if (questions.some((q) => q.difficulty)) page.append(el("h2", "", "Difficulty"), table(headings("Level"), rows(group("difficulty", () => "not rated"))));
+    }
     const board = el("div");
     page.append(board);
     if (test.kind && test.kind !== "practice") showBoard(board);
-    if (!test.locked && !test.ranked) page.append(button("Take the test again", "btn primary", () => showInstructions(test)));
-    if (result.solutionsHidden) page.append(el("p", "", "Correct answers and explanations open when this test closes."));
-    else page.append(el("h2", "", "Solutions"));
-    let number = 0;
-    result.sections.forEach((s) => s.questions.forEach((q) => {
-      number += 1;
-      const item = el("div", "review");
-      item.append(el("strong", "", `Q${number}. `), document.createTextNode(q.text));
-      item.append(el("div", q.chosen === q.answer ? "right" : q.chosen === null ? "" : "wrong", `Your answer: ${q.chosen === null ? "not answered" : q.options[q.chosen]}`));
-      item.append(el("div", "right", `Correct answer: ${q.options[q.answer]}`));
-      if (q.explanation) item.append(el("div", "", q.explanation));
-      item.append(reportControl(number - 1));
-      page.append(item);
-    }));
-    page.append(link("See your weakness report", "/mock-tests/report.html"));
+    const links = el("p", "links");
+    if (!test.locked && !test.ranked) links.append(button("Take the test again", "btn primary", () => showInstructions(test)));
+    links.append(link("See your overall report", "/mock-tests/report.html"));
+    page.append(links);
+    if (result.solutionsHidden) page.append(el("p", "", "Correct answers, topics and explanations open when this test closes."));
+    else {
+      const list = el("div"), filters = el("div", "filters");
+      const kinds = [["All", () => true], ["Wrong", (q) => q.chosen !== null && q.chosen !== q.answer], ["Not answered", (q) => q.chosen === null], ["Correct", (q) => q.chosen === q.answer]];
+      const show = (name, test_) => {
+        filters.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.name === name)));
+        const shown = questions.filter(test_);
+        list.replaceChildren(...shown.map((q) => {
+          const item = el("div", "review");
+          item.append(el("strong", "", `Q${q.number}. `), document.createTextNode(q.text));
+          item.append(el("div", "meta", [q.section, q.topic, q.difficulty, times ? `${q.seconds}s` : ""].filter(Boolean).join(" · ")));
+          item.append(el("div", q.chosen === q.answer ? "right" : q.chosen === null ? "" : "wrong", `Your answer: ${q.chosen === null ? "not answered" : q.options[q.chosen]}`));
+          item.append(el("div", "right", `Correct answer: ${q.options[q.answer]}`));
+          if (q.explanation) item.append(el("div", "", q.explanation));
+          item.append(reportControl(q.number - 1));
+          return item;
+        }));
+        if (!shown.length) list.append(el("p", "", "Nothing here."));
+      };
+      kinds.forEach(([name, match]) => {
+        const b = button(`${name} (${questions.filter(match).length})`, "btn", () => show(name, match));
+        b.dataset.name = name;
+        filters.append(b);
+      });
+      page.append(el("h2", "", "Solutions"), filters, list);
+      show("All", kinds[0][1]);
+    }
     app.replaceChildren(bar(test.title, link("All mock tests", "/mock-tests/")), page);
     scrollTo(0, 0);
   }

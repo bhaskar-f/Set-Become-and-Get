@@ -83,3 +83,13 @@ tr.me td { background: #fff3cd; font-weight: 700; }
 .screen-general .sections { border-bottom-color: #2f4f3e; }
 .screen-general .side { background: #f4f4f0; }
 .screen-general .side h2 { background: #2f4f3e; }
+/* After-test report */
+.rings { display: flex; flex-wrap: wrap; gap: 20px; margin: 12px 0; }
+.ring { width: 140px; height: 140px; }
+.ring-big { font: 700 24px Arial, sans-serif; fill: #222; }
+.ring-small { font: 12px Arial, sans-serif; fill: #555; }
+.scroll { overflow-x: auto; }
+.links { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filters .btn[aria-pressed="true"] { background: #22456b; border-color: #22456b; color: #fff; }
+.review .meta { color: #666; font-size: 13px; }

@@ -23,7 +23,7 @@ function score(test, answers = {}) {
       if (chosen === null) result.skipped += 1;
       else if (chosen === q.answer) { result.correct += 1; correct += 1; }
       else { result.wrong += 1; wrong += 1; }
-      result.questions.push({ text: q.text, options: q.options, answer: q.answer, chosen, explanation: q.explanation || '' });
+      result.questions.push({ text: q.text, options: q.options, answer: q.answer, chosen, explanation: q.explanation || '', topic: q.topic || '', difficulty: q.difficulty || '' });
       index += 1;
     }
     return result;
