@@ -108,6 +108,9 @@
     "next": "পরের"
   },
   "jobDetails": {
+    "eligibilityAlsoMe": "এগুলিও আমার ক্ষেত্রে প্রযোজ্য",
+    "eligibilitySummary": "/ {total}টি পদে আপনি আবেদন করতে পারেন",
+    "eligibilityNeedDetails": "সব {total}টি পদ যাচাই করতে আপনার জন্ম তারিখ ও সর্বোচ্চ যোগ্যতা যোগ করুন।",
     "eligibilityGender": "লিঙ্গ",
     "genderFemale": "মহিলা",
     "genderMale": "পুরুষ",

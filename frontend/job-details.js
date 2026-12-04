@@ -387,74 +387,101 @@
     box.classList.add("job-eligibility");
     box.append(el("p", "job-detail-muted", t("jobDetails.eligibilityIntro")));
     const form = el("form", "job-eligibility-form");
-    const labelled = (labelKey, control) => {
-      const label = el("label", "job-eligibility-field");
+    const fields = el("div", "job-eligibility-fields");
+    const field = (labelKey, control) => {
+      const label = el("label", "tool-field");
       label.append(el("span", "", t(labelKey)), control);
-      form.append(label);
+      fields.append(label);
       return control;
     };
-    const dob = labelled("jobDetails.eligibilityDob", el("input"));
+    const dob = field("jobDetails.eligibilityDob", el("input"));
     dob.type = "date";
     dob.value = candidate.dateOfBirth;
     dob.max = new Date().toISOString().slice(0, 10);
-    const reservation = labelled("jobDetails.eligibilityCategory", el("select"));
-    reservation.append(new Option(t("jobDetails.eligibilitySelect"), ""));
-    F.RESERVATION.forEach((value) => reservation.append(new Option(value === "General" ? t("jobDetails.categoryGeneral") : value, value)));
-    reservation.value = candidate.reservation;
-    const level = labelled("jobDetails.eligibilityQualification", el("select"));
+    const level = field("jobDetails.eligibilityQualification", el("select"));
     level.append(new Option(t("jobDetails.eligibilitySelect"), ""));
     Object.entries(F.LEVELS).forEach(([id, info]) => level.append(new Option(info.label, id)));
     level.value = candidate.qualificationLevel;
-    const gender = labelled("jobDetails.eligibilityGender", el("select"));
-    gender.append(new Option(t("jobDetails.eligibilitySelect"), ""));
-    [["female", "jobDetails.genderFemale"], ["male", "jobDetails.genderMale"], ["other", "jobDetails.genderOther"]].forEach(([value, key]) => gender.append(new Option(t(key), value)));
-    gender.value = candidate.gender;
-    const pwdLabel = el("label", "job-eligibility-check");
-    const pwd = el("input");
-    pwd.type = "checkbox";
-    pwd.checked = candidate.pwd;
-    pwdLabel.append(pwd, el("span", "", t("jobDetails.eligibilityPwd")));
-    form.append(pwdLabel);
-    const exLabel = el("label", "job-eligibility-check");
-    const exServiceman = el("input");
-    exServiceman.type = "checkbox";
-    exServiceman.checked = candidate.exServiceman;
-    exLabel.append(exServiceman, el("span", "", t("jobDetails.eligibilityExServiceman")));
-    form.append(exLabel);
-    const results = el("div", "job-eligibility-results");
-    results.setAttribute("aria-live", "polite");
-    box.append(form, results, el("p", "job-detail-muted job-eligibility-note", t("jobDetails.eligibilityDisclaimer")));
-    const STATUS = {
-      eligible: ["is-eligible", "✓", "jobDetails.eligibilityEligible"],
-      not_eligible: ["is-not-eligible", "✕", "jobDetails.eligibilityNotEligible"],
-      incomplete: ["is-incomplete", "?", "jobDetails.eligibilityIncomplete"],
+    form.append(fields);
+    // Pill chips, as in the paper tools. Single-choice groups can be cleared by tapping again.
+    const chipGroup = (labelKey, options, selected, multiple = false) => {
+      const group = el("div", "job-eligibility-group");
+      group.setAttribute("role", "group");
+      const label = el("span", "tool-result-label", t(labelKey));
+      label.id = `eligibility-${labelKey.split(".").pop()}`;
+      group.setAttribute("aria-labelledby", label.id);
+      const chips = el("div", "tool-chips");
+      const buttons = options.map(([value, text]) => {
+        const chip = el("button", "tool-chip", text);
+        chip.type = "button";
+        chip.dataset.value = value;
+        chip.setAttribute("aria-pressed", String(multiple ? Boolean(selected[value]) : selected === value));
+        chip.addEventListener("click", () => {
+          const pressed = chip.getAttribute("aria-pressed") === "true";
+          if (!multiple) buttons.forEach((other) => other.setAttribute("aria-pressed", "false"));
+          chip.setAttribute("aria-pressed", String(!pressed));
+          update();
+        });
+        chips.append(chip);
+        return chip;
+      });
+      group.append(label, chips);
+      form.append(group);
+      return {
+        value: () => buttons.find((chip) => chip.getAttribute("aria-pressed") === "true")?.dataset.value || "",
+        pressed: (value) => buttons.find((chip) => chip.dataset.value === value)?.getAttribute("aria-pressed") === "true",
+      };
     };
+    const reservation = chipGroup("jobDetails.eligibilityCategory", F.RESERVATION.map((value) => [value, value === "General" ? t("jobDetails.categoryGeneral") : value]), candidate.reservation);
+    const gender = chipGroup("jobDetails.eligibilityGender", [["female", t("jobDetails.genderFemale")], ["male", t("jobDetails.genderMale")], ["other", t("jobDetails.genderOther")]], candidate.gender);
+    const extras = chipGroup("jobDetails.eligibilityAlsoMe", [["pwd", t("jobDetails.eligibilityPwd")], ["exServiceman", t("jobDetails.eligibilityExServiceman")]], { pwd: candidate.pwd, exServiceman: candidate.exServiceman }, true);
+    const summary = el("p", "job-eligibility-summary");
+    summary.setAttribute("aria-live", "polite");
+    const results = el("ol", "job-eligibility-results");
+    box.append(form, summary, results, el("p", "job-detail-muted job-eligibility-note", t("jobDetails.eligibilityDisclaimer")));
+    const STAMP = {
+      eligible: ["is-ink", "jobDetails.eligibilityEligible"],
+      not_eligible: ["", "jobDetails.eligibilityNotEligible"],
+      incomplete: ["is-pencil", "jobDetails.eligibilityIncomplete"],
+    };
+    const previous = new Map();
     function update() {
-      const values = { dateOfBirth: dob.value, reservation: reservation.value, gender: gender.value, pwd: pwd.checked, exServiceman: exServiceman.checked, qualificationLevel: level.value };
+      const values = { dateOfBirth: dob.value, reservation: reservation.value(), gender: gender.value(), pwd: extras.pressed("pwd"), exServiceman: extras.pressed("exServiceman"), qualificationLevel: level.value };
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(values)); } catch { /* storage unavailable */ }
+      const outcomes = posts.map((post) => ({ post, outcome: F.evaluatePost(post, values, job) }));
+      const eligible = outcomes.filter(({ outcome }) => outcome.status === "eligible").length;
+      summary.replaceChildren();
+      if (!values.dateOfBirth || !values.qualificationLevel) summary.append(el("span", "", t("jobDetails.eligibilityNeedDetails", { total: formatNumber(posts.length) })));
+      else {
+        const count = el("strong", eligible ? "" : "is-none", formatNumber(eligible));
+        summary.append(count, el("span", "", t("jobDetails.eligibilitySummary", { total: formatNumber(posts.length) })));
+      }
       results.replaceChildren();
-      posts.forEach((post) => {
-        const outcome = F.evaluatePost(post, values, job);
-        const [cls, icon, labelKey] = STATUS[outcome.status];
-        const card = el("article", `job-eligibility-post ${cls}`);
+      outcomes.forEach(({ post, outcome }, index) => {
+        const [stampClass, labelKey] = STAMP[outcome.status];
+        const item = el("li", "job-eligibility-post");
         const head = el("div", "job-eligibility-head");
-        const badge = el("span", "job-eligibility-badge", `${icon} ${t(labelKey)}`);
-        head.append(el("strong", "", post.name), badge);
-        if (post.vacancies != null) head.append(el("span", "job-detail-muted", `${t("jobDetails.vacancies")}: ${formatNumber(post.vacancies)}`));
-        card.append(head);
-        const list = (items, className) => {
-          if (!items.length) return;
-          const ul = el("ul", className);
-          items.forEach((item) => ul.append(el("li", "", item)));
-          card.append(ul);
-        };
-        list(outcome.fails, "job-eligibility-fails");
-        list(outcome.passes, "job-eligibility-passes");
-        if (outcome.checks.length) {
-          card.append(el("p", "job-eligibility-subhead", t("jobDetails.eligibilityAlsoCheck")));
-          list(outcome.checks, "job-eligibility-checks");
+        const title = el("div", "job-eligibility-title");
+        title.append(el("h3", "", post.name));
+        if (post.vacancies != null) title.append(el("span", "job-detail-muted", `${t("jobDetails.vacancies")}: ${formatNumber(post.vacancies)}`));
+        const stamp = el("span", `paper-stamp job-eligibility-stamp ${stampClass}`.trim(), t(labelKey));
+        if (previous.get(index) === outcome.status) stamp.classList.add("is-settled");
+        previous.set(index, outcome.status);
+        head.append(title, stamp);
+        item.append(head);
+        const lines = [...outcome.fails.map((text) => ["is-fail", text]), ...outcome.passes.map((text) => ["", text])];
+        if (lines.length) {
+          const reasons = el("ul", "job-eligibility-reasons");
+          lines.forEach(([cls, text]) => reasons.append(el("li", cls, text)));
+          item.append(reasons);
         }
-        results.append(card);
+        if (outcome.checks.length) {
+          item.append(el("p", "tool-result-label job-eligibility-subhead", t("jobDetails.eligibilityAlsoCheck")));
+          const checks = el("ul", "job-eligibility-checks");
+          outcome.checks.forEach((text) => checks.append(el("li", "", text)));
+          item.append(checks);
+        }
+        results.append(item);
       });
     }
     form.addEventListener("input", update);
@@ -462,20 +489,33 @@
     form.addEventListener("submit", (event) => { event.preventDefault(); update(); });
     update();
   }
-  function renderHowToApplyVideo(parent, job) {
+  // Splits the article's "How to Apply" section out so it can sit with the video.
+  function splitHowToApply(nodes) {
+    const text = (node) => (node?.text || "") + (node?.content || []).map(text).join("");
+    const start = nodes.findIndex((node) => node.type === "h2" && /^how to apply$/i.test(text(node).trim()));
+    if (start < 0) return { article: nodes, steps: [] };
+    let end = nodes.findIndex((node, index) => index > start && node.type === "h2");
+    if (end < 0) end = nodes.length;
+    return { article: [...nodes.slice(0, start), ...nodes.slice(end)], steps: nodes.slice(start + 1, end) };
+  }
+  function renderHowToApply(parent, job, steps) {
     const videoId = window.JInfoYouTubeVideoId?.(job.howToApplyYoutubeUrl) || null;
-    if (!videoId) return;
+    if (!videoId && !steps.length) return;
     const group = section(parent, t("jobDetails.howToApply"));
-    const frame = el("div", "job-detail-video-frame");
-    const iframe = el("iframe");
-    iframe.src = `https://www.youtube.com/embed/${videoId}`;
-    iframe.title = `${t("jobDetails.howToApplyFor")} ${job.title || t("jobDetails.fallbackTitle")}`;
-    iframe.loading = "lazy";
-    iframe.referrerPolicy = "strict-origin-when-cross-origin";
-    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-    iframe.allowFullscreen = true;
-    frame.append(iframe);
-    group.append(el("p", "job-detail-video-note", t("jobDetails.videoGuidance")), frame);
+    group.classList.add("job-how-to-apply");
+    if (videoId) {
+      const frame = el("div", "job-detail-video-frame");
+      const iframe = el("iframe");
+      iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}`;
+      iframe.title = `${t("jobDetails.howToApplyFor")} ${job.title || t("jobDetails.fallbackTitle")}`;
+      iframe.loading = "lazy";
+      iframe.referrerPolicy = "strict-origin-when-cross-origin";
+      iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+      iframe.allowFullscreen = true;
+      frame.append(iframe);
+      group.append(frame, el("p", "job-detail-video-note", t("jobDetails.videoGuidance")));
+    }
+    if (steps.length && window.JInfoJobContent) group.append(window.JInfoJobContent.renderDocument(steps, { className: "job-document job-how-to-apply-steps" }));
   }
   async function start() {
     await i18n?.ready;
@@ -787,13 +827,14 @@
       );
     const sections = el("div", "job-detail-sections");
     renderEligibilityCheck(sections, job, user);
-    if (Array.isArray(job.contentDocument) && job.contentDocument.length && window.JInfoJobContent) {
+    const { article, steps } = splitHowToApply(Array.isArray(job.contentDocument) ? job.contentDocument : []);
+    if (article.length && window.JInfoJobContent) {
       const articleSection = el("section", "job-detail-section job-article");
-      articleSection.append(window.JInfoJobContent.renderDocument(job.contentDocument));
+      articleSection.append(window.JInfoJobContent.renderDocument(article));
       sections.append(articleSection);
     }
     else if (job.description) section(sections, t("jobDetails.aboutRecruitment")).append(el("p", "", job.description));
-    renderHowToApplyVideo(sections, job);
+    renderHowToApply(sections, job, steps);
     listSection(sections, t("jobDetails.syllabus"), job.syllabusResources);
     listSection(sections, t("jobDetails.previousYearPapers"), job.pyqResources);
     listSection(sections, t("jobDetails.mockTests"), job.mockTestResources);

@@ -1258,7 +1258,7 @@
     );
   }
   // Renders a job (format v2) the way the editor previews it: facts, eligibility data, article.
-  function jobPreviewArticle(data, documentNodes, boardName = "") {
+  function jobPreviewArticle(data, documentNodes, boardName = "", videoUrl = "") {
     const F = window.SetBGetJobFormat;
     const article = el("article", "job-details-content");
     if (!data) {
@@ -1317,13 +1317,27 @@
       article.append(section);
     }
     if (documentNodes?.length && window.JInfoJobContent) article.append(window.JInfoJobContent.renderDocument(documentNodes));
+    const videoId = window.JInfoYouTubeVideoId?.(videoUrl) || null;
+    if (videoId) {
+      const video = el("section", "admin-paste-video");
+      video.append(el("h2", "", "How-to-apply video"));
+      const frame = el("div", "job-detail-video-frame");
+      const iframe = el("iframe");
+      iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}`;
+      iframe.title = "How-to-apply video preview";
+      iframe.loading = "lazy";
+      iframe.allowFullscreen = true;
+      frame.append(iframe);
+      video.append(frame);
+      article.append(video);
+    }
     return article;
   }
   function previewJob(job, readOnly = false) {
     const dialog = el("dialog", "admin-dialog admin-job-preview");
     const label = el("p", "admin-preview-label", readOnly ? `VIEW ONLY · ${String(job.status || "").replaceAll("_", " ")}` : "PREVIEW — NOT PUBLISHED");
     const body = el("div", "admin-preview-content");
-    body.append(label, jobPreviewArticle(job.articleData, job.contentDocument, job.board?.name || job.boardName || ""));
+    body.append(label, jobPreviewArticle(job.articleData, job.contentDocument, job.board?.name || job.boardName || "", job.howToApplyYoutubeUrl));
     dialog.append(button("Close Preview", () => dialog.close()), body);
     root.append(dialog);
     dialog.showModal();
@@ -1429,6 +1443,13 @@
     answer.setAttribute("aria-label", "AI answer");
     answer.value = F.jobToAnswer(job);
     pasteStep.append(answer);
+    const videoStep = step(4, "How-to-apply video (optional)", "Paste a YouTube link that shows how to fill this form. It appears in the How to Apply card on the job page.");
+    const youtube = field(videoStep, "YouTube link", "howToApplyYoutubeUrl", "url", job.howToApplyYoutubeUrl || "", { placeholder: "https://www.youtube.com/watch?v=…" });
+    youtube.addEventListener("input", () => {
+      const value = youtube.value.trim();
+      youtube.setCustomValidity(value && !window.JInfoYouTubeVideoId?.(value) ? "Use a YouTube video link." : "");
+      renderPreview();
+    });
 
     // Output: board, checks, preview
     const boardLabel = el("label", "admin-paste-board");
@@ -1441,7 +1462,7 @@
     boardSelect.addEventListener("change", () => { boardChosen = true; refresh(); });
     boardLabel.append(boardSelect);
     const extras = el("details", "admin-paste-extras");
-    extras.append(el("summary", "", "Preparation links (optional)"));
+    extras.append(el("summary", "", "Preparation resources (optional)"));
     const extrasForm = el("div", "admin-paste-extras-fields");
     const resourcePickers = [
       ["Syllabus", "syllabusResources", "SYLLABUS"],
@@ -1450,10 +1471,9 @@
       ["Study materials", "studyResources", "STUDY_MATERIAL"],
       ["Other resources", "otherResources", null],
     ].map(([label, key, type]) => [key, multi(extrasForm, label, key, resources, job[key] || [], type)]);
-    const youtube = field(extrasForm, "How-to-apply video (YouTube link)", "howToApplyYoutubeUrl", "url", job.howToApplyYoutubeUrl || "");
     if (!resources.length) extrasForm.prepend(el("p", "admin-muted", "No resources yet. Add them under Resources to link them here."));
     extras.append(extrasForm);
-    if (resourcePickers.some(([key]) => job[key]?.length) || job.howToApplyYoutubeUrl) extras.open = true;
+    if (resourcePickers.some(([key]) => job[key]?.length)) extras.open = true;
     const checks = el("div", "admin-paste-checks");
     checks.setAttribute("aria-live", "polite");
     const preview = el("div", "admin-paste-preview");
@@ -1483,7 +1503,7 @@
         preview.append(el("p", "admin-muted", "The preview appears once the answer is pasted."));
         return;
       }
-      preview.append(jobPreviewArticle(parsed.data, parsed.document, boardSelect.value ? boardSelect.selectedOptions[0].text : ""));
+      preview.append(jobPreviewArticle(parsed.data, parsed.document, boardSelect.value ? boardSelect.selectedOptions[0].text : "", youtube.value.trim()));
     }
     function refresh() {
       parsed = F.parseAnswer(answer.value, { categories: taxonomy.categories, boardTypes: taxonomy.boards });
@@ -1512,6 +1532,7 @@
     async function persist() {
       refresh();
       if (parsed.errors.length) throw new Error("Fix the errors in Checks before saving.");
+      if (youtube.value.trim() && !window.JInfoYouTubeVideoId?.(youtube.value.trim())) throw new Error("The how-to-apply video must be a YouTube video link.");
       const payload = F.toJobPayload(parsed.data, parsed.markdown, parsed.document, { boardId: boardSelect.value });
       for (const [key, select] of resourcePickers) payload[key] = [...select.selectedOptions].map((option) => option.value);
       payload.howToApplyYoutubeUrl = youtube.value.trim();

@@ -4118,27 +4118,6 @@ body.board-details-shell .back-top-wrap { display: none !important; }
 .admin-paste-table th, .admin-paste-table td { border: 1px solid #bbb; padding: 6px 8px; text-align: left; vertical-align: top; }
 .admin-paste-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 
-/* Job page: eligibility check (job format v2) */
-.job-eligibility-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 12px 0 16px; }
-.job-eligibility-field { display: grid; gap: 5px; font-size: 13px; }
-.job-eligibility-field input, .job-eligibility-field select { width: 100%; box-sizing: border-box; min-height: 40px; padding: 7px 9px; border: 2px solid #111; background: #fff; font: inherit; }
-.job-eligibility-check { display: flex; align-items: center; gap: 8px; font-size: 13px; align-self: end; min-height: 40px; }
-.job-eligibility-check input { width: 18px; height: 18px; }
-.job-eligibility-results { display: grid; gap: 10px; }
-.job-eligibility-post { border: 2px solid #111; padding: 12px 14px; background: #fff; }
-.job-eligibility-post.is-eligible { border-color: #2f6b3c; }
-.job-eligibility-post.is-not-eligible { border-color: #a64b4b; }
-.job-eligibility-post.is-incomplete { border-color: #999; }
-.job-eligibility-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.job-eligibility-badge { padding: 2px 8px; font-size: 12px; font-weight: 700; border: 1px solid currentColor; }
-.is-eligible .job-eligibility-badge { color: #2f6b3c; background: #eaf5e6; }
-.is-not-eligible .job-eligibility-badge { color: #812929; background: #fbeaea; }
-.is-incomplete .job-eligibility-badge { color: #555; background: #f2f2f2; }
-.job-eligibility-post ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
-.job-eligibility-fails { color: #812929; }
-.job-eligibility-passes { color: #2f6b3c; }
-.job-eligibility-subhead { margin: 8px 0 0; font-size: 12px; font-weight: 700; }
-.job-eligibility-note { margin-top: 12px; }
 .profile-form .profile-check-field { display: flex; align-items: center; gap: 8px; align-self: end; min-height: 44px; }
 .profile-form .profile-check-field input { width: 18px; height: 18px; margin: 0; }
 .admin-paste-extras { margin: 0 0 14px; border: 2px solid #ccc; padding: 8px 12px; }
@@ -4150,3 +4129,4 @@ body.board-details-shell .back-top-wrap { display: none !important; }
 .eligibility-results { display: grid; gap: 12px; }
 .eligibility-job h3 { margin: 0 0 4px; font-size: 18px; }
 .eligibility-job p { margin: 4px 0 0; }
+.admin-paste-video { margin-top: 18px; } .admin-paste-video .job-detail-video-frame { width: 100%; }

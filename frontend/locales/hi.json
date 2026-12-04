@@ -108,6 +108,9 @@
     "next": "अगला"
   },
   "jobDetails": {
+    "eligibilityAlsoMe": "यह भी मुझ पर लागू है",
+    "eligibilitySummary": "/ {total} पदों के लिए आप आवेदन कर सकते हैं",
+    "eligibilityNeedDetails": "सभी {total} पदों की जाँच के लिए अपनी जन्म तिथि और उच्चतम योग्यता जोड़ें।",
     "eligibilityGender": "लिंग",
     "genderFemale": "महिला",
     "genderMale": "पुरुष",

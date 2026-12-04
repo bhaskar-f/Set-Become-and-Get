@@ -2042,23 +2042,48 @@ body:not(.admin-shell) .job-document table { width: auto; min-width: min(100%, 4
 body:not(.admin-shell) .job-document :is(th, td) { border: 1px solid var(--rule); padding: 9px 12px; }
 body:not(.admin-shell) .job-document th { background: var(--desk); font-weight: 700; text-align: left; }
 
-body:not(.admin-shell) .job-eligibility-field { color: var(--ink); font-weight: 600; font-size: 14px; }
-body:not(.admin-shell) .job-eligibility-field :is(input, select),
 body:not(.admin-shell) .eligibility-form :is(input[type="date"], select) { min-height: 48px; padding: 0 14px; border: var(--border); border-radius: 12px; background: var(--sheet); color: var(--ink); font: inherit; font-weight: 400; }
-body:not(.admin-shell) :is(.job-eligibility-check, .eligibility-check-field, .profile-check-field) input[type="checkbox"] { accent-color: var(--sindoor); }
-body:not(.admin-shell) .job-eligibility-post { padding: 16px 18px; border: 1.5px solid var(--rule); border-left-width: 6px; border-radius: 4px; background: var(--sheet); }
-body:not(.admin-shell) .job-eligibility-post.is-eligible { border-left-color: #2f6b3c; }
-body:not(.admin-shell) .job-eligibility-post.is-not-eligible { border-left-color: var(--sindoor); }
-body:not(.admin-shell) .job-eligibility-post.is-incomplete { border-left-color: var(--pencil); }
-body:not(.admin-shell) .job-eligibility-head strong { font-family: var(--font-heading); font-size: 18px; }
-body:not(.admin-shell) .job-eligibility-badge { padding: 2px 10px; border: 2px solid currentColor; border-radius: 8px; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; background: transparent; }
-body:not(.admin-shell) .is-eligible .job-eligibility-badge { color: #2f6b3c; background: transparent; }
-body:not(.admin-shell) .is-not-eligible .job-eligibility-badge { color: var(--sindoor-text); background: transparent; }
-body:not(.admin-shell) .is-incomplete .job-eligibility-badge { color: var(--pencil); background: transparent; }
-body:not(.admin-shell) .job-eligibility-fails { color: var(--sindoor-text); }
-body:not(.admin-shell) .job-eligibility-passes { color: #2f6b3c; }
-body:not(.admin-shell) .job-eligibility-subhead { color: var(--pencil); letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; }
 body:not(.admin-shell) .eligibility-results h2 { font-family: var(--font-heading); font-weight: 800; }
 body:not(.admin-shell) .eligibility-job h3 a { color: var(--ink); text-decoration: none; }
 body:not(.admin-shell) .eligibility-job h3 a:hover { color: var(--sindoor-text); }
 body:not(.admin-shell) .eligibility-job h3 { margin: 0 0 6px; font-size: 20px; font-weight: 800; }
+
+/* Eligibility check on the job page: tool fields, pill chips, a counter like
+   the "days left" figure, and a stamp per post. */
+body:not(.admin-shell) .job-eligibility-form { display: flex; flex-direction: column; gap: 18px; margin: 18px 0 24px; }
+body:not(.admin-shell) .job-eligibility-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 14px; }
+body:not(.admin-shell) .job-eligibility-fields .tool-field :is(input, select) { width: 100%; box-sizing: border-box; border: var(--border); border-radius: 12px; background: var(--sheet); color: var(--ink); font-family: var(--font-body); }
+body:not(.admin-shell) .job-eligibility-group { display: flex; flex-direction: column; gap: 8px; }
+body:not(.admin-shell) .job-eligibility-group .tool-result-label { color: var(--pencil); font-size: 11px; text-transform: uppercase; }
+body:not(.admin-shell) .job-eligibility-summary { display: flex; align-items: baseline; gap: 10px; margin: 0; padding: 14px 0; border-top: 2px dashed var(--rule); border-bottom: 2px dashed var(--rule); color: var(--pencil); }
+body:not(.admin-shell) .job-eligibility-summary strong { font-family: var(--font-heading); font-size: 56px; font-weight: 800; line-height: 1; color: var(--ink); }
+body:not(.admin-shell) .job-eligibility-summary strong.is-none { color: var(--sindoor-text); }
+body:not(.admin-shell) .job-eligibility-results { list-style: none; margin: 0; padding: 0; }
+body:not(.admin-shell) .job-eligibility-post { padding: 18px 0; border-bottom: 1px solid var(--rule-soft); }
+body:not(.admin-shell) .job-eligibility-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+body:not(.admin-shell) .job-eligibility-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+body:not(.admin-shell) .job-eligibility-title h3 { margin: 0; font-size: 20px; font-weight: 800; }
+body:not(.admin-shell) .job-eligibility-stamp { flex: none; font-size: 13px; text-transform: uppercase; white-space: nowrap; margin-top: 4px; }
+body:not(.admin-shell) .job-eligibility-stamp.is-settled { animation: none; }
+body:not(.admin-shell) .paper-stamp.is-pencil { border-style: dashed; border-color: var(--pencil); color: var(--pencil); }
+body:not(.admin-shell) .job-eligibility-reasons { margin: 10px 0 0; padding: 0; list-style: none; color: var(--ink); font-size: 14px; }
+body:not(.admin-shell) .job-eligibility-reasons li { padding-left: 18px; position: relative; }
+body:not(.admin-shell) .job-eligibility-reasons li::before { content: "✓"; position: absolute; left: 0; color: var(--ink); font-weight: 700; }
+body:not(.admin-shell) .job-eligibility-reasons li.is-fail { color: var(--sindoor-text); }
+body:not(.admin-shell) .job-eligibility-reasons li.is-fail::before { content: "✕"; color: var(--sindoor-text); }
+body:not(.admin-shell) .job-eligibility-subhead { margin: 12px 0 4px; color: var(--pencil); font-size: 11px; text-transform: uppercase; }
+body:not(.admin-shell) .job-eligibility-checks { margin: 0; padding: 0; list-style: none; color: var(--pencil); font-size: 14px; }
+body:not(.admin-shell) .job-eligibility-checks li { padding-left: 22px; position: relative; }
+body:not(.admin-shell) .job-eligibility-checks li::before { content: ""; position: absolute; left: 2px; top: 0.45em; width: 10px; height: 10px; border: 1.5px solid var(--pencil); border-radius: 2px; }
+body:not(.admin-shell) .job-eligibility-note { margin: 16px 0 0; }
+body:not(.admin-shell) .job-how-to-apply .job-detail-video-frame { width: 100%; border-radius: 4px; overflow: hidden; box-shadow: var(--sheet-shadow); }
+body:not(.admin-shell) .job-how-to-apply .job-detail-video-note { margin: 10px 0 0; color: var(--pencil); }
+body:not(.admin-shell) .job-how-to-apply-steps { margin-top: 14px; }
+body:not(.admin-shell) .job-how-to-apply-steps ol { padding-left: 0; list-style: none; counter-reset: step; }
+body:not(.admin-shell) .job-how-to-apply-steps ol > li { counter-increment: step; position: relative; padding: 10px 0 10px 48px; border-bottom: 1px solid var(--rule-soft); }
+body:not(.admin-shell) .job-how-to-apply-steps ol > li::before { content: counter(step); position: absolute; left: 0; top: 8px; width: 32px; height: 32px; display: grid; place-items: center; border: 1.5px solid var(--ink); border-radius: 50%; font-family: var(--font-heading); font-weight: 800; }
+@media (max-width: 560px) {
+  body:not(.admin-shell) .job-eligibility-head { flex-direction: column; gap: 8px; }
+  body:not(.admin-shell) .job-eligibility-summary strong { font-size: 44px; }
+}
+body:not(.admin-shell) :is(.eligibility-check-field, .profile-check-field) input[type="checkbox"] { accent-color: var(--sindoor); }

@@ -108,6 +108,9 @@
     "next": "Next"
   },
   "jobDetails": {
+    "eligibilityAlsoMe": "Also applies to me",
+    "eligibilitySummary": "of {total} posts you may apply for",
+    "eligibilityNeedDetails": "Add your date of birth and highest qualification to check all {total} posts.",
     "eligibilityGender": "Gender",
     "genderFemale": "Female",
     "genderMale": "Male",
