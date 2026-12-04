@@ -23,9 +23,9 @@
     { "id": "cil", "name": "CIL", "category": "cil", "url": "", "icon": "building" }
   ],
   "faqs": [
-    { "question": "What is this platform for?", "answer": "It helps you discover jobs, follow recruitment updates, prepare for exams and keep applications organized." },
-    { "question": "Where does the job information come from?", "answer": "Job information should be verified against the official recruitment notification before you apply." },
-    { "question": "Can I save a job for later?", "answer": "Yes. Use the Save option in the job details window to keep it in your preparation list." },
-    { "question": "Can I track my applications?", "answer": "Yes. Add an application from a job's details window and its status will appear in the Application Tracker." }
+    { "question": "What is this platform for?", "answer": "Set Become Get helps you find government jobs, check whether you can apply, track your applications and prepare for exams." },
+    { "question": "Where does the job information come from?", "answer": "From official recruitment notifications, checked by our team before publishing. Always confirm details in the official notification before you apply." },
+    { "question": "Can I save a job for later?", "answer": "Yes. Open a job and choose Save Job. It appears under Saved Jobs in your dashboard." },
+    { "question": "Can I track my applications?", "answer": "Yes. Open a job and choose Track Application, then update the stage from your dashboard." }
   ]
 }

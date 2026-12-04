@@ -1181,6 +1181,7 @@ function renderPreparation() {
     card.type = "button";
     card.dataset.prep = item.id;
     if (item.url) card.dataset.url = item.url;
+    if (item.type) card.dataset.type = item.type;
     const glyph = node("span", "prep-icon");
     glyph.append(icon(item.icon));
     card.append(
@@ -1635,6 +1636,8 @@ function bindEvents() {
       card.classList.add("selected");
       if (card.dataset.url)
         window.open(card.dataset.url, "_blank", "noopener,noreferrer");
+      else
+        window.location.assign(`/services/preparation${card.dataset.type ? `?type=${encodeURIComponent(card.dataset.type)}` : ""}`);
     }
   });
   $("#saveAlertBtn").addEventListener("click", saveAlert);

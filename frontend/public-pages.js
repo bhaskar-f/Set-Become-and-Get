@@ -87,59 +87,156 @@
   function section(parent, title, href, linkText = "Explore all") { const block = add(parent, "section", "public-section"); const head = add(block, "div", "public-section-heading"); add(head, "h2", "", title); const target = new URL(href, window.location.origin); const samePage = (target.pathname.replace(/\/+$/, "") || "/") === path && !target.hash && !target.search; if (!samePage) link(head, href, `${linkText} →`, "public-text-link"); return block; }
   function notice(parent, text, kind = "") { return add(parent, "p", `public-notice ${kind}`, text); }
   function loading(parent, text) { const box = window.SetBGetLoader(text, 3); parent.append(box); return box; }
+  // Public contact address. Leave empty until the owner provides one.
+  const CONTACT_EMAIL = "";
   const legalContent = {
     "/privacy": {
-      title: "Privacy Policy", description: "What information Set Become Get handles and how it is used in the current application.",
-      sections: [
-        ["1. About this policy", ["Set Become Get provides job discovery, recruitment information, preparation resources, and related account features. This policy describes data handling visible in the current application code. It does not establish business practices that cannot be verified from that code."]],
-        ["2. Information associated with an account", ["The account model can store your name, email address, phone number, profile picture, date of birth, education details, location, preferred job categories, preferred boards or exams, account role, email and phone verification status, active status, Google account identifier, and account timestamps. Some older profile fields remain supported for compatibility.", "Password accounts store a bcrypt password hash, not the original password. Authentication records also include hashed refresh-token and one-time verification/reset-token values and their expiry times; raw one-time tokens are sent in links rather than stored as long-lived plaintext values."]],
-        ["3. Google Sign-In and Google user data", ["When you choose Google Sign-In, Set Become Get requests the Google profile and email scopes. The OAuth callback receives a Google subject identifier, email and its verification status, display name, and profile photo when supplied. Set Become Get requires a verified email. It uses the Google identifier and verified email to find or link an account, and can use the name and photo when creating a new account. The identifier, email, name, and profile picture may be stored in the Set Become Get user record. Existing account roles, passwords, and profile fields are not replaced by Google sign-in.", "The application uses this Google data for sign-in, account creation/linking, and account identity. The OAuth code does not request Gmail, Drive, or other Google API access, and does not persist Google access or refresh tokens. No advertising or ad-targeting integration using Google account data was found in the application code. Google identity information is not sent to unrelated APIs by the application code; Google processes sign-in itself, and Set Become Get stores account data in its configured database. Business practices outside this codebase cannot be determined from source inspection."]],
-        ["4. Profile, preferences, and personalization", ["Profile fields and preferences are used to display account details and personalize job recommendations. Job matching uses available profile education, location, job-category, and board preferences together with published job information. You can edit profile and notification preferences in the account workspace."]],
-        ["5. Saved jobs, applications, and notifications", ["For signed-in users, Set Become Get stores saved-job references and application-tracker records. Tracker records may include status, dates, result, notes, and reminder date. The application stores website notification records and preferences for website, email, job matches, deadline reminders, and announcements. Email delivery is configured server-side; a notification may include information needed to deliver that message."]],
-        ["6. Communities and submitted content", ["Community records can include membership and role, posts, comments, reactions, and reports. Posts and comments are associated with their author account and may be visible to other community users. Reports include the reporting account, the reported content, reason, review status, and staff review details. Administrators can review reports, and authorized users can manage their own posts and comments subject to the route permissions."]],
-        ["7. Jobs and recruitment information", ["Set Become Get stores recruitment notices, source references, job details, application links, and review/publishing records. The application includes automated discovery records, but discovered notices are held for review and are not automatically published. Job and eligibility information is informational; users should confirm current requirements and dates with the recruiting organization."]],
-        ["8. Resources and uploads", ["Resource records can contain a title, type, description, external URL or uploaded-file URL, access mode, original file name, MIME type, size, related board/job/community, author, and timestamps. The upload endpoint accepts PDF, PNG, JPEG, and WebP files up to the configured upload limit and sends accepted files to Cloudinary. Active resource links are returned by public resource endpoints; do not assume an uploaded resource is private. Authors can manage their own resources and authorized staff can manage resources. External URLs are stored separately and are not uploaded by Set Become Get."]],
-        ["9. Cookies and authentication", ["Set Become Get uses HTTP-only access and refresh cookies for authentication. In production the cookies are Secure and use SameSite=None for credentialed requests between the separate frontend and backend; each cookie is scoped to the API host and its required path. The cookies authenticate requests and refresh sessions; authentication JWTs are not stored in browser local storage."]],
-        ["10. Service providers", ["The application uses Google for Google sign-in, MongoDB through the server's configured MongoDB connection for application records, Cloudinary for uploaded resource files, and a server-configured Nodemailer/SMTP transport for authentication and notification email. Twilio is integrated for phone OTP and optional SMS notifications when configured; phone sign-in endpoints are unavailable in production. Twilio credentials are not required for email or Google sign-in. The project identifies Render as its current deployment host, while database hosting depends on the operator's MongoDB URI."]],
-        ["11. Staff access", ["The application has USER, AUTHOR, ADMIN, and SUPER_ADMIN roles. Route authorization permits staff access to the records needed for their assigned management tasks; authors are restricted to their own managed content where the routes enforce ownership, and administration routes are role-restricted. The code cannot describe individual staff practices outside the application."]],
-        ["12. Storage and retention", ["Application records are stored in the configured MongoDB database. Uploaded resource files are stored with Cloudinary when that provider is configured. The application records creation/update timestamps, but no general retention schedule is defined in the code. Deactivated user accounts are marked inactive and their email is replaced with an invalid-local address; this is not permanent erasure of the account record. Staff audit records store actor and role, action, target identifier, summary, and optional metadata. Other record retention is feature-specific and no overall retention period is configured."]],
-        ["13. Account controls and deletion", ["Users can edit their profile, change a verified email address, change a password, adjust notification preferences, and deactivate an account. Deactivation signs the user out, removes saved jobs, application-tracker entries, community memberships, and personal notifications, and retains an inactive account record. Other profile fields, Google account identifier, notification preferences, and authored community content are not deleted by this operation, so it does not permanently erase every record associated with the account. The application does not provide a data-export feature."]],
-        ["14. Children", ["The codebase does not specify an intended minimum age or a process for handling children's data. The operator must decide and publish an age policy before production use."]],
-        ["15. Changes and contact", ["This page may be updated when Set Become Get's actual data handling changes. A public privacy contact address has not been configured in the project. The operator must provide a monitored contact method before production publication."]]
+      "title": "Privacy Policy",
+      "description": "What information Set Become Get keeps and how it is used.",
+      "sections": [
+        [
+          "What we keep",
+          [
+            "If you create an account we keep your name, email address and, if you add them, your phone number, photo, date of birth, gender, reservation category, disability and ex-serviceman status, education, location and job preferences.",
+            "Passwords are stored only in scrambled (hashed) form. We never store your actual password."
+          ]
+        ],
+        [
+          "Why we keep it",
+          [
+            "To sign you in, show which jobs you may be eligible for, suggest jobs, save your applications and send the notifications you have chosen. Eligibility details are optional and used only for these checks."
+          ]
+        ],
+        [
+          "Google sign-in",
+          [
+            "If you sign in with Google we receive your Google account identifier, verified email, name and profile photo, and use them only to find or create your account."
+          ]
+        ],
+        [
+          "What you save and post",
+          [
+            "Saved jobs, application records, notes and reminders are private to your account. Community posts and comments can be seen by others. Reports you send are seen by our moderators."
+          ]
+        ],
+        [
+          "On your device",
+          [
+            "We use secure cookies to keep you signed in. If you check eligibility without an account, your details stay in your own browser."
+          ]
+        ],
+        [
+          "Services we rely on",
+          [
+            "We use hosting and database providers to run the site, Google for sign-in, Cloudinary for uploaded files, an email provider for messages and, where enabled, an SMS provider."
+          ]
+        ],
+        [
+          "Who can see your data",
+          [
+            "Authorised staff can access records only as needed to run and moderate the service. We keep a record of staff actions."
+          ]
+        ],
+        [
+          "Your choices",
+          [
+            "You can edit your profile, change your email or password, change notification settings and deactivate your account from Settings. Deactivating removes saved jobs, application records, community memberships and personal notifications. An inactive account record and your community posts remain."
+          ]
+        ],
+        [
+          "Changes",
+          [
+            "We may update this page when the way we handle information changes."
+          ]
+        ]
       ]
     },
     "/terms": {
-      title: "Terms of Service", description: "Terms for using Set Become Get's job discovery, preparation, resource, and community features.",
-      sections: [
-        ["1. Using Set Become Get", ["Set Become Get is an informational job-discovery and job-preparation platform. Use of the site means using the public job, board, preparation-resource, account, and community features described here. These terms should be reviewed and approved by the service operator before production publication."]],
-        ["2. Accounts and security", ["Some features require an account. Registration assigns the USER role; elevated AUTHOR, ADMIN, and SUPER_ADMIN access is controlled by the application. Keep sign-in credentials private, use accurate account information, and contact the operator through a published contact channel if you believe an account has been used without permission. The site supports email/password and Google sign-in; phone sign-in is unavailable in production."]],
-        ["3. User conduct and content", ["Community users can create posts and comments, react to posts, join communities, and submit reports. Keep submissions relevant to the community and do not submit content you are not authorized to share, unlawful material, threats, spam, or attempts to disrupt the service. Posts and comments may be removed and reports may be reviewed by moderators or administrators under the application's moderation features."]],
-        ["4. Jobs and official recruitment sources", ["Set Become Get is not a government recruiting authority. It presents recruitment information and links to recruiting organizations' websites. Set Become Get records job details, source URLs, and application URLs, and may show information supplied by sources or entered by authorized authors and staff. Details, eligibility, deadlines, fees, vacancies, and application instructions can change. Confirm them in the current official notification and apply through the recruiting organization's official site."]],
-        ["5. Discovery and publication", ["Automated recruitment discovery creates records for review; the application does not automatically publish discovered notices. Published job information is subject to the application's author and administrator review workflow, but review does not guarantee that a recruiting organization has not changed its information afterward."]],
-        ["6. Preparation resources and uploads", ["Set Become Get provides preparation material links and resources. Authorized authors and staff may upload PDF and supported image files or add external links. Do not upload material unless you have the right to provide it and it is appropriate for the resource category. Resource access follows the displayed link and access mode; a link should not be treated as private unless the application explicitly requires authentication for it."]],
-        ["7. Third-party sites and services", ["Official application links, external resource links, Google sign-in, and uploaded files may involve services operated by third parties. Their sites and services have their own terms and privacy practices. Set Become Get does not control the availability or content of external sites."]],
-        ["8. Account status and service availability", ["Users may deactivate their account through account settings. The application also permits authorized staff to manage accounts and content. Set Become Get's service depends on its database, hosting, and configured external providers; access or integrations may be unavailable when those services are unavailable or not configured."]],
-        ["9. Service information", ["Job notices, matching results, and preparation resources are provided for informational and organizational use. They are not a substitute for the recruiting organization's current official notice. Check the official source before making application, travel, payment, or preparation decisions."]],
-        ["10. Changes and unresolved legal details", ["The service and these terms may change as Set Become Get's features change. The project does not specify a governing-law jurisdiction, registered operating entity, limitation-of-liability language, or public legal contact. Those details require operator and legal review and are intentionally not invented here."]],
-        ["11. Contact", ["A public contact address has not been configured in the project. See the Contact page for the current configuration status; the operator must supply a real monitored contact method before production publication."]]
+      "title": "Terms of Service",
+      "description": "The rules for using Set Become Get.",
+      "sections": [
+        [
+          "What we are",
+          [
+            "Set Become Get helps you find government jobs and prepare for them. We are not a government body or a recruiting authority."
+          ]
+        ],
+        [
+          "Check the official notice",
+          [
+            "Dates, eligibility, fees and vacancies can change. Always confirm them in the official notification and apply only through the official website. Eligibility results here are a guide, not a decision."
+          ]
+        ],
+        [
+          "Your account",
+          [
+            "Give accurate information and keep your sign-in details private."
+          ]
+        ],
+        [
+          "Communities",
+          [
+            "Keep posts relevant and respectful. Do not post unlawful, abusive or spam content, or material you have no right to share. We may remove content and act on reports."
+          ]
+        ],
+        [
+          "Study materials and links",
+          [
+            "Some materials are links to other websites, which have their own terms. We do not control their content."
+          ]
+        ],
+        [
+          "Availability",
+          [
+            "The service may change and may sometimes be unavailable."
+          ]
+        ]
       ]
     },
     "/about": {
-      title: "About Set Become Get", description: "Set Become Get brings recruitment information and job-preparation tools together in one place.",
-      sections: [
-        ["Job information and preparation", ["Set Become Get is a job-information and job-preparation platform. It presents recruitment notices, board information, application links, and preparation resources so users can explore opportunities and organize next steps."]],
-        ["Tools for account holders", ["Signed-in users can save published jobs, keep an application tracker, manage profile and job preferences, and receive website or configured email notifications. Job recommendations can use profile education, location, and job preferences."]],
-        ["Communities and resources", ["The application includes communities where members can publish posts and comments, and preparation resources that may be uploaded by authorized authors or linked from external sites."]],
-        ["Verify recruitment details", ["Set Become Get is not the recruiting authority. Confirm eligibility, dates, fees, and application instructions in the recruiting organization's official notification before applying."]]
-      ]
-    },
-    "/contact": {
-      title: "Contact Set Become Get", description: "Contact details for Set Become Get are not yet configured for public use.",
-      sections: [
-        ["Public contact details", ["A public support email address, contact form, or postal address is not present in the project configuration. No contact details are published here until the operator supplies an approved, monitored contact method."]],
-        ["Production setup required", ["Before inviting users or submitting Google OAuth branding for production, configure a public contact method and use the same accurate contact details in the site's privacy information and Google OAuth branding."]]
+      "title": "About Set Become Get",
+      "description": "Set your goal, become ready, get the job.",
+      "sections": [
+        [
+          "Government jobs, made simple",
+          [
+            "Every notice in one clear format, with important dates, vacancies and how to apply."
+          ]
+        ],
+        [
+          "Know if you can apply",
+          [
+            "Enter your date of birth, qualification and category to see which posts you may be eligible for."
+          ]
+        ],
+        [
+          "Stay on track",
+          [
+            "Save jobs, track each application and get deadline reminders."
+          ]
+        ],
+        [
+          "Prepare every day",
+          [
+            "Daily current affairs and vocabulary, typing practice, file tools for application forms and exam communities."
+          ]
+        ],
+        [
+          "Verify before you apply",
+          [
+            "We are not the recruiting authority. Confirm details in the official notification."
+          ]
+        ]
       ]
     }
+  };
+  legalContent["/contact"] = {
+    title: "Contact Set Become Get",
+    description: "Questions, corrections or feedback.",
+    sections: [
+      ["Get in touch", [CONTACT_EMAIL ? `Email us at ${CONTACT_EMAIL}.` : "Our support email is being set up and will appear here soon."]],
+      ["Report a mistake in a job notice", ["Always rely on the official notification. If something here does not match it, please tell us in the related exam community."]],
+    ],
   };
   function informationPage() {
     const content = legalContent[path];
