@@ -347,7 +347,7 @@
       const location = String(user.location || "").toLowerCase(), education = String(user.education || "").toLowerCase();
       const today = Date.now();
       const ranked = candidates.map(job => {
-        if (job.applicationDeadline && new Date(job.applicationDeadline).getTime() < today) return null;
+        if (job.applicationDeadline && new Date(job.applicationDeadline).toISOString().slice(0, 10) < new Date(today + 19800000).toISOString().slice(0, 10)) return null;
         const category = `${job.category || ""} ${(job.tags || []).join(" ")}`.toLowerCase(), board = `${job.board?.name || job.boardName || ""} ${job.organization || ""}`.toLowerCase();
         const why = []; let score = 0;
         if (categories.some(value => category.includes(value))) { score += 4; why.push(t("jobs.preferredCategory")); }

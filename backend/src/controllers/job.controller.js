@@ -1,3 +1,4 @@
+const { earliestOpenDeadline } = require('../utils/deadline');
 const { Job, SavedJob, Application, AuditLog } = require('../models');
 const { JOB_STATUSES } = require('../constants');
 const jobs = require('../services/job.service');
@@ -38,7 +39,7 @@ const related = async (req,res) => success(res, await jobs.related(req.params.id
 const recommended = async (req,res) => {
   const limit = Math.min(20, Math.max(1, Number(req.query.limit) || 10));
   const [candidates, applications] = await Promise.all([
-    Job.find({ status: 'PUBLISHED', $or: [{ applicationDeadline: null }, { applicationDeadline: { $gte: new Date() } }] }).populate('board','name slug').sort({ applicationDeadline: 1 }).limit(1000).lean(),
+    Job.find({ status: 'PUBLISHED', $or: [{ applicationDeadline: null }, { applicationDeadline: { $gte: earliestOpenDeadline() } }] }).populate('board','name slug').sort({ applicationDeadline: 1 }).limit(1000).lean(),
     Application.find({ user: req.user._id }).select('job status').lean(),
   ]);
   const tracked = new Map(applications.map(item => [String(item.job), item]));

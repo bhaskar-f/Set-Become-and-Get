@@ -639,7 +639,8 @@
       Boolean(
         parsedDeadline &&
         !Number.isNaN(parsedDeadline.getTime()) &&
-        parsedDeadline.getTime() < Date.now(),
+        // Open until the last date ends in India (UTC+5:30).
+        parsedDeadline.toISOString().slice(0, 10) < new Date(Date.now() + 19800000).toISOString().slice(0, 10),
       );
     const header = el("header", "job-detail-header");
     if (parsedDeadline && !Number.isNaN(parsedDeadline.getTime())) {
