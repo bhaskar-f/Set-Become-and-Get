@@ -591,6 +591,10 @@
         ["Typing Arena", "/typing/", "Test your typing speed and accuracy.", "list"],
         [t("navigation.numberRush"), "/number-rush/", t("navigation.numberRushDescription"), "list"],
       ]],
+      // Not offered to people who are already using the app.
+      ...(navigator.userAgent.includes("SetBecomeGetApp") ? [] : [["App", "Set Become Get on your phone.", [
+        ["Get the app", "/app/", "Download for Android, or add to an iPhone's home screen.", "list"],
+      ]]]),
       ["Help", "Answers to common questions.", [
         ["FAQs", "/faqs", "Browse published answers.", "list"],
       ]],

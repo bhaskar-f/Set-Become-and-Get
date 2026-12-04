@@ -1,11 +1,11 @@
-# Builds a test APK of the Android app. Download it from the run's "Artifacts".
+# Builds the Android app. On main, with the signing key set, it publishes the website's download.
 name: Android app
 on:
   workflow_dispatch:
   push:
     paths: ["mobile/**", ".github/workflows/android-app.yml"]
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -23,10 +23,39 @@ jobs:
           java-version: 21
       - run: npm ci
       - run: npx cap sync android
-      - run: ./gradlew assembleDebug --no-daemon
+      # With the permanent key (see scripts/create-android-signing-key.sh) the app is signed for
+      # release. Without it a throwaway key proves the build works, and nothing is published.
+      - name: Prepare the signing key
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          file="$RUNNER_TEMP/setbget.p12"
+          if [ -n "$KEY" ] && [ -n "$PASSWORD" ]; then
+            echo "$KEY" | base64 --decode > "$file"
+            echo "SIGNED=permanent" >> "$GITHUB_ENV"
+          else
+            PASSWORD=$(openssl rand -hex 24)
+            echo "::add-mask::$PASSWORD"
+            keytool -genkeypair -keystore "$file" -storetype PKCS12 -storepass "$PASSWORD" -alias setbget -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Test build"
+            echo "SIGNED=throwaway" >> "$GITHUB_ENV"
+          fi
+          echo "ANDROID_KEYSTORE_FILE=$file" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
+          echo "APP_VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
+      - run: ./gradlew assembleRelease --no-daemon
         working-directory: mobile/android
+      - run: cp android/app/build/outputs/apk/release/app-release.apk set-become-get.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: set-become-get-debug-apk
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          name: set-become-get-apk-${{ env.SIGNED }}-key
+          path: mobile/set-become-get.apk
           if-no-files-found: error
+      - name: Publish the download
+        if: env.SIGNED == 'permanent' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "app-${{ github.run_number }}" set-become-get.apk --latest
+          --title "Android app 1.0.${{ github.run_number }}"
+          --notes "Install from https://www.setbget.in/app/"

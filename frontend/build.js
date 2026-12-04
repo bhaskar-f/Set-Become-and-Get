@@ -60,6 +60,9 @@ for (const name of ['index.html', 'list.js', 'report.html', 'report.js', 'exam.h
 fs.mkdirSync(path.join(output, 'daily-learning'), { recursive: true });
 for (const name of ['index.html', 'page.js'])
   fs.copyFileSync(path.join(root, 'daily-learning', name), path.join(output, 'daily-learning', name));
+// "Get the app" page.
+fs.mkdirSync(path.join(output, 'app'), { recursive: true });
+fs.copyFileSync(path.join(root, 'app', 'index.html'), path.join(output, 'app', 'index.html'));
 // PDF rendering for "Compress PDF" (patched pdfjs-dist), loaded only when used.
 fs.mkdirSync(path.join(output, 'tools', 'pdfjs'), { recursive: true });
 for (const name of ['pdf.min.mjs', 'pdf.worker.min.mjs'])
@@ -94,7 +97,7 @@ for (const page of ['index.html', path.join('tools', 'index.html'), path.join('t
 }
 fs.writeFileSync(path.join(output, 'api-config.js'), `window.JPEDIA_CONFIG = Object.freeze({ API_BASE_URL: ${JSON.stringify(apiBase.replace(/\/$/, ''))} });\n`);
 const canonicalHost = 'https://www.setbget.in';
-const publicRoutes = ['/', '/jobs', '/communities', '/faqs', '/boards', '/services', '/services/preparation', '/services/eligibility', '/daily-learning/', '/mock-tests/', '/privacy', '/terms', '/about', '/contact', '/tools/', '/typing/'];
+const publicRoutes = ['/', '/jobs', '/communities', '/faqs', '/boards', '/services', '/services/preparation', '/services/eligibility', '/daily-learning/', '/mock-tests/', '/privacy', '/terms', '/about', '/contact', '/tools/', '/typing/', '/app/'];
 const escapeXml = value => String(value).replace(/[<>&'\"]/g, char => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '\"': '&quot;' })[char]);
 async function writeSitemap() {
   const urls = new Set(publicRoutes.map(route => `${canonicalHost}${route}`));
