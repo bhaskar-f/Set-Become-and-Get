@@ -31,15 +31,6 @@ const translatedImportantLink = new Schema({ translationId, description: String 
 const translatedDocument = new Schema({ translationId, description: String }, { _id: false });
 const translatedInstruction = new Schema({ translationId, text: String }, { _id: false });
 const translatedTextEntry = new Schema({ translationId, text: String }, { _id: false });
-const translatedRecruitmentPost = new Schema({
-  translationId,
-  ageDescription: String,
-  categoryVacancyBreakdown: { type: [translatedNotesEntry], default: undefined },
-  qualifications: { type: [translatedQualificationEntry], default: undefined },
-  experienceRequirements: { type: [translatedExperienceEntry], default: undefined },
-  additionalRequirements: String,
-  postSpecificNotes: String,
-}, { _id: false });
 const translatedPostGroup = new Schema({ description: String }, { _id: false });
 const translatedJobContent = new Schema({
   description: String,
@@ -59,7 +50,6 @@ const translatedJobContent = new Schema({
   importantLinks: { type: [translatedImportantLink], default: undefined },
   documentsRequired: { type: [translatedDocument], default: undefined },
   importantInstructions: { type: [translatedInstruction], default: undefined },
-  posts: { type: [translatedRecruitmentPost], default: undefined },
   postGroups: { type: [translatedPostGroup], default: undefined },
   contentDocument: { type: Map, of: String, default: undefined },
 }, { _id: false, strict: 'throw' });
@@ -68,11 +58,11 @@ const contentTranslations = new Schema({
   bn: { type: translatedJobContent },
 }, { _id: false, strict: 'throw' });
 const recruitmentPost = new Schema({
-  translationId,
-  name: String, code: String, groupName: String, vacancyCount: Number,
-  categoryVacancyBreakdown: [categoryVacancy], ageMin: Number, ageMax: Number, ageCutoffDate: Date, ageDescription: String,
-  qualifications: [qualificationEntry], experienceRequirements: [experienceEntry], mandatoryCertifications: [String], preferredCertifications: [String],
-  minimumMarks: String, salary: salaryInfo, selectionRequirements: [String], additionalRequirements: String, postSpecificNotes: String,
+  name: String, vacancies: Number,
+  age: { min: Number, max: Number, cutoffDate: Date },
+  relaxationYears: { OBC: Number, SC: Number, ST: Number, EWS: Number, PwD: Number, ExServicemen: Number },
+  qualification: { level: String, detail: String },
+  gender: { type: String, enum: ['any','male','female'] }, domicileRequired: String, otherConditions: [String],
 }, { _id: true });
 const postGroup = new Schema({ translationId, name: String, description: String, totalVacancies: Number }, { _id: false });
 
@@ -94,7 +84,7 @@ const Job = mongoose.model('Job', schema({
   title: { type: String, trim: true }, slug: { type: String, required: true, unique: true, lowercase: true }, organization: { type: String, trim: true }, board: ref('Board', false), boardName: String, category: String, tags: [String], description: String, vacancyCount: Number,
   applicationStartDate: Date, applicationDeadline: Date, examDate: Date, qualification: String, ageMin: Number, ageMax: Number, ageRelaxation: String, location: String, salary: String,
   selectionProcess: [String], applicationFee: Schema.Types.Mixed, categoryEligibility: [String], genderEligibility: String, officialWebsite: String, officialNotificationUrl: String, officialApplyUrl: String,
-  howToApplyYoutubeUrl: String, syllabusResources: [resourceRef], pyqResources: [resourceRef], studyResources: [resourceRef], mockTestResources: [resourceRef], otherResources: [resourceRef],
+  howToApplyYoutubeUrl: String, formatVersion: Number, advertisementNumber: String, feeLastDate: Date, article: String, articleData: Schema.Types.Mixed, syllabusResources: [resourceRef], pyqResources: [resourceRef], studyResources: [resourceRef], mockTestResources: [resourceRef], otherResources: [resourceRef],
   importantDates: [dateEntry], vacancyBreakdown: [vacancyEntry], ageCutoffDate: Date, ageDescription: String,
   ageRelaxations: [ageRelaxation], applicationFees: [feeEntry], qualifications: [qualificationEntry],
   selectionStages: [selectionStage], salaryInfo, howToApplySteps: [String], importantLinks: [importantLink],

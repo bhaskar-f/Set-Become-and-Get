@@ -205,14 +205,8 @@ const REPEATER_FIELDS = {
   importantLinks: "importantLinks",
   documentsRequired: "documentsRequired",
   importantInstructions: "importantInstructions",
-  posts: "posts",
   postGroups: "postGroups",
 };
-const POST_REPEATER_FIELDS = [
-  "categoryVacancyBreakdown",
-  "qualifications",
-  "experienceRequirements",
-];
 const makeTranslationId = () => randomUUID();
 function sourceTranslationIds(job, field) {
   if (field === "selectionProcess")
@@ -245,29 +239,6 @@ function ensureSourceTranslationIds(job, previous = {}) {
         supplied?.[index] || previous[idsField]?.[index] || makeTranslationId(),
     );
   }
-  if (Array.isArray(next.posts))
-    next.posts = next.posts.map((post, postIndex) => {
-      const oldPost =
-        previous.posts?.find(
-          (item) =>
-            item.translationId && item.translationId === post.translationId,
-        ) || previous.posts?.[postIndex];
-      const updated = {
-        ...post,
-        translationId:
-          post.translationId || oldPost?.translationId || makeTranslationId(),
-      };
-      for (const field of POST_REPEATER_FIELDS)
-        if (Array.isArray(updated[field]))
-          updated[field] = updated[field].map((row, index) => ({
-            ...row,
-            translationId:
-              row.translationId ||
-              oldPost?.[field]?.[index]?.translationId ||
-              makeTranslationId(),
-          }));
-      return updated;
-    });
   return next;
 }
 function normalizeTranslationRows(localeValues = {}, job = {}) {
@@ -315,37 +286,6 @@ function normalizeTranslationRows(localeValues = {}, job = {}) {
           : values[index]?.text || "",
     }));
     if (!ids.length) delete result[translationField];
-  }
-  if (Array.isArray(job.posts) && Array.isArray(localeValues.posts)) {
-    const oldPostRows = localeValues.posts;
-    result.posts = job.posts.map((post, postIndex) => {
-      const previous =
-        oldPostRows.find(
-          (item) =>
-            item?.translationId && item.translationId === post.translationId,
-        ) ||
-        oldPostRows[postIndex] ||
-        {};
-      const translated = { ...previous, translationId: post.translationId };
-      for (const field of POST_REPEATER_FIELDS) {
-        const sourceRows = post[field] || [];
-        const translatedRows = previous[field] || [];
-        const byId = new Map(
-          translatedRows
-            .filter((item) => item?.translationId)
-            .map((item) => [item.translationId, item]),
-        );
-        if (
-          translatedRows.length ||
-          sourceRows.some((item) => item.translationId)
-        )
-          translated[field] = sourceRows.map((item, index) => ({
-            ...(byId.get(item.translationId) || translatedRows[index] || {}),
-            translationId: item.translationId,
-          }));
-      }
-      return translated;
-    });
   }
   return result;
 }

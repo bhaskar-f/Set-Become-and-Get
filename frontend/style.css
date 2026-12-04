@@ -4257,3 +4257,50 @@ body.board-details-shell .back-top-wrap { display: none !important; }
   body.public-mobile-shell .site-header,
   body.public-mobile-shell .public-page { width: calc(100% - 36px); }
 }
+
+/* Admin: paste-from-AI job editor (job format v2) */
+.admin-paste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (min-width: 1100px) { .admin-paste { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
+.admin-paste h2 { margin: 0 0 6px; font-size: 16px; }
+.admin-paste-step { margin-bottom: 18px; }
+.admin-paste-step .admin-muted { margin: 0 0 8px; }
+.admin-paste-answer, .admin-paste-prompt { width: 100%; box-sizing: border-box; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; border: var(--border); padding: 10px; resize: vertical; background: #fff; }
+.admin-paste-prompt { margin-top: 8px; min-height: 160px; }
+.admin-paste-output { min-width: 0; }
+.admin-paste-board { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; font-size: 13px; }
+.admin-paste-board select { flex: 1; min-width: 0; padding: 6px; border: var(--border); background: #fff; }
+.admin-paste-checks { margin-bottom: 18px; }
+.admin-paste-list { margin: 0 0 10px; padding: 10px 12px; border: 2px solid #aaa; font-size: 12px; }
+.admin-paste-list ul { margin: 6px 0 0; padding-left: 18px; }
+.admin-paste-list li + li { margin-top: 3px; }
+.admin-paste-list.is-error { border-color: #a64b4b; color: #812929; }
+.admin-paste-list.is-warning { border-color: #b08a2e; color: #6b5212; background: #fffaeb; }
+.admin-paste-list.is-ok { border-color: #54825d; color: #315b38; }
+.admin-paste-preview { border: var(--border); padding: 16px; background: #fff; min-width: 0; overflow-wrap: anywhere; }
+.admin-paste-posts { margin: 16px 0; }
+.admin-paste-table { overflow-x: auto; }
+.admin-paste-table table { border-collapse: collapse; width: 100%; font-size: 12px; }
+.admin-paste-table th, .admin-paste-table td { border: 1px solid #bbb; padding: 6px 8px; text-align: left; vertical-align: top; }
+.admin-paste-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
+/* Job page: eligibility check (job format v2) */
+.job-eligibility-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 12px 0 16px; }
+.job-eligibility-field { display: grid; gap: 5px; font-size: 13px; }
+.job-eligibility-field input, .job-eligibility-field select { width: 100%; box-sizing: border-box; min-height: 40px; padding: 7px 9px; border: 2px solid #111; background: #fff; font: inherit; }
+.job-eligibility-check { display: flex; align-items: center; gap: 8px; font-size: 13px; align-self: end; min-height: 40px; }
+.job-eligibility-check input { width: 18px; height: 18px; }
+.job-eligibility-results { display: grid; gap: 10px; }
+.job-eligibility-post { border: 2px solid #111; padding: 12px 14px; background: #fff; }
+.job-eligibility-post.is-eligible { border-color: #2f6b3c; }
+.job-eligibility-post.is-not-eligible { border-color: #a64b4b; }
+.job-eligibility-post.is-incomplete { border-color: #999; }
+.job-eligibility-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.job-eligibility-badge { padding: 2px 8px; font-size: 12px; font-weight: 700; border: 1px solid currentColor; }
+.is-eligible .job-eligibility-badge { color: #2f6b3c; background: #eaf5e6; }
+.is-not-eligible .job-eligibility-badge { color: #812929; background: #fbeaea; }
+.is-incomplete .job-eligibility-badge { color: #555; background: #f2f2f2; }
+.job-eligibility-post ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+.job-eligibility-fails { color: #812929; }
+.job-eligibility-passes { color: #2f6b3c; }
+.job-eligibility-subhead { margin: 8px 0 0; font-size: 12px; font-weight: 700; }
+.job-eligibility-note { margin-top: 12px; }

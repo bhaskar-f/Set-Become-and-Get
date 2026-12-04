@@ -69,7 +69,7 @@ function evaluateJobMatch(job,user,application){
   if(job.genderEligibility)unknown.push('gender eligibility needs review');
   if(job.categoryEligibility?.length)unknown.push('category-based relaxation or reservation needs review');
   const posts=job.posts||[];
-  if(posts.some(post=>(post.experienceRequirements||[]).length||(post.mandatoryCertifications||[]).length))unknown.push('experience or certification requirements need review');
+  if(posts.some(post=>(post.otherConditions||[]).length||post.domicileRequired||(post.gender&&post.gender!=='any')))unknown.push('additional eligibility conditions need review');
   if(job.location&&!ALL_INDIA.test(job.location)&&!p.state)unknown.push('location could not be evaluated');
   if(unknown.length)return {matched:false,level:'PREFERENCE_MATCH',reasons,unknown};
   return {matched:true,level:'POTENTIAL_MATCH',reasons,unknown:[]};

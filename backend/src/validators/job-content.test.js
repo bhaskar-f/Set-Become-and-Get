@@ -120,7 +120,7 @@ test('custom tables accept 2 by 3 and 5 by 8 structures without fixed schemas', 
   assert.equal(job.safeParse(base({contentBlocks:[block('table',small),block('table',wide)]})).success,true);
 });
 test('conditional age may reference an embedded post record', () => {
-  const result=job.safeParse(base({posts:[{_id:pid,name:'Clerk',ageMin:18,ageMax:27}],conditionalFields:[{field:'ageLimit',mode:'VARIES',entries:[{postId:pid,value:'18–27 years'}]}]}));
+  const result=job.safeParse(base({posts:[{_id:pid,name:'Clerk',age:{min:18,max:27}}],conditionalFields:[{field:'ageLimit',mode:'VARIES',entries:[{postId:pid,value:'18–27 years'}]}]}));
   assert.equal(result.success,true);
 });
 test('conditional fee supports category and post plus category references', () => {
@@ -149,4 +149,14 @@ test('related ranking returns at most three published matches and excludes the c
   assert.deepEqual(results.map(item=>item._id),['same-board','same-category','same-tags']);
   assert.equal(results.some(item=>item._id==='current'),false);
   assert.equal(results.length<=3,true);
+});
+test('v2 paste-editor job validates with nullable dates, posts and article', () => {
+  const result = job.safeParse(base({
+    formatVersion: 2, advertisementNumber: '01/2026', feeLastDate: '2026-12-31', applicationDeadline: null, examDate: null,
+    vacancyCount: 153, article: '## Overview\nText', articleData: { title: 'X' },
+    posts: [{ name: 'Staff Nurse', vacancies: 40, age: { min: 21, max: 40, cutoffDate: '2026-01-01' }, relaxationYears: { SC: 5, ST: 5, OBC: 3, EWS: null, PwD: 10, ExServicemen: null }, qualification: { level: 'DIPLOMA', detail: 'GNM' }, gender: 'any', domicileRequired: 'West Bengal', otherConditions: ['Registered with WBNC'] }],
+  }));
+  assert.equal(result.success, true, JSON.stringify(result.error?.issues));
+  assert.equal(result.data.applicationDeadline, null);
+  assert.equal(job.safeParse(base({ posts: [{ name: 'X', qualification: { level: 'graduate' } }] })).success, false);
 });

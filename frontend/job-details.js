@@ -781,6 +781,94 @@
     root.replaceChildren(page);
     return { page, main };
   }
+  // Eligibility check for job format v2 posts. Works without signing in;
+  // signed-in users get their date of birth and education prefilled.
+  function renderEligibilityCheck(parent, job, currentUser) {
+    const F = window.SetBGetJobFormat;
+    const posts = (job.posts || []).filter((post) => post?.name);
+    if (!F || !posts.length) return;
+    const STORAGE_KEY = "setbget.eligibility";
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {}; } catch { saved = {}; }
+    const fromProfile = {
+      dateOfBirth: currentUser?.dateOfBirth ? String(currentUser.dateOfBirth).slice(0, 10) : "",
+      qualificationLevel: currentUser?.preferences?.education?.level || "",
+    };
+    const candidate = {
+      dateOfBirth: fromProfile.dateOfBirth || saved.dateOfBirth || "",
+      reservation: saved.reservation || "",
+      pwd: Boolean(saved.pwd),
+      qualificationLevel: fromProfile.qualificationLevel || saved.qualificationLevel || "",
+    };
+    const box = section(parent, t("jobDetails.eligibilityTitle"));
+    box.classList.add("job-eligibility");
+    box.append(el("p", "job-detail-muted", t("jobDetails.eligibilityIntro")));
+    const form = el("form", "job-eligibility-form");
+    const labelled = (labelKey, control) => {
+      const label = el("label", "job-eligibility-field");
+      label.append(el("span", "", t(labelKey)), control);
+      form.append(label);
+      return control;
+    };
+    const dob = labelled("jobDetails.eligibilityDob", el("input"));
+    dob.type = "date";
+    dob.value = candidate.dateOfBirth;
+    dob.max = new Date().toISOString().slice(0, 10);
+    const reservation = labelled("jobDetails.eligibilityCategory", el("select"));
+    reservation.append(new Option(t("jobDetails.eligibilitySelect"), ""));
+    F.RESERVATION.forEach((value) => reservation.append(new Option(value === "General" ? t("jobDetails.categoryGeneral") : value, value)));
+    reservation.value = candidate.reservation;
+    const level = labelled("jobDetails.eligibilityQualification", el("select"));
+    level.append(new Option(t("jobDetails.eligibilitySelect"), ""));
+    Object.entries(F.LEVELS).forEach(([id, info]) => level.append(new Option(info.label, id)));
+    level.value = candidate.qualificationLevel;
+    const pwdLabel = el("label", "job-eligibility-check");
+    const pwd = el("input");
+    pwd.type = "checkbox";
+    pwd.checked = candidate.pwd;
+    pwdLabel.append(pwd, el("span", "", t("jobDetails.eligibilityPwd")));
+    form.append(pwdLabel);
+    const results = el("div", "job-eligibility-results");
+    results.setAttribute("aria-live", "polite");
+    box.append(form, results, el("p", "job-detail-muted job-eligibility-note", t("jobDetails.eligibilityDisclaimer")));
+    const STATUS = {
+      eligible: ["is-eligible", "✓", "jobDetails.eligibilityEligible"],
+      not_eligible: ["is-not-eligible", "✕", "jobDetails.eligibilityNotEligible"],
+      incomplete: ["is-incomplete", "?", "jobDetails.eligibilityIncomplete"],
+    };
+    function update() {
+      const values = { dateOfBirth: dob.value, reservation: reservation.value, pwd: pwd.checked, qualificationLevel: level.value };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(values)); } catch { /* storage unavailable */ }
+      results.replaceChildren();
+      posts.forEach((post) => {
+        const outcome = F.evaluatePost(post, values, job);
+        const [cls, icon, labelKey] = STATUS[outcome.status];
+        const card = el("article", `job-eligibility-post ${cls}`);
+        const head = el("div", "job-eligibility-head");
+        const badge = el("span", "job-eligibility-badge", `${icon} ${t(labelKey)}`);
+        head.append(el("strong", "", post.name), badge);
+        if (post.vacancies != null) head.append(el("span", "job-detail-muted", `${t("jobDetails.vacancies")}: ${formatNumber(post.vacancies)}`));
+        card.append(head);
+        const list = (items, className) => {
+          if (!items.length) return;
+          const ul = el("ul", className);
+          items.forEach((item) => ul.append(el("li", "", item)));
+          card.append(ul);
+        };
+        list(outcome.fails, "job-eligibility-fails");
+        list(outcome.passes, "job-eligibility-passes");
+        if (outcome.checks.length) {
+          card.append(el("p", "job-eligibility-subhead", t("jobDetails.eligibilityAlsoCheck")));
+          list(outcome.checks, "job-eligibility-checks");
+        }
+        results.append(card);
+      });
+    }
+    form.addEventListener("input", update);
+    form.addEventListener("change", update);
+    form.addEventListener("submit", (event) => { event.preventDefault(); update(); });
+    update();
+  }
   async function start() {
     await i18n?.ready;
     const { page, main } = loadingPage();
@@ -902,6 +990,10 @@
     field(summary, t("jobDetails.vacancies"), job.vacancyCount);
     field(summary, t("jobDetails.location"), job.location);
     field(summary, t("jobDetails.applicationDeadline"), date(job.applicationDeadline));
+    if (job.formatVersion === 2) {
+      field(summary, t("jobDetails.feeLastDate"), date(job.feeLastDate));
+      field(summary, t("jobDetails.advertisementNumber"), job.advertisementNumber);
+    }
     field(summary, t("jobDetails.status"), closed ? t("jobDetails.applicationClosed") : t("jobDetails.open"));
     header.append(summary);
     content.replaceChildren(header);
@@ -1075,6 +1167,11 @@
         ),
       );
     const sections = el("div", "job-detail-sections");
+    if (job.formatVersion === 2) {
+      renderEligibilityCheck(sections, job, user);
+      if (Array.isArray(job.contentDocument) && job.contentDocument.length && window.JInfoJobContent)
+        sections.append(window.JInfoJobContent.renderDocument(job.contentDocument));
+    } else {
     const facts = section(sections, t("jobDetails.jobInformation"));
     const hasMin = exists(job.ageMin),
       hasMax = exists(job.ageMax);
@@ -1124,6 +1221,7 @@
     }
     renderHowToApply(sections, job);
     renderAuthoringData(sections, job);
+    }
     listSection(sections, t("jobDetails.syllabus"), job.syllabusResources);
     listSection(sections, t("jobDetails.previousYearPapers"), job.pyqResources);
     listSection(sections, t("jobDetails.mockTests"), job.mockTestResources);

@@ -21,7 +21,8 @@ const changePassword = z.object({ currentPassword: z.string().min(1).max(128), n
 const sendOtp = z.object({ phoneNumber: z.string().regex(/^\+[1-9]\d{7,14}$/) }).strict();
 const verifyOtp = z.object({ phoneNumber: z.string().regex(/^\+[1-9]\d{7,14}$/), code: z.string().regex(/^\d{4,10}$/), name: z.string().max(100).optional() }).strict();
 const phoneLogin = z.object({ phoneNumber: z.string().regex(/^\+[1-9]\d{7,14}$/), password: z.string().min(1).max(128) }).strict();
-const jobBase = z.object({ title: z.string().trim().min(2).max(200), organization: z.string().trim().min(1).max(200), board: id.optional().or(z.literal('')), category: z.string().max(80).optional(), tags: z.array(z.string().max(80)).max(50).optional(), description: z.string().max(20000).optional(), vacancyCount: z.number().int().nonnegative().optional(), applicationStartDate: z.coerce.date().optional(), applicationDeadline: z.coerce.date().optional(), examDate: z.coerce.date().optional(), qualification: z.string().max(500).optional(), ageMin: z.number().min(0).max(120).optional(), ageMax: z.number().min(0).max(120).optional(), ageRelaxation: z.string().max(500).optional(), location: z.string().max(200).optional(), salary: z.string().max(200).optional(), selectionProcess: z.array(z.string().max(200)).max(30).optional(), applicationFee: z.unknown().optional(), categoryEligibility:z.array(z.string().max(120)).max(30).optional(),genderEligibility:z.string().max(120).optional(),syllabusResources:z.array(id).max(100).optional(),pyqResources:z.array(id).max(100).optional(),studyResources:z.array(id).max(100).optional(),mockTestResources:z.array(id).max(100).optional(),otherResources:z.array(id).max(100).optional(), officialWebsite: url, officialNotificationUrl: url, officialApplyUrl: url, howToApplyYoutubeUrl: youtubeUrl, sourceUrl: url }).strict();
+const nullableDate = z.null().or(z.coerce.date()).optional();
+const jobBase = z.object({ title: z.string().trim().min(2).max(200), organization: z.string().trim().min(1).max(200), board: id.optional().or(z.literal('')), category: z.string().max(80).optional(), tags: z.array(z.string().max(80)).max(50).optional(), description: z.string().max(20000).optional(), vacancyCount: z.number().int().nonnegative().nullable().optional(), applicationStartDate: nullableDate, applicationDeadline: nullableDate, examDate: nullableDate, qualification: z.string().max(500).optional(), ageMin: z.number().min(0).max(120).nullable().optional(), ageMax: z.number().min(0).max(120).nullable().optional(), ageRelaxation: z.string().max(500).optional(), location: z.string().max(200).optional(), salary: z.string().max(200).optional(), selectionProcess: z.array(z.string().max(200)).max(30).optional(), applicationFee: z.unknown().optional(), categoryEligibility:z.array(z.string().max(120)).max(30).optional(),genderEligibility:z.string().max(120).optional(),syllabusResources:z.array(id).max(100).optional(),pyqResources:z.array(id).max(100).optional(),studyResources:z.array(id).max(100).optional(),mockTestResources:z.array(id).max(100).optional(),otherResources:z.array(id).max(100).optional(), officialWebsite: url, officialNotificationUrl: url, officialApplyUrl: url, howToApplyYoutubeUrl: youtubeUrl, sourceUrl: url, formatVersion: z.literal(2).optional(), advertisementNumber: z.string().max(120).optional(), feeLastDate: nullableDate, article: z.string().max(100000).optional(), articleData: z.record(z.unknown()).refine(value => JSON.stringify(value).length <= 100000, 'Job data is too large.').optional() }).strict();
 const shortText = (max=500) => z.string().max(max);
 const dateRow = z.object({ translationId: translationId.optional(), event: shortText(120), date: z.coerce.date().optional(), description: shortText(500).optional() }).strict();
 const vacancyRow = z.object({ translationId: translationId.optional(), post: shortText(160), vacancyCount: z.number().int().nonnegative().optional(), notes: shortText(500).optional() }).strict();
@@ -34,19 +35,17 @@ const selectionComponent = z.object({ name: shortText(160), maximumMarks: z.numb
 const selectionStage = z.object({ translationId: translationId.optional(), name: shortText(160), description: shortText(1000).optional(), maximumMarks: z.number().nonnegative().optional(), qualifyingMarks: z.number().nonnegative().optional(), qualifyingPercentage: z.number().min(0).max(100).optional(), duration: shortText(120).optional(), weightage: shortText(80).optional(), components: z.array(selectionComponent).max(30).optional() }).strict();
 const salaryInfo = z.object({ payLevel: shortText(120).optional(), payScale: shortText(300).optional(), gradePay: shortText(120).optional(), minimum: shortText(120).optional(), maximum: shortText(120).optional(), description: shortText(1000).optional() }).strict();
 const importantLink = z.object({ translationId: translationId.optional(), label: shortText(120), url, description: shortText(500).optional() }).strict();
-const jobPost = z.object({ translationId: translationId.optional(), _id: id.optional(), name: shortText(200), code: shortText(80).optional(), groupName: shortText(120).optional(), vacancyCount: z.number().int().nonnegative().optional(), categoryVacancyBreakdown: z.array(categoryVacancy).max(50).optional(), ageMin: z.number().min(0).max(120).optional(), ageMax: z.number().min(0).max(120).optional(), ageCutoffDate: z.coerce.date().optional(), ageDescription: shortText(1000).optional(), qualifications: z.array(qualificationRow).max(50).optional(), experienceRequirements: z.array(experienceRow).max(50).optional(), mandatoryCertifications: z.array(shortText(160)).max(50).optional(), preferredCertifications: z.array(shortText(160)).max(50).optional(), minimumMarks: shortText(80).optional(), salary: salaryInfo.optional(), selectionRequirements: z.array(shortText(300)).max(50).optional(), additionalRequirements: shortText(2000).optional(), postSpecificNotes: shortText(2000).optional() }).strict();
+const relaxationYears = z.number().min(0).max(30).nullable().optional();
+const jobPost = z.object({
+  _id: id.optional(), name: shortText(200).refine(value => value.trim().length > 0, 'Each post needs a name.'), vacancies: z.number().int().nonnegative().nullable().optional(),
+  age: z.object({ min: z.number().min(0).max(120).nullable().optional(), max: z.number().min(0).max(120).nullable().optional(), cutoffDate: nullableDate }).strict().optional(),
+  relaxationYears: z.object({ OBC: relaxationYears, SC: relaxationYears, ST: relaxationYears, EWS: relaxationYears, PwD: relaxationYears, ExServicemen: relaxationYears }).strict().optional(),
+  qualification: z.object({ level: z.enum(qualificationTaxonomy.levels.map(item => item.id)).nullable().optional(), detail: shortText(2000).nullable().optional() }).strict().optional(),
+  gender: z.enum(['any','male','female']).nullable().optional(), domicileRequired: shortText(120).nullable().optional(), otherConditions: z.array(shortText(1000)).max(50).optional(),
+}).strict();
 const translatedNotesRow = z.object({ translationId: translationId.optional(), notes: shortText(500).optional() }).strict();
 const translatedQualificationRow = z.object({ translationId: translationId.optional(), additionalRequirement: shortText(1000).optional(), notes: shortText(500).optional() }).strict();
 const translatedExperienceRow = z.object({ translationId: translationId.optional(), description: shortText(1000).optional() }).strict();
-const translatedJobPost = z.object({
-  translationId: translationId.optional(),
-  ageDescription: shortText(1000).optional(),
-  categoryVacancyBreakdown: z.array(translatedNotesRow).max(50).optional(),
-  qualifications: z.array(translatedQualificationRow).max(50).optional(),
-  experienceRequirements: z.array(translatedExperienceRow).max(50).optional(),
-  additionalRequirements: shortText(2000).optional(),
-  postSpecificNotes: shortText(2000).optional(),
-}).strict();
 const translationKey = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
 const richDocumentTranslations = z.record(translationKey, z.string().trim().min(1).max(20000)).superRefine((translations, ctx) => {
   const keys = Object.keys(translations);
@@ -72,7 +71,6 @@ const translatedJobContent = z.object({
   importantLinks: z.array(z.object({ translationId: translationId.optional(), description: shortText(500).optional() }).strict()).max(100).optional(),
   documentsRequired: z.array(z.object({ translationId: translationId.optional(), description: shortText(1000).optional() }).strict()).max(100).optional(),
   importantInstructions: z.array(z.object({ translationId: translationId.optional(), text: shortText(2000).optional() }).strict()).max(100).optional(),
-  posts: z.array(translatedJobPost).max(100).optional(),
   postGroups: z.array(z.object({ translationId: translationId.optional(), description: shortText(500).optional() }).strict()).max(50).optional(),
   contentDocument: richDocumentTranslations.optional(),
 }).strict().superRefine((translation, ctx) => {
@@ -134,7 +132,7 @@ const jobFields = {
   howToApplyStepTranslationIds: z.array(translationId).max(100).optional(),
   contentDocument: documentNodes.optional(),
   importantDates: z.array(dateRow).max(100).optional(), vacancyBreakdown: z.array(vacancyRow).max(100).optional(),
-  ageCutoffDate: z.coerce.date().optional(), ageDescription: shortText(1000).optional(), ageRelaxations: z.array(ageRelaxation).max(50).optional(),
+  ageCutoffDate: nullableDate, ageDescription: shortText(1000).optional(), ageRelaxations: z.array(ageRelaxation).max(50).optional(),
   applicationFees: z.array(feeRow).max(50).optional(), qualifications: z.array(qualificationRow).max(50).optional(), selectionStages: z.array(selectionStage).max(50).optional(),
   salaryInfo: salaryInfo.optional(), howToApplySteps: z.array(shortText(1000)).max(100).optional(), importantLinks: z.array(importantLink).max(100).optional(),
   contentBlocks: z.array(contentBlock).max(100).optional(), contentSections: z.array(z.object({title:z.string().trim().min(1).max(160),blocks:z.array(contentBlock).min(1).max(100)}).strict()).max(50).optional(),
@@ -147,7 +145,7 @@ const identityRepeaterPaths = [
   ['importantDates', 'importantDates'], ['vacancyBreakdown', 'vacancyBreakdown'],
   ['ageRelaxations', 'ageRelaxations'], ['applicationFees', 'applicationFees'],
   ['qualifications', 'qualifications'], ['selectionStages', 'selectionStages'],
-  ['posts', 'posts'], ['postGroups', 'postGroups'], ['importantLinks', 'importantLinks'],
+  ['postGroups', 'postGroups'], ['importantLinks', 'importantLinks'],
   ['documentsRequired', 'documentsRequired'], ['importantInstructions', 'importantInstructions'],
 ];
 function checkUniqueIds(items, path, ctx) {
@@ -197,14 +195,6 @@ function validateStructuredTranslationIdentities(value, ctx) {
       });
     }
   }
-  const posts = value.posts || [];
-  posts.forEach((post, postIndex) => {
-    for (const path of ['categoryVacancyBreakdown', 'qualifications', 'experienceRequirements']) {
-      const source = post[path] || [];
-      checkUniqueIds(source, ['posts', postIndex, path], ctx);
-      for (const locale of ['hi', 'bn']) checkIdentityPair(source, value.contentTranslations?.[locale]?.posts?.[postIndex]?.[path], ['contentTranslations', locale, 'posts', postIndex, path], ctx);
-    }
-  });
 }
 function validateDocumentTranslations(value, ctx) {
   const keys = new Set();

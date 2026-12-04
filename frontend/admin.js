@@ -3312,6 +3312,263 @@
     });
     content.append(form);
   }
+  // Job format v2: copy prompt -> paste AI answer -> check -> preview -> save.
+  async function renderPasteEditor(id) {
+    const F = window.SetBGetJobFormat;
+    const isNew = id === "new";
+    const content = shell(isNew && state.user.role === "AUTHOR" ? "create" : "jobs");
+    const heading = el("div", "admin-page-heading");
+    heading.append(
+      el("h1", "", isNew ? "Create Job" : "Edit Job"),
+      button("← Back to Jobs", () => location.assign("/admin/jobs")),
+    );
+    content.append(heading);
+    if (!F) {
+      content.append(notice("The job format script did not load. Refresh the page.", "is-error"));
+      return;
+    }
+    let job = {}, boards = [], taxonomy = { categories: [], boards: [] };
+    try {
+      const [boardResult, taxonomyResult, jobResult] = await Promise.all([
+        api("/boards?limit=100"),
+        fetch("/data/job-taxonomy.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+        isNew ? null : api(`/jobs/${encodeURIComponent(id)}`),
+      ]);
+      boards = boardResult.data || [];
+      taxonomy = { ...taxonomy, ...taxonomyResult };
+      if (jobResult) job = jobResult.data || {};
+    } catch (error) {
+      content.append(notice(error.message, "is-error"));
+      return;
+    }
+    if (!isNew && state.user.role === "AUTHOR" && !["DRAFT", "REJECTED"].includes(job.status)) {
+      content.append(
+        notice(`This ${job.status.replaceAll("_", " ").toLowerCase()} job is read-only while its workflow is locked.`),
+        button("View Job", () => viewJob(job._id)),
+      );
+      return;
+    }
+    if (!isNew && !job.articleData)
+      content.append(notice("This job was made with the old editor. Paste a new AI answer to replace its content."));
+    if (!isNew && job.status)
+      content.append(el("p", "admin-muted", `Status: ${job.status.replaceAll("_", " ")}`));
+
+    const layout = el("div", "admin-paste");
+    const left = el("section", "admin-paste-input");
+    const right = el("section", "admin-paste-output");
+    layout.append(left, right);
+    content.append(layout);
+
+    // Steps 1 and 2: prompt
+    const step = (number, title, text) => {
+      const box = el("div", "admin-paste-step");
+      box.append(el("h2", "", `${number}. ${title}`));
+      if (text) box.append(el("p", "admin-muted", text));
+      left.append(box);
+      return box;
+    };
+    const promptStep = step(1, "Copy the AI prompt", "It tells the AI exactly which format SetBGet needs.");
+    const promptStatus = el("span", "admin-muted");
+    const copyPrompt = button("Copy AI prompt", async () => {
+      copyPrompt.disabled = true;
+      try {
+        const { data } = await api("/jobs/ai-prompt");
+        try {
+          await navigator.clipboard.writeText(data.prompt);
+          promptStatus.textContent = " Copied.";
+        } catch {
+          const box = el("textarea", "admin-paste-prompt");
+          box.value = data.prompt;
+          box.readOnly = true;
+          promptStep.append(box);
+          box.select();
+          promptStatus.textContent = " Copy the prompt from the box below.";
+        }
+      } catch (error) {
+        promptStatus.textContent = ` ${error.message}`;
+      } finally {
+        copyPrompt.disabled = false;
+      }
+    }, "is-secondary");
+    promptStep.append(copyPrompt, promptStatus);
+    step(2, "Ask the AI", "Open ChatGPT, Claude or Gemini. Attach the official notification PDF (or paste its text) and paste the prompt.");
+    const pasteStep = step(3, "Paste the AI's full answer", "Paste everything, including the ```json and ```markdown blocks.");
+    const answer = el("textarea", "admin-paste-answer");
+    answer.rows = 22;
+    answer.spellcheck = false;
+    answer.placeholder = "```json\n{ … }\n```\n\n```markdown\n## Overview\n…\n```";
+    answer.setAttribute("aria-label", "AI answer");
+    answer.value = F.jobToAnswer(job);
+    pasteStep.append(answer);
+
+    // Output: board, checks, preview
+    const boardLabel = el("label", "admin-paste-board");
+    boardLabel.append(el("span", "", "Board"));
+    const boardSelect = el("select");
+    boardSelect.append(new Option("— No board —", ""));
+    boards.forEach((board) => boardSelect.append(new Option(board.name, board._id)));
+    if (job.board) boardSelect.value = String(job.board?._id || job.board);
+    let boardChosen = Boolean(job.board);
+    boardSelect.addEventListener("change", () => { boardChosen = true; refresh(); });
+    boardLabel.append(boardSelect);
+    const checks = el("div", "admin-paste-checks");
+    checks.setAttribute("aria-live", "polite");
+    const preview = el("div", "admin-paste-preview");
+    right.append(el("h2", "", "Checks"), boardLabel, checks, el("h2", "", "Preview"), preview);
+
+    let parsed = null;
+    function renderChecks() {
+      checks.replaceChildren();
+      if (!parsed) return;
+      const list = (items, cls, title) => {
+        if (!items.length) return;
+        const box = el("div", `admin-paste-list ${cls}`);
+        box.append(el("strong", "", `${title} (${items.length})`));
+        const ul = el("ul");
+        items.forEach((item) => ul.append(el("li", "", item)));
+        box.append(ul);
+        checks.append(box);
+      };
+      list(parsed.errors, "is-error", "Fix before saving");
+      list(parsed.warnings, "is-warning", "Check these");
+      if (!parsed.errors.length && !parsed.warnings.length)
+        checks.append(el("div", "admin-paste-list is-ok", "All checks passed."));
+    }
+    function renderPreview() {
+      preview.replaceChildren();
+      if (!parsed?.data) {
+        preview.append(el("p", "admin-muted", "The preview appears once the answer is pasted."));
+        return;
+      }
+      const d = parsed.data, dates = d.dates || {}, links = d.links || {};
+      const article = el("article", "job-details-content");
+      const header = el("header", "job-detail-header");
+      if (d.organization) header.append(el("p", "job-detail-eyebrow", d.organization));
+      header.append(el("h1", "", d.title || "Untitled"));
+      const facts = el("dl", "job-detail-meta");
+      for (const [label, value] of [
+        ["Board", boardSelect.selectedOptions[0]?.value ? boardSelect.selectedOptions[0].text : ""],
+        ["Advertisement", d.advertisementNumber],
+        ["Vacancies", d.totalVacancies],
+        ["Location", d.location],
+        ["Apply from", dates.applyStart],
+        ["Last date", dates.applyEnd],
+        ["Notification", links.notification],
+        ["Apply link", links.apply],
+      ]) {
+        if (value == null || value === "") continue;
+        const row = el("div", "job-detail-field");
+        row.append(el("dt", "", label), el("dd", "", String(value)));
+        facts.append(row);
+      }
+      header.append(facts);
+      article.append(header);
+      const posts = Array.isArray(d.posts) ? d.posts : [];
+      if (posts.length) {
+        const section = el("section", "admin-paste-posts");
+        section.append(el("h2", "", "Eligibility data (used for the eligibility check)"));
+        const tableWrap = el("div", "admin-paste-table");
+        const t = el("table");
+        const head = el("tr");
+        ["Post", "Vacancies", "Age", "Relaxation", "Qualification", "Other conditions"].forEach((h) => head.append(el("th", "", h)));
+        t.append(head);
+        posts.forEach((post) => {
+          const age = post?.age || {};
+          const relax = Object.entries(post?.relaxationYears || {}).filter(([, v]) => v != null).map(([k, v]) => `${k} +${v}`).join(", ");
+          const level = F.LEVELS[post?.qualification?.level]?.label || post?.qualification?.level || "—";
+          const other = [
+            post?.gender && post.gender !== "any" ? `${post.gender} only` : "",
+            post?.domicileRequired ? `Resident of ${post.domicileRequired}` : "",
+            ...(Array.isArray(post?.otherConditions) ? post.otherConditions : []),
+          ].filter(Boolean).join("; ");
+          const row = el("tr");
+          [
+            post?.name || "—",
+            post?.vacancies ?? "—",
+            age.min != null || age.max != null ? `${age.min ?? "any"}–${age.max ?? "any"}${age.cutoffDate ? ` on ${age.cutoffDate}` : ""}` : "—",
+            relax || "—",
+            `${level}${post?.qualification?.detail ? `: ${post.qualification.detail}` : ""}`,
+            other || "—",
+          ].forEach((value) => row.append(el("td", "", String(value))));
+          t.append(row);
+        });
+        tableWrap.append(t);
+        section.append(tableWrap);
+        article.append(section);
+      }
+      if (parsed.document.length && window.JInfoJobContent)
+        article.append(window.JInfoJobContent.renderDocument(parsed.document));
+      preview.append(article);
+    }
+    function refresh() {
+      parsed = F.parseAnswer(answer.value, { categories: taxonomy.categories, boardTypes: taxonomy.boards });
+      if (parsed.data && !boardChosen) {
+        const match = F.matchBoard(parsed.data, boards);
+        boardSelect.value = match ? match._id : "";
+      }
+      if (parsed.data && !boardSelect.value && !isBlankText(parsed.data.board))
+        parsed.warnings.push(`No board on the site matches "${parsed.data.board}". Choose one above or add the board first.`);
+      renderChecks();
+      renderPreview();
+    }
+    const isBlankText = (value) => value == null || !String(value).trim();
+    let timer;
+    answer.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(refresh, 300);
+    });
+    refresh();
+
+    // Save / submit
+    const feedback = el("div", "admin-form-feedback");
+    const footer = el("div", "admin-form-actions admin-paste-actions");
+    const save = button("Save Draft", null, "is-primary");
+    let savedId = isNew ? null : id;
+    async function persist() {
+      refresh();
+      if (parsed.errors.length) throw new Error("Fix the errors in Checks before saving.");
+      const payload = F.toJobPayload(parsed.data, parsed.markdown, parsed.document, { boardId: boardSelect.value });
+      const response = savedId
+        ? await api(`/jobs/${encodeURIComponent(savedId)}`, { method: "PATCH", body: JSON.stringify(payload) })
+        : await api("/jobs", { method: "POST", body: JSON.stringify(payload) });
+      if (!savedId) {
+        savedId = response.data?._id;
+        if (!savedId) throw new Error("The server did not return the saved draft ID.");
+      }
+      return response.data;
+    }
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      feedback.replaceChildren();
+      try {
+        const wasNew = isNew && savedId === null;
+        await persist();
+        feedback.replaceChildren(notice("Draft saved.", "is-success"));
+        if (wasNew) setTimeout(() => location.assign(`/admin/jobs/${savedId}/edit`), 600);
+      } catch (error) {
+        feedback.replaceChildren(notice(validationMessage(error), "is-error"));
+      } finally {
+        save.disabled = false;
+      }
+    });
+    const submit = button("Save and Submit for Review", async () => {
+      submit.disabled = true;
+      feedback.replaceChildren();
+      try {
+        await persist();
+        await api(`/jobs/${encodeURIComponent(savedId)}/submit-review`, { method: "POST" });
+        feedback.replaceChildren(notice("Submitted for review.", "is-success"));
+        setTimeout(() => location.assign("/admin/jobs"), 700);
+      } catch (error) {
+        feedback.replaceChildren(notice(validationMessage(error), "is-error"));
+      } finally {
+        submit.disabled = false;
+      }
+    }, "is-secondary");
+    if (isNew || ["DRAFT", "REJECTED"].includes(job.status)) footer.append(save, submit);
+    else footer.append(save);
+    content.append(feedback, footer);
+  }
   async function renderEditor(id, templateData) {
     const isNew = id === "new";
     const content = shell(
@@ -6286,9 +6543,9 @@
       ].includes(p)
     )
       await renderJobs(1, {});
-    else if (p === "/admin/jobs/new") await renderEditor("new");
+    else if (p === "/admin/jobs/new") await renderPasteEditor("new");
     else if (/^\/admin\/jobs\/[^/]+\/edit$/.test(p))
-      await renderEditor(decodeURIComponent(p.split("/")[3]));
+      await renderPasteEditor(decodeURIComponent(p.split("/")[3]));
     else if (p === "/admin/resources" && author) await renderAuthorResources();
     else if (p === "/admin/resources" && admin) await renderResources();
     else if (p === "/admin/templates" && author)
