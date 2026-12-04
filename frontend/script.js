@@ -402,10 +402,10 @@ function renderAuth(mode = "login", options = {}) {
   };
   const brand = node("a", "auth-brand");
   brand.href = "/";
-  brand.setAttribute("aria-label", "SetBGet home");
+  brand.setAttribute("aria-label", "Set Become Get home");
   const logo = node("img");
   logo.src = "/logo.png";
-  logo.alt = "SetBGet";
+  logo.alt = "Set Become Get";
   brand.append(logo);
   const heading = node("h2", "", titles[mode] || titles.login);
   heading.id = "authTitle";
@@ -759,7 +759,7 @@ function renderAuth(mode = "login", options = {}) {
     phone.type = "button";
     phone.disabled = true;
     content.append(phone);
-    if (mode === "login") switchLine("New to SetBGet?", "Create an account", "register");
+    if (mode === "login") switchLine("New to Set Become Get?", "Create an account", "register");
     else switchLine("Already have an account?", "Sign in", "login");
     const legal = node("p", "auth-legal", "By continuing you agree to the ");
     const terms = node("a", "", "Terms");

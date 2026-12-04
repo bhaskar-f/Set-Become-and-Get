@@ -45,7 +45,7 @@ test('Vercel builds require an explicit public API URL and embed only that URL',
   assert.match(worker, /pathname === '\/connectivity-check\.txt'\) return;/, 'the probe must never be intercepted');
   assert.doesNotMatch(worker, /status < 500|status >= 500/, 'HTTP errors must not be converted into the offline page');
   const builtHtml = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
-  assert.match(builtHtml, /<img src="\/logo\.png" alt="setbget"/);
+  assert.match(builtHtml, /<img src="\/logo\.png" alt="Set Become Get"/);
   assert.match(builtHtml, /services-menu-group[\s\S]*data-i18n="navigation\.brainGames"[\s\S]*href="\/number-rush\/"/);
   const mainNav = builtHtml.match(/<nav[^>]*class="main-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1] || '';
   assert.doesNotMatch(mainNav.split('<details')[0], /href="\/number-rush\/"/);

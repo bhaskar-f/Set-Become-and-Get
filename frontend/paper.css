@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SetBGet paper theme
+   Set Become Get paper theme
    Loaded after style.css. Restyles the public site; the admin shell keeps its
    own look (every rule is scoped to body:not(.admin-shell)).
    ========================================================================== */
@@ -1131,7 +1131,7 @@ body:not(.admin-shell) .desk-alerts .alert-controls { display: flex; gap: 8px; w
 body:not(.admin-shell) .desk-alerts .alert-controls input { flex: 1; min-width: 0; width: auto; height: 48px; padding: 0 14px; }
 body:not(.admin-shell) .desk-alerts .alert-controls .small-btn { height: 48px; min-width: 72px; }
 
-/* ---------- Home: also on SetBGet ---------- */
+/* ---------- Home: also on Set Become Get ---------- */
 .paper-plain-heading { margin: 0; font-size: clamp(32px, 4.5vw, 48px); font-weight: 800; line-height: 1.05; }
 .paper-explore { display: flex; flex-direction: column; gap: 24px; }
 .paper-explore .section-heading { margin-bottom: 0; }
@@ -2256,3 +2256,60 @@ body.user-workspace-route .user-dashboard-brand img { display: block; height: 32
   .learn-calendar { position: static; }
   .learn-sheet { padding: 16px; }
 }
+
+/* ==========================================================================
+   Admin and author workspace, in the paper design
+   ========================================================================== */
+body.admin-shell { background: var(--desk); color: var(--ink); font-family: var(--font-body); }
+body.admin-shell :is(h1, h2, h3) { font-family: var(--font-heading); letter-spacing: -0.015em; }
+body.admin-shell :is(button, input, select, textarea) { font-family: var(--font-body); }
+body.admin-shell .admin-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 24px; width: min(1400px, 100%); box-sizing: border-box; margin: 0 auto; padding: 0 20px 48px; align-items: start; }
+body.admin-shell .admin-topbar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-start; gap: 14px; min-height: 0; padding: 14px 0; border: 0; background: transparent; }
+body.admin-shell .admin-brand-link img { display: block; height: 34px; width: auto; }
+body.admin-shell .admin-role { padding: 2px 10px; border: 2px solid var(--sindoor); border-radius: 8px; color: var(--sindoor-text); font-family: var(--font-heading); font-size: 12px; font-weight: 800; text-transform: uppercase; transform: rotate(-5deg); white-space: nowrap; }
+body.admin-shell .admin-topbar-account { display: flex; flex-direction: row; align-items: center; gap: 12px; margin-left: auto; min-width: 0; }
+body.admin-shell .admin-topbar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+body.admin-shell .admin-menu-button { display: none; }
+body.admin-shell .admin-sidebar { position: sticky; top: 12px; display: block; padding: 12px; border: 0; border-radius: 4px; background: var(--sheet); box-shadow: var(--sheet-shadow); }
+body.admin-shell .admin-nav { display: flex; flex-direction: column; gap: 2px; overflow: visible; }
+body.admin-shell .admin-nav a { display: flex; align-items: center; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; color: var(--ink); font-weight: 600; text-decoration: none; white-space: nowrap; }
+body.admin-shell .admin-nav a:hover { background: var(--desk); }
+body.admin-shell .admin-nav a.is-active { background: var(--ink); color: var(--desk); }
+body.admin-shell .admin-main { min-width: 0; }
+body.admin-shell .admin-content { max-width: none; margin: 0; padding: 4px 0 0; overflow-wrap: anywhere; }
+body.admin-shell .admin-page-heading h1 { font-size: clamp(30px, 4vw, 44px); font-weight: 800; }
+body.admin-shell .admin-button { min-height: 42px; padding: 0 18px; border: 1.5px solid var(--ink); border-radius: 999px; background: transparent; color: var(--ink); font-weight: 600; }
+body.admin-shell .admin-button.is-primary { background: var(--sindoor); border-color: var(--sindoor); color: var(--ink); }
+body.admin-shell .admin-button:disabled { opacity: 0.45; }
+body.admin-shell .admin-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea), body.admin-shell dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) { box-sizing: border-box; max-width: 100%; min-height: 42px; padding: 8px 12px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--sheet); color: var(--ink); }
+body.admin-shell .admin-content textarea.admin-paste-answer { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+body.admin-shell :is(.admin-table-wrap, .admin-paste-preview, .admin-section, .admin-card, .admin-stat, .admin-dashboard-card, .admin-paste-step, .admin-dialog) { border: 0; border-radius: 4px; background: var(--sheet); box-shadow: var(--sheet-shadow); }
+body.admin-shell :is(.admin-paste-step, .admin-section) { padding: 16px 18px; }
+body.admin-shell .admin-table-wrap { overflow-x: auto; }
+body.admin-shell table th { background: var(--desk); }
+body.admin-shell .admin-content :is(th, td) { border-color: var(--rule); }
+/* Actions follow the content instead of floating over it. */
+body.admin-shell .admin-form-actions { position: static; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; padding: 16px 0 0; border: 0; border-top: 2px dashed var(--rule); background: transparent; box-shadow: none; }
+body.admin-shell .admin-form-actions > .admin-button { flex: 0 0 auto; width: auto; }
+body.admin-shell .admin-gate { border-radius: 4px; background: var(--sheet); box-shadow: var(--sheet-shadow); border: 0; }
+@media (max-width: 850px) {
+  body.admin-shell .admin-layout { display: block; padding: 0 14px 40px; }
+  body.admin-shell .admin-menu-button { display: inline-flex; align-items: center; }
+  body.admin-shell .admin-role { display: none; }
+  body.admin-shell .admin-sidebar { display: none; position: static; margin-bottom: 14px; }
+  body.admin-shell .admin-layout.is-menu-open .admin-sidebar { display: block; }
+  body.admin-shell .admin-nav { flex-direction: column; }
+  body.admin-shell .admin-topbar { gap: 10px; }
+  body.admin-shell .admin-topbar-name { max-width: 28vw; font-size: 13px; }
+  body.admin-shell .admin-brand-link img { height: 26px; }
+}
+body.admin-shell .admin-layout, body.admin-shell .admin-layout :is(p, span, td, th, label, a, li, small, strong) { font-family: var(--font-body); }
+body.admin-shell .admin-layout :is(h1, h2, h3), body.admin-shell .admin-stat-card strong { font-family: var(--font-heading); }
+body.admin-shell .admin-stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+body.admin-shell :is(.admin-stat-card, .admin-resource-card, .admin-subsection) { border: 0; border-radius: 4px; background: var(--sheet); box-shadow: var(--sheet-shadow); }
+body.admin-shell .admin-stat-card strong { font-size: 40px; font-weight: 800; line-height: 1; }
+body.admin-shell .admin-subsection { margin-top: 20px; padding: 16px 18px; }
+body.admin-shell .admin-shortcuts { display: flex; flex-wrap: wrap; gap: 10px; }
+body.admin-shell .admin-table { background: var(--sheet); }
+body.admin-shell .admin-notice { border-radius: 4px; background: var(--sheet); }
+body.admin-shell .admin-status { border: 1.5px solid var(--ink); border-radius: 999px; padding: 1px 10px; white-space: nowrap; }

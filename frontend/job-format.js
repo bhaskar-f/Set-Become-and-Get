@@ -1,4 +1,4 @@
-// SetBGet job format v2: parses an AI answer (```json + ```markdown blocks),
+// Set Become Get job format v2: parses an AI answer (```json + ```markdown blocks),
 // checks it, converts the Markdown article into the site's document nodes,
 // builds the job API payload, and evaluates eligibility for a candidate.
 // Works in the browser (window.SetBGetJobFormat) and in Node tests.

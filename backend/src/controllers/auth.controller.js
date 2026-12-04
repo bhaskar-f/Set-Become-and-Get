@@ -17,7 +17,7 @@ const verifyOtp = async (req, res) => {
   const valid = await sms.verifyOtp(req.body.phoneNumber, req.body.code); if (!valid) throw new AppError(400, 'INVALID_OTP', 'The code is invalid or expired.');
   if (req.user) { const claimed = await User.findOne({ phoneNumber: req.body.phoneNumber, _id: { $ne: req.user._id } }); if (claimed) throw new AppError(409, 'PHONE_IN_USE', 'This phone number is already linked to another account.'); req.user.phoneNumber = req.body.phoneNumber; req.user.isPhoneVerified = true; await req.user.save(); return success(res, { user: auth.safeUser(req.user), phoneLinked: true }); }
   let user = await User.findOne({ phoneNumber: req.body.phoneNumber });
-  if (!user) user = await User.create({ name: req.body.name || 'SetBGet user', phoneNumber: req.body.phoneNumber, isPhoneVerified: true, role: 'USER' });
+  if (!user) user = await User.create({ name: req.body.name || 'Set Become Get user', phoneNumber: req.body.phoneNumber, isPhoneVerified: true, role: 'USER' });
   user.isPhoneVerified = true; await user.save(); await NotificationPreference.updateOne({ user: user._id }, { $setOnInsert: { user: user._id } }, { upsert: true }); await establish(user, res); success(res, { user: auth.safeUser(user) });
 };
 const setPhonePassword = async (req,res) => { if (!req.user.isPhoneVerified || !req.user.phoneNumber) throw new AppError(403,'VERIFIED_PHONE_REQUIRED','Verify a phone number before setting phone login.'); req.user.passwordHash=await require('bcryptjs').hash(req.body.password,12); await req.user.save(); success(res,{updated:true}); };

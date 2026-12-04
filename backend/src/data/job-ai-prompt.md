@@ -1,4 +1,4 @@
-You are preparing a government job post for SetBGet from an official recruitment notification (attached or pasted below).
+You are preparing a government job post for Set Become Get from an official recruitment notification (attached or pasted below).
 
 Reply with EXACTLY two fenced code blocks and nothing else: first a ```json block, then a ```markdown block.
 

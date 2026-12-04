@@ -92,16 +92,16 @@
     root.replaceChildren();
     const box = el("section", "admin-gate");
     box.append(
-      el("div", "admin-wordmark", "SetBGet Admin"),
+      el("div", "admin-wordmark", "Set Become Get Admin"),
       el("h1", "", title),
       el("p", "", message),
     );
     if (code === 401) {
-      const a = el("a", "admin-button", "Sign in on SetBGet");
+      const a = el("a", "admin-button", "Sign in on Set Become Get");
       a.href = "/";
       box.append(a);
     }
-    const back = el("a", "admin-back", "Return to SetBGet");
+    const back = el("a", "admin-back", "Return to Set Become Get");
     back.href = "/";
     box.append(back);
     root.append(box);
@@ -134,13 +134,7 @@
   function shell(active) {
     const layout = el("div", "admin-layout");
     const sidebar = el("aside", "admin-sidebar");
-    sidebar.append(
-      el(
-        "div",
-        "admin-brand",
-        state.user.role === "AUTHOR" ? "SetBGet Author" : "SetBGet Admin",
-      ),
-    );
+    sidebar.id = "adminMenu";
     const nav = el("nav", "admin-nav");
     nav.setAttribute("aria-label", "Admin navigation");
     const visibleNav =
@@ -173,35 +167,29 @@
       });
       nav.append(a);
     }
-    sidebar.append(
-      nav,
-      el(
-        "div",
-        "admin-sidebar-note",
-        `Signed in as ${state.user.name} · ${state.user.role}`,
-      ),
-    );
-    const main = el("div", "admin-main");
+    sidebar.append(nav);
+    // One header for every admin and author page: menu (narrow screens), logo, role, name, logout.
     const bar = el("header", "admin-topbar");
-    bar.append(
-      el(
-        "div",
-        "admin-topbar-title",
-        state.user.role === "AUTHOR"
-          ? "SetBGet · Author Workspace"
-          : "SetBGet · Administration",
-      ),
-    );
+    const menu = button("Menu", () => {
+      const open = layout.classList.toggle("is-menu-open");
+      menu.setAttribute("aria-expanded", String(open));
+    }, "admin-menu-button");
+    menu.setAttribute("aria-controls", sidebar.id);
+    menu.setAttribute("aria-expanded", "false");
+    const brand = el("a", "admin-brand-link");
+    brand.href = "/";
+    const logo = el("img");
+    logo.src = "/logo.png";
+    logo.alt = "Set Become Get";
+    brand.append(logo);
+    const roleLabel = { AUTHOR: "Author", ADMIN: "Admin", SUPER_ADMIN: "Super admin" }[state.user.role] || state.user.role;
     const account = el("div", "admin-topbar-account");
-    account.append(
-      el("span", "", `${state.user.name} (${state.user.role})`),
-      button("Logout", logout),
-    );
-    bar.append(account);
-    main.append(bar);
+    account.append(el("span", "admin-topbar-name", state.user.name), button("Logout", logout));
+    bar.append(menu, brand, el("span", "admin-role", roleLabel), account);
+    const main = el("div", "admin-main");
     const content = el("main", "admin-content");
     main.append(content);
-    layout.append(sidebar, main);
+    layout.append(bar, sidebar, main);
     root.replaceChildren(layout);
     return content;
   }
@@ -337,7 +325,6 @@
     const title = el("td");
     title.append(
       el("strong", "", job.title || "Untitled Draft"),
-      el("small", "admin-cell-sub", job._id),
     );
     const source = job.source?.name || job.sourceUrl || "—";
     [
@@ -1410,7 +1397,7 @@
       left.append(box);
       return box;
     };
-    const promptStep = step(1, "Copy the AI prompt", "It tells the AI exactly which format SetBGet needs.");
+    const promptStep = step(1, "Copy the AI prompt", "It tells the AI exactly which format Set Become Get needs.");
     const promptStatus = el("span", "admin-muted");
     const copyPrompt = button("Copy AI prompt", async () => {
       copyPrompt.disabled = true;
@@ -2009,7 +1996,7 @@
       el(
         "small",
         "field-help",
-        "This opens the external website in a new tab. SetBGet cannot control whether the external website displays or downloads the content.",
+        "This opens the external website in a new tab. Set Become Get cannot control whether the external website displays or downloads the content.",
       ),
     );
     const fileWrap = el("label", "admin-field");

@@ -123,4 +123,4 @@ async function writeSitemap() {
   fs.writeFileSync(path.join(output, 'sitemap.xml'), xml);
 }
 fs.writeFileSync(path.join(output, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /dashboard\nDisallow: /profile\nDisallow: /settings\nDisallow: /services/tracker\n\nSitemap: ${canonicalHost}/sitemap.xml\n`);
-writeSitemap().then(() => console.info('Built static SetBGet frontend with public API origin:', parsed.origin)).catch(error => { console.error(error); process.exitCode = 1; });
+writeSitemap().then(() => console.info('Built static Set Become Get frontend with public API origin:', parsed.origin)).catch(error => { console.error(error); process.exitCode = 1; });

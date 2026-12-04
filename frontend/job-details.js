@@ -565,7 +565,7 @@
     }
     const canonical = `https://www.setbget.in/jobs/${encodeURIComponent(job.slug || job._id)}`;
     const metaDescription = String(job.description || `${job.title || t("jobDetails.fallbackTitle")}${job.organization ? ` at ${job.organization}` : ""}. ${t("jobDetails.metaDescription")}`).replace(/\s+/g, " ").slice(0, 300);
-    document.title = `${job.title || t("jobDetails.fallbackTitle")}${job.organization ? ` at ${job.organization}` : ""} | SetBGet`;
+    document.title = `${job.title || t("jobDetails.fallbackTitle")}${job.organization ? ` at ${job.organization}` : ""} | Set Become Get`;
     const setMeta = (selector, attr, value, tag, key, keyValue) => {
       let node = document.head.querySelector(selector);
       if (!node) { node = document.createElement(tag); node.setAttribute(key, keyValue); document.head.append(node); }
@@ -888,7 +888,7 @@
             const icon = el(
               "div",
               "job-icon",
-              (item.board?.name || "SetBGet").slice(0, 2).toUpperCase(),
+              (item.board?.name || "Set Become Get").slice(0, 2).toUpperCase(),
             );
             const info = el("div", "job-info");
             info.append(

@@ -1192,7 +1192,7 @@ body:not(.admin-shell) summary:focus-visible {
   white-space: nowrap;
 }
 
-/* Admin dashboard foundation; public SetBGet layout stays untouched. */
+/* Admin dashboard foundation; public Set Become Get layout stays untouched. */
 body.admin-shell {
   background: #fff;
   color: #111;
@@ -2425,7 +2425,7 @@ body.public-route #publicPageRoot {
   }
 }
 
-/* Public job detail page uses the existing SetBGet palette and typography. */
+/* Public job detail page uses the existing Set Become Get palette and typography. */
 body.job-details-shell {
   background: #fff;
   color: #111;

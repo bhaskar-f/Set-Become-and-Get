@@ -1,5 +1,5 @@
 {
-  "site": { "name": "SetBGet", "tagline": "set become and get" },
+  "site": { "name": "Set Become Get", "tagline": "set become and get" },
   "communities": [
     { "id": "ssc-cgl", "name": "SSC CGL Preparation", "description": "Prepare together for SSC CGL.", "members": 0, "icon": "people" },
     { "id": "ssc-chsl", "name": "SSC CHSL Preparation", "description": "Prepare together for SSC CHSL.", "members": 0, "icon": "people" },
