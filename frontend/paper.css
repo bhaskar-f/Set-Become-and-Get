@@ -2380,3 +2380,5 @@ html.in-app .social-strip > p:last-child { max-width: 36ch; font-weight: 400; le
 
 /* ---------- Get the app ---------- */
 .app-download { display: inline-flex; align-items: center; min-height: 52px; padding: 0 30px; border-radius: 999px; background: var(--sindoor); color: var(--ink); font-weight: 700; text-decoration: none; }
+/* Keep the highlighted tab clear of a phone's rounded corners. */
+html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right: 14px; }

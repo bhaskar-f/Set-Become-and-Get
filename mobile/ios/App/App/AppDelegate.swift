@@ -62,12 +62,17 @@ class MainViewController: CAPBridgeViewController {
             container.addSubview(child)
         }
         let safe = container.safeAreaLayoutGuide
+        let homeIndicator = UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.windows.first?.safeAreaInsets.bottom }.first ?? 0
+        let bottomGap: CGFloat = homeIndicator > 0 ? 14 : 0
         NSLayoutConstraint.activate([
             web.topAnchor.constraint(equalTo: safe.topAnchor),
-            web.bottomAnchor.constraint(equalTo: safe.bottomAnchor),
+            // The bar sits partly inside the home indicator's space: reserving all of it as well
+            // as the bar's own padding left a wide empty strip. Phones without an indicator use none.
+            web.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -bottomGap),
             web.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             web.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            underBar.topAnchor.constraint(equalTo: safe.bottomAnchor),
+            underBar.topAnchor.constraint(equalTo: web.bottomAnchor),
             underBar.bottomAnchor.constraint(equalTo: container.bottomAnchor),
             underBar.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             underBar.trailingAnchor.constraint(equalTo: container.trailingAnchor),
