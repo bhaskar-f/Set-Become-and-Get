@@ -23,9 +23,14 @@
   const when = (value) => new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   const mmss = (seconds) => `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
   // Button labels and rules for each kind of exam screen. Anything unknown uses the general screen.
+  // Full screen keeps distractions away. Browsers allow it only from a click, and some
+  // (iPhone Safari) not at all; the test carries on either way.
+  const canFullscreen = () => Boolean(document.documentElement.requestFullscreen && document.fullscreenEnabled);
+  const enterFullscreen = () => { if (canFullscreen() && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); };
+  const leaveFullscreen = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
   const SCREENS = {
     tcs: { mark: "Mark for Review & Next", clear: "Clear Response", back: "Back", next: "Save & Next" },
-    banking: { mark: "Mark for Review & Next", clear: "Clear Response", back: "Previous", next: "Save & Next", sectional: true },
+    banking: { mark: "Mark for Review & Next", clear: "Clear Response", back: "Previous", next: "Save & Next" },
     nta: { mark: "Mark for Review & Next", clear: "Clear", back: "<< Back", next: "Save & Next", saveMark: "Save & Mark for Review" },
     general: { mark: "Flag for later", clear: "Clear answer", back: "Previous", next: "Next", autoSave: true },
   };
@@ -59,6 +64,7 @@
     const label = el("label"); label.htmlFor = "agree"; label.append(agree, document.createTextNode(" I have read and understood the instructions."));
     const message = el("p");
     const begin = button("I am ready to begin", "btn primary", async () => {
+      enterFullscreen(); // must happen during the click, before any waiting
       const fresh = { current: 0, answers: {}, marked: {}, visited: { 0: true } };
       if (!test.locked) return runTest(test, { ...fresh, endsAt: Date.now() + test.durationMinutes * 60000 });
       begin.disabled = true;
@@ -69,6 +75,7 @@
         runTest({ ...started, ranked: true }, { ...fresh, ...(store.get() || {}), endsAt });
       } catch (error) {
         begin.disabled = false;
+        leaveFullscreen();
         if (error.status === 401) message.replaceChildren(el("span", "", "Sign in to take a ranked test. "), link("Sign in", `/?auth=login&returnTo=${encodeURIComponent(location.pathname + location.search)}`));
         else if (error.code === "ALREADY_ATTEMPTED") showMine(test);
         else message.textContent = error.message;
@@ -92,8 +99,8 @@
       return state.visited[i] ? "unanswered" : "";
     };
     const screen = SCREENS[test.interface] || SCREENS.general;
-    // Sectional timing (banking style): only the current section is open, in order.
-    const sectional = Boolean(screen.sectional && test.sections.every((section) => section.minutes));
+    // Sectional timing: a paper that gives every section its own minutes opens them one at a time, in order.
+    const sectional = test.sections.every((section) => section.minutes);
     const totalMs = sectional ? test.sections.reduce((sum, section) => sum + section.minutes * 60000, 0) : 0;
     const sectionAt = () => {
       let elapsed = totalMs - (state.endsAt - Date.now()), i = 0;
@@ -113,7 +120,11 @@
     const main = el("div", "main"); main.append(qhead, qbody, actions);
     side.append(counts, paletteTitle, palette, button("Submit", "btn primary submit", confirmSubmit));
     const body = el("div", "body"); body.append(main, side);
-    const shell = el("div", `exam screen-${test.interface || "general"}`); shell.append(bar(test.title, clock, toggle), sections, body);
+    const fullscreen = button("Full screen", "btn fullscreen", enterFullscreen);
+    const syncFullscreen = () => { fullscreen.hidden = !canFullscreen() || Boolean(document.fullscreenElement); };
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    syncFullscreen();
+    const shell = el("div", `exam screen-${test.interface || "general"}`); shell.append(bar(test.title, clock, fullscreen, toggle), sections, body);
     app.replaceChildren(shell);
 
     const save = () => store.set(state);
@@ -205,6 +216,7 @@
       finished = true;
       clockQuestion();
       clearInterval(timer);
+      leaveFullscreen();
       document.querySelectorAll("dialog").forEach((d) => d.remove());
       app.replaceChildren(el("p", "wait", "Submitting your answers…"));
       try {

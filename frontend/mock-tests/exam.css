@@ -94,3 +94,5 @@ tr.me td { background: #fff3cd; font-weight: 700; }
 .filters .btn[aria-pressed="true"] { background: #22456b; border-color: #22456b; color: #fff; }
 .review .meta { color: #666; font-size: 13px; }
 .figure { display: block; max-width: 100%; max-height: 320px; margin: 12px 0; }
+.btn.fullscreen[hidden] { display: none; }
+:fullscreen { background: #fff; }
