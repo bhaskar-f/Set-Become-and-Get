@@ -423,8 +423,15 @@ function renderAuth(mode = "login", options = {}) {
       googleLabel.textContent = "Connecting to Google...";
       google.setAttribute("aria-disabled", "true");
     }, { once: true });
-    // Google refuses to sign people in inside an app's built-in browser, so the app offers email only.
-    if (!navigator.userAgent.includes("SetBecomeGetApp"))
+    // Google refuses to sign people in inside an app's own window. The app (version 2 on)
+    // signs in with the phone's browser; older builds offer email only.
+    const inApp = navigator.userAgent.includes("SetBecomeGetApp");
+    if (inApp)
+      google.addEventListener("click", async (event) => {
+        event.preventDefault();
+        window.location.href = await appSignInAddress();
+      });
+    if (!inApp || navigator.userAgent.includes("SetBecomeGetApp/2"))
       content.append(google, node("p", "auth-divider", "or with email"));
   }
   const form = node("form", "auth-form");
@@ -964,8 +971,31 @@ async function syncPersonalState() {
   renderCommunities();
   renderNotifications();
 }
+const APP_VERIFIER_KEY = "sbg-app-signin";
+const toHex = (bytes) => [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+async function appSignInAddress() {
+  const verifier = toHex(crypto.getRandomValues(new Uint8Array(32)));
+  localStorage.setItem(APP_VERIFIER_KEY, verifier);
+  const challenge = toHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  return `${API_BASE}/auth/google?app=${challenge}`;
+}
+// The app comes back from the browser with a one-time code to exchange for a session.
+async function finishAppSignIn(code) {
+  const verifier = localStorage.getItem(APP_VERIFIER_KEY) || "";
+  localStorage.removeItem(APP_VERIFIER_KEY);
+  try {
+    await api("/auth/app-session", { method: "POST", body: JSON.stringify({ code, verifier }) });
+    window.location.replace("/?auth=success");
+  } catch {
+    window.location.replace("/?auth=failed");
+  }
+}
 async function handleAuthLink() {
   const params = new URLSearchParams(window.location.search);
+  if (params.get("appcode")) {
+    await finishAppSignIn(params.get("appcode"));
+    return true;
+  }
   const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ""));
   const verificationToken = fragment.get("verifyEmail") || params.get("verifyEmail");
   const resetToken = fragment.get("resetPassword") || params.get("resetPassword");

@@ -8,4 +8,6 @@ App ID: `in.setbget.app`.
 - Android: GitHub → Actions → "Android app" builds a test APK (download it from the run)
 - Icons and splash screens: `swift make-icons.swift`
 
-Google sign-in is hidden inside the app (Google blocks it in embedded browsers).
+Google sign-in opens the phone's browser (Google blocks it inside app windows) and returns to the
+app through `setbget://signin` with a one-time code. See `backend/src/services/appSignin.service.js`.
+The app has no website footer; social links and information pages are on the Services tab.
