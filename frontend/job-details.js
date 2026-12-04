@@ -90,6 +90,27 @@
           day: "numeric", month: "long", year: "numeric",
         });
   };
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Clipboard permission can be blocked; try the older copy command.
+      const input = el("textarea");
+      input.value = text;
+      input.style.position = "fixed";
+      input.style.opacity = "0";
+      document.body.append(input);
+      input.select();
+      try {
+        return document.execCommand("copy");
+      } catch {
+        return false;
+      } finally {
+        input.remove();
+      }
+    }
+  }
   function safeUrl(value) {
     if (
       typeof value !== "string" ||
@@ -714,30 +735,18 @@
         text: `${t("jobDetails.shareViewPrefix")} ${job.title || t("jobDetails.fallbackTitle")}${job.organization ? ` ${t("jobDetails.atOrganization")} ${job.organization}` : ""} ${t("jobDetails.shareOnSuffix")}`,
         url: shareUrl,
       };
-      try {
-        if (navigator.share) {
+      // A browser can offer sharing and still refuse it, so fall back to copying.
+      if (navigator.share) {
+        try {
           await navigator.share(data);
           return;
+        } catch (error) {
+          if (error.name === "AbortError") return;
         }
-        if (navigator.clipboard?.writeText)
-          await navigator.clipboard.writeText(data.url);
-        else {
-          const input = el("textarea");
-          input.value = data.url;
-          input.style.position = "fixed";
-          input.style.opacity = "0";
-          document.body.append(input);
-          input.select();
-          if (!document.execCommand("copy"))
-            throw new Error("Clipboard unavailable");
-          input.remove();
-        }
-        message.textContent = t("jobDetails.jobLinkCopied");
-      } catch (error) {
-        if (error.name !== "AbortError")
-          message.textContent =
-            t("jobDetails.copyFailed");
       }
+      message.textContent = (await copyText(data.url))
+        ? t("jobDetails.jobLinkCopied")
+        : `${t("jobDetails.copyFailed")} ${data.url}`;
     });
     const controls = el("div", "job-detail-user-actions");
     const save = el(
