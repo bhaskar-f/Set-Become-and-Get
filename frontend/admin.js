@@ -3393,7 +3393,7 @@
       file.addEventListener("change", async () => {
         const chosen = file.files?.[0];
         if (!chosen) return;
-        if (chosen.size > 5242880) { feedback.replaceChildren(notice("Choose an image smaller than 5 MB.", "is-error")); return; }
+        if (chosen.size > 4194304) { feedback.replaceChildren(notice("Choose an image smaller than 4 MB.", "is-error")); return; }
         const body = new FormData(); body.append("image", chosen);
         try { const result = await api("/daily-learning/admin/upload-image", { method: "POST", body }); apply(result.data.url); }
         catch (error) { feedback.replaceChildren(notice(error.message, "is-error")); }
