@@ -19,6 +19,9 @@
   const requested = params.get("date");
   let selected = /^\d{4}-\d{2}-\d{2}$/.test(requested || "") && !Number.isNaN(toDate(requested).getTime()) && requested <= today ? requested : today;
   let view = ["day", "week", "month"].includes(params.get("view")) ? params.get("view") : "day";
+  // With no date in the address, show the latest day that has cards.
+  let openLatest = !requested;
+  let latest = null;
   let days = new Map();
   let ticket = 0;
 
@@ -102,7 +105,7 @@
     const results = $("#results");
     results.replaceChildren();
     if (!found.length) {
-      results.append(make("p", "learn-empty", view === "day" ? (selected === today ? "Today's cards are not out yet." : "No cards were published on this day.") : `No cards were published in this ${view}.`));
+      results.append(make("p", "learn-empty", view === "day" ? (selected === today ? "Today's cards are not out yet. They are posted at the end of the day." : "No cards were published on this day.") : `No cards were published in this ${view}.`));
       return;
     }
     if (view !== "day") {
@@ -124,7 +127,12 @@
       if (!response.ok || !result.success) throw new Error("request failed");
       if (mine !== ticket) return;
       today = result.data.today;
+      latest = result.data.latest;
       days = new Map(result.data.days.map((day) => [day.date, day]));
+      if (openLatest) {
+        openLatest = false;
+        if (view === "day" && latest && !days.has(selected)) return select(latest, "day");
+      }
       renderCalendar();
       renderResults();
     } catch {
@@ -147,6 +155,8 @@
   }
 
   document.querySelectorAll("[data-view]").forEach((chip) => chip.addEventListener("click", () => select(selected, chip.dataset.view)));
+  $("#lastWeek").addEventListener("click", () => select(addDays(weekStart(today), -7), "week"));
+  $("#lastMonth").addEventListener("click", () => select(shiftMonth(today, -1), "month"));
   $("#prevMonth").addEventListener("click", () => select(shiftMonth(selected, -1)));
   $("#nextMonth").addEventListener("click", () => select(shiftMonth(selected, 1)));
   $("#goToday").addEventListener("click", () => select(today, "day"));

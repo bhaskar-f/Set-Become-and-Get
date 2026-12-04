@@ -230,8 +230,50 @@
     if (location.pathname === "/") setTimeout(() => warm("/jobs"), 2500);
   }
 
+  // WhatsApp, Telegram and social channels. The Super Admin sets the links;
+  // an icon without a link is shown as "coming soon".
+  const SOCIAL = [
+    ["whatsapp", "WhatsApp channel", '<path d="M4 20l1.2-4A8 8 0 1 1 8.4 19L4 20z"/><path d="M9 8.5c0 3.5 3 6.5 6.500 6.500l1-1.500-2.200-1-1 1c-1.300-.6-2.200-1.500-2.800-2.800l1-1-1-2.200z"/>'],
+    ["telegram", "Telegram channel", '<path d="M21 4L3 11l5.500 2L18 7l-7.500 7.500V20l3-3.500 4.500 3.500z"/>'],
+    ["youtube", "YouTube", '<rect x="2.500" y="5.500" width="19" height="13" rx="4"/><path d="M10 9.500v5l5-2.500z"/>'],
+    ["instagram", "Instagram", '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.500"/><path d="M16.800 7.200h.01"/>'],
+    ["facebook", "Facebook", '<path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/>'],
+    ["x", "X", '<path d="M5 4l14 16M19 4L5 20"/>'],
+    ["linkedin", "LinkedIn", '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 11v5M8 8h.01M12 16v-5M12 13c0-2.500 4-3 4 0v3"/>'],
+  ];
+  function socialLinks() {
+    const footer = document.querySelector("footer.site-footer, footer.paper-page-footer");
+    if (!footer || document.querySelector(".social-strip") || document.body.classList.contains("user-workspace-route")) return;
+    const strip = document.createElement("nav");
+    strip.className = "social-strip";
+    strip.setAttribute("aria-label", "Follow Set Become Get");
+    const title = document.createElement("p");
+    title.textContent = "Follow Set Become Get";
+    const row = document.createElement("div");
+    strip.append(title, row);
+    const draw = (links) => row.replaceChildren(...SOCIAL.map(([key, label, path]) => {
+      const url = String(links?.[key] || "");
+      const item = document.createElement(url.startsWith("https://") ? "a" : "span");
+      item.className = `social-icon social-${key}`;
+      if (item.tagName === "A") { item.href = url; item.target = "_blank"; item.rel = "noopener noreferrer"; }
+      else item.setAttribute("role", "img");
+      const name = item.tagName === "A" ? label : `${label} (coming soon)`;
+      item.setAttribute("aria-label", name);
+      item.title = name;
+      item.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+      return item;
+    }));
+    draw({});
+    footer.before(strip);
+    fetch(`${window.JPEDIA_CONFIG?.API_BASE_URL || "/api"}/site-links`)
+      .then((response) => response.json())
+      .then((result) => { if (result.success) draw(result.data); })
+      .catch(() => {});
+  }
+
   ready(() => {
     if (document.body.classList.contains("admin-shell")) return;
+    socialLinks();
     navigationFeedback();
     prefetchData();
     if (!document.body.classList.contains("user-workspace-route")) bottomNav();

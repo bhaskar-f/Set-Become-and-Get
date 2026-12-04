@@ -145,6 +145,7 @@
             ...navItems,
             ...(state.user.role === "SUPER_ADMIN"
               ? [
+                  ["Social Links", "/admin/social-links", "social"],
                   ["Staff", "/admin/staff", "staff"],
                   ["Audit Log", "/admin/audit-log", "audit"],
                 ]
@@ -3080,6 +3081,35 @@
     dialog.showModal();
     dialog.addEventListener("close", () => dialog.remove(), { once: true });
   }
+  async function renderSocialLinks() {
+    const main = shell("social");
+    main.append(el("h1", "", "Social Links"), el("p", "", "Paste the full https:// link for each channel. Leave a box empty to show that icon as “coming soon”. Visitors see changes within a few minutes."));
+    const { data } = await api("/site-links", { cache: "no-store" });
+    const form = el("form", "admin-job-form");
+    const fields = [["whatsapp", "WhatsApp channel", "https://whatsapp.com/channel/…"], ["telegram", "Telegram channel", "https://t.me/…"], ["youtube", "YouTube", "https://youtube.com/@…"], ["instagram", "Instagram", "https://instagram.com/…"], ["facebook", "Facebook", "https://facebook.com/…"], ["x", "X", "https://x.com/…"], ["linkedin", "LinkedIn", "https://linkedin.com/company/…"]];
+    const inputs = fields.map(([key, label, example]) => {
+      const wrap = el("label", "admin-field", label);
+      const input = el("input");
+      input.type = "url"; input.name = key; input.placeholder = example; input.value = data?.[key] || "";
+      wrap.append(input); form.append(wrap);
+      return input;
+    });
+    const status = el("p", "");
+    status.setAttribute("role", "status");
+    const save = el("button", "admin-button is-primary", "Save links");
+    save.type = "submit";
+    form.append(save, status);
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      save.disabled = true; status.textContent = "Saving…";
+      try {
+        await api("/site-links", { method: "PUT", body: JSON.stringify(Object.fromEntries(inputs.map((input) => [input.name, input.value.trim()]))) });
+        status.textContent = "Saved.";
+      } catch (error) { status.textContent = error.message || "Could not save the links."; }
+      finally { save.disabled = false; }
+    });
+    main.append(form);
+  }
   async function renderAudit() {
     const content = shell("audit"),
       heading = el("div", "admin-page-heading");
@@ -3492,6 +3522,8 @@
     else if (p === "/admin/faqs") await renderFAQs();
     else if (p === "/admin/daily-learning") await renderDailyLearning();
     else if (p === "/admin/mock-tests") await renderMockTests();
+    else if (p === "/admin/social-links" && state.user.role === "SUPER_ADMIN")
+      await renderSocialLinks();
     else if (p === "/admin/audit-log" && state.user.role === "SUPER_ADMIN")
       await renderAudit();
     else if (p === "/admin/staff" && state.user.role === "SUPER_ADMIN")
@@ -3500,7 +3532,7 @@
     else if (/^\/admin\/boards\/[^/]+\/edit$/.test(p))
       await renderBoardEditor(decodeURIComponent(p.split("/")[3]));
     else {
-      if (p === "/admin/audit-log" || p === "/admin/staff")
+      if (p === "/admin/audit-log" || p === "/admin/staff" || p === "/admin/social-links")
         gate(
           403,
           "403 · Access denied",

@@ -10,16 +10,19 @@ const publicToday = async (req, res) => {
   const date = today();
   const item = await DailyLearning.findOne({ date, published: true }).lean();
   if (item) {
-    return success(res, { date, currentAffairs: item.currentAffairs, vocabulary: item.vocabulary });
+    return success(res, { date, isToday: true, currentAffairs: item.currentAffairs, vocabulary: item.vocabulary });
   }
   if (researchedToday.date === date) {
     return success(res, {
       date,
+      isToday: true,
       currentAffairs: researchedToday.currentAffairs,
       vocabulary: researchedToday.vocabulary,
     });
   }
-  return success(res, null);
+  // Today's cards are usually posted at the end of the day. Until then, show the latest day.
+  const latest = await DailyLearning.findOne({ published: true, date: { $lt: date } }).sort({ date: -1 }).lean();
+  return success(res, latest ? { date: latest.date, isToday: false, currentAffairs: latest.currentAffairs, vocabulary: latest.vocabulary } : null);
 };
 // Published days between two dates for the public Daily Learning page. Future days are never returned.
 const MAX_RANGE_DAYS = 62;
@@ -35,7 +38,8 @@ const publicRange = async (req, res) => {
   // Same fallback as /today, so the two never disagree about today's cards.
   if (researchedToday.date === now && now >= from && now <= end && !days.some((day) => day.date === now))
     days.push({ date: now, currentAffairs: researchedToday.currentAffairs, vocabulary: researchedToday.vocabulary });
-  success(res, { today: now, days });
+  const newest = await DailyLearning.findOne({ published: true, date: { $lte: now } }).sort({ date: -1 }).select('date').lean();
+  success(res, { today: now, latest: newest?.date || null, days });
 };
 const list = async (req, res) => {
   const items = await DailyLearning.find().sort({ date: -1 }).limit(45).select('date published currentAffairs vocabulary updatedAt').lean();
@@ -53,7 +57,7 @@ const save = async (req, res) => {
   const { date, currentAffairs, vocabulary, published } = req.body;
   if (!DATE_RE.test(date)) throw new AppError(400, 'INVALID_DATE', 'Use YYYY-MM-DD.');
   if (!Array.isArray(currentAffairs) || currentAffairs.length > 20) throw new AppError(400, 'INVALID_CURRENT_AFFAIRS', 'Add up to 20 current-affairs cards.');
-  if (!Array.isArray(vocabulary) || (published && vocabulary.length !== 10) || vocabulary.length > 10) throw new AppError(400, 'INVALID_VOCABULARY', 'Published daily vocabulary must contain exactly 10 words; drafts may be incomplete.');
+  if (!Array.isArray(vocabulary) || (published && vocabulary.length !== 10 && !(vocabulary.length === 0 && currentAffairs?.length)) || vocabulary.length > 10) throw new AppError(400, 'INVALID_VOCABULARY', 'Publish with exactly 10 words, or none for a current-affairs-only day; drafts may be incomplete.');
   if (currentAffairs.some(x => !x.title?.trim() || !x.summary?.trim())) throw new AppError(400, 'INVALID_CURRENT_AFFAIRS', 'Every current-affairs card needs a title and summary.');
   if (vocabulary.some(x => !x.word?.trim() || !x.meaning?.trim() || !x.example?.trim())) throw new AppError(400, 'INVALID_VOCABULARY', 'Every word needs a meaning and example.');
   const item = await DailyLearning.findOneAndUpdate(
