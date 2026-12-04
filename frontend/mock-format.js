@@ -35,7 +35,7 @@
         return item;
       });
       if (!questions.length) errors.push(`${name}: no questions.`);
-      return { name, questions };
+      return Number.isInteger(section?.minutes) ? { name, minutes: section.minutes, questions } : { name, questions };
     });
     if (!count) errors.push("No questions found.");
     const test = {
@@ -49,6 +49,6 @@
     if (exams.length && !exams.includes(test.exam)) warnings.push(`Exam "${test.exam || "(none)"}" is not in the exam list, so it will show under General practice.`);
     return { test, errors, warnings };
   }
-  const toAnswer = ({ published, ...test }) => `\`\`\`json\n${JSON.stringify(test, null, 2)}\n\`\`\``;
+  const toAnswer = ({ published, kind, date, startTime, windowHours, ...test }) => `\`\`\`json\n${JSON.stringify(test, null, 2)}\n\`\`\``;
   return { parseAnswer, toAnswer };
 });

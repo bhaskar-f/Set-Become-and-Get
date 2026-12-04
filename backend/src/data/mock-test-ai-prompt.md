@@ -8,6 +8,7 @@ Reply with EXACTLY one fenced ```json block and nothing else.
 3. Solve each question again before answering, and give a short explanation.
 4. Avoid facts that change over time (current office holders, recent rankings) unless I give you a source.
 5. Follow the exam's marking scheme if I give it.
+6. Only for exams with sectional timing, add "minutes" to every section.
 
 ## Format
 ```json

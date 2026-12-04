@@ -55,7 +55,7 @@ test('authenticated password changes validate input, verify the old password, an
 });
 
 test('account deactivation keeps the existing soft-deactivation and personal-record cleanup behavior', async () => {
-  const models = [require('../models').SavedJob, require('../models').Application, require('../models').CommunityMember, require('../models').Notification];
+  const models = [require('../models').SavedJob, require('../models').Application, require('../models').CommunityMember, require('../models').Notification, require('../models/mock-attempt.model')];
   const originals = models.map(model => model.deleteMany);
   const removed = [];
   models.forEach(model => { model.deleteMany = async filter => { removed.push(filter); }; });
@@ -71,7 +71,7 @@ test('account deactivation keeps the existing soft-deactivation and personal-rec
     assert.equal(user.refreshTokenHash, undefined);
     assert.equal(user.saved, true);
     assert.equal(response.body.data.deleted, true);
-    assert.deepEqual(removed, Array(4).fill({ user: 'own-user' }));
+    assert.deepEqual(removed, Array(5).fill({ user: 'own-user' }));
     assert.deepEqual(cleared.map(cookie => cookie.name), ['jinfo_access', 'jinfo_refresh']);
   } finally {
     models.forEach((model, index) => { model.deleteMany = originals[index]; });

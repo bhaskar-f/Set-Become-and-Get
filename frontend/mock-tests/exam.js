@@ -3,20 +3,32 @@
 (() => {
   const API = window.JPEDIA_CONFIG?.API_BASE_URL || "/api";
   const app = document.getElementById("app");
-  const slug = new URLSearchParams(location.search).get("test");
+  const slug = new URLSearchParams(location.search).get("test") || "";
   const el = (tag, cls, text) => { const node = document.createElement(tag); if (cls) node.className = cls; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, cls, onClick) => { const b = el("button", cls, text); b.type = "button"; b.addEventListener("click", onClick); return b; };
   const store = {
-    get() { try { return JSON.parse(localStorage.getItem(`sbg-mock:${slug}`)); } catch { return null; } },
-    set(value) { try { localStorage.setItem(`sbg-mock:${slug}`, JSON.stringify(value)); } catch { /* storage unavailable */ } },
-    clear() { try { localStorage.removeItem(`sbg-mock:${slug}`); } catch { /* storage unavailable */ } },
+    get() { try { return JSON.parse(localStorage.getItem(examName())); } catch { return null; } },
+    set(value) { try { localStorage.setItem(examName(), JSON.stringify(value)); } catch { /* storage unavailable */ } },
+    clear() { try { localStorage.removeItem(examName()); } catch { /* storage unavailable */ } },
   };
-  async function api(path, options) {
-    const response = await fetch(`${API}/mock-tests${path}`, options);
+  async function api(path, options = {}) {
+    const request = () => fetch(`${API}/mock-tests${path}`, { credentials: "include", ...options, ...(options.body ? { headers: { "Content-Type": "application/json" } } : {}) });
+    let response = await request();
+    if (response.status === 401 && (await fetch(`${API}/auth/refresh`, { method: "POST", credentials: "include" })).ok) response = await request();
     const result = await response.json().catch(() => ({}));
-    if (!response.ok || !result.success) throw new Error(result.error?.message || "Request failed.");
+    if (!response.ok || !result.success) throw Object.assign(new Error(result.error?.message || "Request failed."), { status: response.status, code: result.error?.code });
     return result.data;
   }
+  const examName = () => `sbg-mock:${slug}`;
+  const when = (value) => new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const mmss = (seconds) => `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+  // Button labels and rules for each kind of exam screen. Anything unknown uses the general screen.
+  const SCREENS = {
+    tcs: { mark: "Mark for Review & Next", clear: "Clear Response", back: "Back", next: "Save & Next" },
+    banking: { mark: "Mark for Review & Next", clear: "Clear Response", back: "Previous", next: "Save & Next", sectional: true },
+    nta: { mark: "Mark for Review & Next", clear: "Clear", back: "<< Back", next: "Save & Next", saveMark: "Save & Mark for Review" },
+    general: { mark: "Flag for later", clear: "Clear answer", back: "Previous", next: "Next", autoSave: true },
+  };
   const bar = (title, ...extra) => {
     const header = el("header", "bar");
     header.append(el("h1", "", title), ...extra);
@@ -28,58 +40,6 @@
     page.append(el("p", "", message), button("Try again", "btn", retry), document.createTextNode(" "), link("All mock tests", "/mock-tests/"));
     app.replaceChildren(bar("Mock Tests", link("Home", "/")), page);
   };
-
-  // Tests grouped by exam. The address keeps the choice (?category=ssc&exam=SSC+CGL).
-  async function showList() {
-    let tests, catalogue;
-    try {
-      [tests, catalogue] = await Promise.all([api(""), fetch("/data/exam-catalogue.json").then((r) => { if (!r.ok) throw new Error("catalogue"); return r.json(); })]);
-    } catch { return fail("Mock tests could not be loaded.", showList); }
-    const params = new URLSearchParams(location.search);
-    const categoryOf = (test) => catalogue.categories.find((c) => c.exams.includes(test.exam))?.id || "general";
-    let category = catalogue.categories.some((c) => c.id === params.get("category")) ? params.get("category") : "";
-    let exam = params.get("exam") || "";
-    const page = el("main", "page"), chips = el("div", "chips"), list = el("div", "list");
-    chips.setAttribute("role", "group");
-    chips.setAttribute("aria-label", "Exam category");
-    const select = el("select");
-    select.setAttribute("aria-label", "Exam");
-    page.append(el("p", "", "Choose your exam and practise on a screen like the real computer-based test."), chips, select, list);
-    function render() {
-      const query = new URLSearchParams();
-      if (category) query.set("category", category);
-      if (exam) query.set("exam", exam);
-      history.replaceState(null, "", query.toString() ? `?${query}` : location.pathname);
-      chips.replaceChildren(...[{ id: "", name: "All" }, ...catalogue.categories].map((c) => {
-        const count = tests.filter((t) => !c.id || categoryOf(t) === c.id).length;
-        const chip = button(`${c.name} (${count})`, "chip", () => { category = c.id; exam = ""; render(); });
-        chip.setAttribute("aria-pressed", String(c.id === category));
-        return chip;
-      }));
-      const group = catalogue.categories.find((c) => c.id === category);
-      select.hidden = !group;
-      if (group) {
-        select.replaceChildren(new Option(`All ${group.name} exams`, ""), ...group.exams.map((name) => new Option(`${name} (${tests.filter((t) => t.exam === name).length})`, name)));
-        select.value = group.exams.includes(exam) ? exam : "";
-        exam = select.value;
-      }
-      const shown = tests.filter((t) => (!category || categoryOf(t) === category) && (!exam || t.exam === exam));
-      list.replaceChildren();
-      if (!shown.length) list.append(el("p", "", `No mock tests for ${exam || group?.name || "this choice"} yet.`));
-      shown.forEach((test) => {
-        const card = el("article", "card"), info = el("div");
-        info.append(el("h2", "", test.title), el("p", "", `${test.exam || "General Practice"} · ${test.questions} questions · ${test.durationMinutes} minutes · +${test.marksCorrect} / −${test.negativeMarks}`));
-        const start = link("Open test", `/mock-tests/?test=${encodeURIComponent(test.slug)}`);
-        start.className = "btn primary";
-        start.style.cssText = "display:inline-flex;align-items:center;text-decoration:none";
-        card.append(info, start);
-        list.append(card);
-      });
-    }
-    select.addEventListener("change", () => { exam = select.value; render(); });
-    app.replaceChildren(bar("Mock Tests", link("Home", "/")), page);
-    render();
-  }
 
   function legendItem(state, text) {
     const li = el("li");
@@ -97,13 +57,28 @@
     STATES.forEach(([state, text]) => legend.append(legendItem(state, text)));
     const agree = el("input"); agree.type = "checkbox"; agree.id = "agree";
     const label = el("label"); label.htmlFor = "agree"; label.append(agree, document.createTextNode(" I have read and understood the instructions."));
-    const begin = button("I am ready to begin", "btn primary", () => {
-      runTest(test, { endsAt: Date.now() + test.durationMinutes * 60000, current: 0, answers: {}, marked: {}, visited: { 0: true } });
+    const message = el("p");
+    const begin = button("I am ready to begin", "btn primary", async () => {
+      const fresh = { current: 0, answers: {}, marked: {}, visited: { 0: true } };
+      if (!test.locked) return runTest(test, { ...fresh, endsAt: Date.now() + test.durationMinutes * 60000 });
+      begin.disabled = true;
+      try {
+        const started = await api(`/${encodeURIComponent(slug)}/start`, { method: "POST" });
+        // Server time decides the deadline, whatever the device clock says.
+        const endsAt = Date.now() + (new Date(started.attempt.deadline) - new Date(started.attempt.serverNow));
+        runTest({ ...started, ranked: true }, { ...fresh, ...(store.get() || {}), endsAt });
+      } catch (error) {
+        begin.disabled = false;
+        if (error.status === 401) message.replaceChildren(el("span", "", "Sign in to take a ranked test. "), link("Sign in", `/?auth=login&returnTo=${encodeURIComponent(location.pathname + location.search)}`));
+        else if (error.code === "ALREADY_ATTEMPTED") showMine(test);
+        else message.textContent = error.message;
+      }
     });
     begin.disabled = true;
     agree.addEventListener("change", () => { begin.disabled = !agree.checked; });
     const bottom = el("p"); bottom.append(begin);
-    page.append(rules, el("p", "", "The palette shows the status of each question:"), legend, label, bottom);
+    if (test.locked) page.append(el("p", "", "This is a ranked test: you need to sign in, you get one attempt, and the clock keeps running once you start. Your first name and last initial appear on the leaderboard."));
+    page.append(rules, el("p", "", "The palette shows the status of each question:"), legend, label, bottom, message);
     app.replaceChildren(bar(test.title, link("All mock tests", "/mock-tests/")), page);
   }
 
@@ -116,6 +91,17 @@
       if (answered) return "answered";
       return state.visited[i] ? "unanswered" : "";
     };
+    const screen = SCREENS[test.interface] || SCREENS.general;
+    // Sectional timing (banking style): only the current section is open, in order.
+    const sectional = Boolean(screen.sectional && test.sections.every((section) => section.minutes));
+    const totalMs = sectional ? test.sections.reduce((sum, section) => sum + section.minutes * 60000, 0) : 0;
+    const sectionAt = () => {
+      let elapsed = totalMs - (state.endsAt - Date.now()), i = 0;
+      while (i < test.sections.length - 1 && elapsed >= test.sections[i].minutes * 60000) { elapsed -= test.sections[i].minutes * 60000; i += 1; }
+      return { index: i, left: Math.max(0, Math.round((test.sections[i].minutes * 60000 - elapsed) / 1000)) };
+    };
+    if (sectional && !state.sectional) { state.sectional = true; state.endsAt = Date.now() + Math.min(totalMs, state.endsAt - Date.now()); }
+    let openSection = sectional ? sectionAt().index : -1;
     let picked = state.answers[state.current];
     let finished = false;
     const clock = el("span", "timer");
@@ -127,12 +113,14 @@
     const main = el("div", "main"); main.append(qhead, qbody, actions);
     side.append(counts, paletteTitle, palette, button("Submit", "btn primary submit", confirmSubmit));
     const body = el("div", "body"); body.append(main, side);
-    const shell = el("div", "exam"); shell.append(bar(test.title, clock, toggle), sections, body);
+    const shell = el("div", `exam screen-${test.interface || "general"}`); shell.append(bar(test.title, clock, toggle), sections, body);
     app.replaceChildren(shell);
 
     const save = () => store.set(state);
     function go(index) {
-      state.current = Math.max(0, Math.min(questions.length - 1, index));
+      let target = Math.max(0, Math.min(questions.length - 1, index));
+      if (sectional && questions[target].section !== openSection) target = questions[state.current].section === openSection ? state.current : firstOf(openSection);
+      state.current = target;
       state.visited[state.current] = true;
       picked = state.answers[state.current];
       side.classList.remove("open");
@@ -152,6 +140,7 @@
       sections.replaceChildren(...test.sections.map((section, s) => {
         const tab = button(section.name, "", () => go(firstOf(s)));
         tab.setAttribute("aria-pressed", String(s === q.section));
+        tab.disabled = sectional && s !== openSection;
         return tab;
       }));
       qhead.replaceChildren(el("span", "", `Question No. ${state.current + 1}`), el("span", "", `Marks: +${test.marksCorrect}, −${test.negativeMarks}`));
@@ -159,7 +148,7 @@
       q.options.forEach((text, i) => {
         const label = el("label"), radio = el("input");
         radio.type = "radio"; radio.name = "option"; radio.checked = picked === i;
-        radio.addEventListener("change", () => { picked = i; });
+        radio.addEventListener("change", () => { picked = i; if (screen.autoSave) { state.answers[state.current] = i; save(); } });
         label.append(radio, el("span", "", text));
         options.append(label);
       });
@@ -168,9 +157,10 @@
       const left = el("div"), right = el("div");
       // The last question has nowhere to go next; its buttons only save. Submit Test is the one way to finish.
       const last = state.current === questions.length - 1;
-      left.append(button(last ? "Mark for Review" : "Mark for Review & Next", "btn purple", () => record(true)), button("Clear Response", "btn", () => { picked = undefined; delete state.answers[state.current]; save(); render(); }));
-      const back = button("Back", "btn light", () => go(state.current - 1)); back.disabled = state.current === 0;
-      right.append(back, button(last ? "Save" : "Save & Next", "btn green", () => record(false)));
+      left.append(button(last ? screen.mark.replace(" & Next", "") : screen.mark, "btn purple", () => record(true)), button(screen.clear, "btn", () => { picked = undefined; delete state.answers[state.current]; save(); render(); }));
+      const back = button(screen.back, "btn light", () => go(state.current - 1)); back.disabled = state.current === 0;
+      if (screen.saveMark) left.append(button(screen.saveMark, "btn purple", () => { if (picked !== undefined) record(true); }));
+      right.append(back, button(last ? (screen.autoSave ? "Done" : "Save") : screen.next, "btn green", () => record(Boolean(screen.autoSave && state.marked[state.current]))));
       // The side panel (with its Submit button) is hidden on narrow screens, so offer Submit here too.
       right.append(button("Submit Test", "btn primary narrow-only", confirmSubmit));
       actions.replaceChildren(left, right);
@@ -212,10 +202,11 @@
       document.querySelectorAll("dialog").forEach((d) => d.remove());
       app.replaceChildren(el("p", "wait", "Submitting your answers…"));
       try {
-        const result = await api(`/${encodeURIComponent(slug)}/submit`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers: state.answers }) });
+        const result = await api(`/${encodeURIComponent(slug)}/${test.ranked ? "finish" : "submit"}`, { method: "POST", body: JSON.stringify({ answers: state.answers }) });
         store.clear();
         showResult(test, result);
-      } catch {
+      } catch (error) {
+        if (error.code === "ALREADY_ATTEMPTED") { store.clear(); return showMine(test); }
         save();
         finished = false;
         fail("Your answers could not be submitted. They are saved on this device.", () => { finished = false; finish(); });
@@ -226,11 +217,17 @@
       const part = (n) => String(n).padStart(2, "0");
       clock.textContent = `Time Left: ${part(Math.floor(seconds / 3600))}:${part(Math.floor(seconds / 60) % 60)}:${part(seconds % 60)}`;
       clock.classList.toggle("low", seconds <= 60);
-      if (!seconds) finish();
+      if (!seconds) return finish();
+      if (sectional) {
+        const now = sectionAt();
+        clock.textContent = `Section Time Left: ${part(Math.floor(now.left / 60))}:${part(now.left % 60)}`;
+        if (now.index !== openSection) { openSection = now.index; go(firstOf(openSection)); }
+      }
     }
     const timer = setInterval(tick, 1000);
     save();
-    render();
+    if (sectional) go(questions[state.current].section === openSection ? state.current : firstOf(openSection));
+    else render();
     tick();
   }
 
@@ -241,8 +238,14 @@
     ["Section", "Correct", "Wrong", "Not answered"].forEach((t) => head.append(el("th", "", t)));
     table.append(head);
     result.sections.forEach((s) => { const row = el("tr"); [s.name, s.correct, s.wrong, s.skipped].forEach((v) => row.append(el("td", "", String(v)))); table.append(row); });
-    const again = button("Take the test again", "btn primary", () => showInstructions(test));
-    page.append(table, again, el("h2", "", "Solutions"));
+    page.append(table);
+    if (result.late) page.append(el("p", "", "Submitted after the time limit, so it is not ranked."));
+    const board = el("div");
+    page.append(board);
+    if (test.kind && test.kind !== "practice") showBoard(board);
+    if (!test.locked && !test.ranked) page.append(button("Take the test again", "btn primary", () => showInstructions(test)));
+    if (result.solutionsHidden) page.append(el("p", "", "Correct answers and explanations open when this test closes."));
+    else page.append(el("h2", "", "Solutions"));
     let number = 0;
     result.sections.forEach((s) => s.questions.forEach((q) => {
       number += 1;
@@ -257,14 +260,45 @@
     scrollTo(0, 0);
   }
 
+  async function showBoard(host) {
+    let data;
+    try { data = await api(`/${encodeURIComponent(slug)}/leaderboard`); } catch { return; }
+    if (!data.available) return;
+    host.append(el("h2", "", data.final ? "Final leaderboard" : "Leaderboard so far"));
+    if (data.myRank) host.append(el("p", "", `Your rank: ${data.myRank}`));
+    if (!data.entries.length) return host.append(el("p", "", "No ranked attempts yet."));
+    const table = el("table"), head = el("tr");
+    ["Rank", "Name", "Score", "Time"].forEach((t) => head.append(el("th", "", t)));
+    table.append(head);
+    data.entries.forEach((e) => { const row = el("tr", e.me ? "me" : ""); [e.rank, e.me ? `${e.name} (you)` : e.name, `${e.score} / ${e.maxScore}`, mmss(e.timeSeconds)].forEach((v) => row.append(el("td", "", String(v)))); table.append(row); });
+    host.append(table);
+  }
+  async function showMine(test) {
+    try {
+      const result = await api(`/${encodeURIComponent(slug)}/result`);
+      if (result) return showResult(test, result);
+    } catch { /* signed out or no attempt: fall through to the instructions */ }
+    showInstructions(test);
+  }
   async function open() {
     let test;
     try { test = await api(`/${encodeURIComponent(slug)}`); } catch { return fail("This mock test could not be opened.", open); }
     document.title = `${test.title} | Set Become Get`;
+    if (test.phase === "upcoming") {
+      const page = el("main", "page");
+      page.append(el("h2", "", test.title), el("p", "", `Opens ${when(test.opensAt)} (India time).`), el("p", "", `${test.questions} questions · ${test.durationMinutes} minutes`));
+      return app.replaceChildren(bar(test.title, link("All mock tests", "/mock-tests/")), page);
+    }
+    if (test.kind !== "practice") {
+      try { const mine = await api(`/${encodeURIComponent(slug)}/result`); if (mine) return showResult(test, mine); } catch { /* not signed in */ }
+    }
     const saved = store.get();
-    const total = test.sections.reduce((n, s) => n + s.questions.length, 0);
-    if (saved?.endsAt && saved.current < total) runTest(test, saved);
-    else showInstructions(test);
+    // A ranked attempt is resumed through start(), which returns the server's deadline.
+    if (!test.locked) {
+      const total = test.sections.reduce((n, s) => n + s.questions.length, 0);
+      if (saved?.endsAt && saved.endsAt > Date.now() && saved.current < total) return runTest(test, saved);
+    }
+    showInstructions(test);
   }
-  if (slug) open(); else showList();
+  if (slug) open(); else location.replace("/mock-tests/");
 })();

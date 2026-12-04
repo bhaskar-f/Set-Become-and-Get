@@ -3144,6 +3144,19 @@
     const answer = el("textarea", "admin-paste-answer");
     answer.rows = 20; answer.spellcheck = false; answer.setAttribute("aria-label", "AI answer");
     pasteStep.append(answer);
+    const scheduleStep = step("3. Schedule", "Daily opens for that whole day. Weekly opens at the start time for the hours you set. India time.");
+    const kind = el("select");
+    [["practice", "Practice (any time)"], ["daily", "Daily challenge"], ["weekly", "Weekly contest"]].forEach(([value, text]) => kind.append(new Option(text, value)));
+    const date = el("input"); date.type = "date";
+    const startTime = el("input"); startTime.type = "time"; startTime.value = "10:00";
+    const hours = el("input"); hours.type = "number"; hours.min = "1"; hours.max = "48"; hours.value = "12";
+    const labelled = (text, control) => { const wrap = el("label", "admin-field"); wrap.append(el("span", "", text), control); scheduleStep.append(wrap); return wrap; };
+    labelled("Type", kind);
+    const dateRow = labelled("Date", date), timeRow = labelled("Start time", startTime), hoursRow = labelled("Open for (hours)", hours);
+    const showSchedule = () => { dateRow.hidden = kind.value === "practice"; timeRow.hidden = hoursRow.hidden = kind.value !== "weekly"; };
+    kind.addEventListener("change", showSchedule);
+    showSchedule();
+    const schedule = () => ({ kind: kind.value, date: kind.value === "practice" ? "" : date.value, ...(kind.value === "weekly" ? { startTime: startTime.value, windowHours: Number(hours.value) } : {}) });
     const checks = el("div", "admin-paste-checks"), preview = el("div", "admin-paste-preview");
     right.append(el("h2", "", "Checks"), checks, el("h2", "", "Preview"), preview);
     const feedback = el("div", "admin-form-feedback"), actions = el("div", "admin-form-actions");
@@ -3181,9 +3194,10 @@
       refresh();
       feedback.replaceChildren();
       if (parsed.errors.length) return feedback.replaceChildren(notice("Fix the errors in Checks first.", "is-error"));
+      if (kind.value !== "practice" && !date.value) return feedback.replaceChildren(notice("Choose the date for this daily or weekly test.", "is-error"));
       draft.disabled = publish.disabled = true;
       try {
-        await api("/mock-tests/admin", { method: "PUT", body: JSON.stringify({ ...parsed.test, published: makePublic }) });
+        await api("/mock-tests/admin", { method: "PUT", body: JSON.stringify({ ...parsed.test, ...schedule(), published: makePublic }) });
         await load();
         refresh();
         feedback.replaceChildren(notice(makePublic ? "Published." : "Saved as draft.", "is-success"));
@@ -3198,8 +3212,8 @@
         saved.forEach((item) => {
           const row = el("div", "admin-list-row");
           const total = item.sections.reduce((n, s) => n + s.questions.length, 0);
-          row.append(el("strong", "", item.title), statusBadge(item.published ? "PUBLISHED" : "DRAFT"), el("span", "", `${total} questions · ${item.durationMinutes} min`),
-            button("Edit", () => { answer.value = F.toAnswer(item); feedback.replaceChildren(notice(`Editing ${item.title}.`)); refresh(); answer.scrollIntoView({ block: "center" }); }, "is-secondary"),
+          row.append(el("strong", "", item.title), statusBadge(item.published ? "PUBLISHED" : "DRAFT"), el("span", "", `${item.kind && item.kind !== "practice" ? `${item.kind} ${item.date} · ` : ""}${total} questions · ${item.durationMinutes} min`),
+            button("Edit", () => { answer.value = F.toAnswer(item); kind.value = item.kind || "practice"; date.value = item.date || ""; startTime.value = item.startTime || "10:00"; hours.value = item.windowHours || 12; showSchedule(); feedback.replaceChildren(notice(`Editing ${item.title}.`)); refresh(); answer.scrollIntoView({ block: "center" }); }, "is-secondary"),
             button("Delete", async () => {
               if (!window.confirm(`Delete "${item.title}"? This cannot be undone.`)) return;
               try { await api(`/mock-tests/admin/${encodeURIComponent(item.slug)}`, { method: "DELETE" }); await load(); refresh(); }
