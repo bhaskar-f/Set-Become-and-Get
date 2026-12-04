@@ -1,3 +1,4 @@
+const { earliestOpenDeadline } = require('../utils/deadline');
 const {evaluatePost}=require('./eligibility');
 const ALL_INDIA = /\ball\s*india\b|\bnationwide\b/i;
 const normal = value => String(value || '').normalize('NFKD').replace(/[^a-z0-9]+/gi, ' ').trim().toLowerCase();
@@ -69,7 +70,7 @@ function evaluateJobMatch(job,user,application){
   if(locationConflicts(job,user))return {matched:false,level:'INCOMPATIBLE',reasons:[],unknown:[]};
   const reasons=preferenceReasons(job,user);
   if(!reasons.length)return {matched:false,level:'NO_MATCH',reasons:[],unknown:[]};
-  if(job.applicationDeadline&&new Date(job.applicationDeadline)<new Date())return {matched:false,level:'CLOSED',reasons,unknown:[]};
+  if(job.applicationDeadline&&new Date(job.applicationDeadline)<earliestOpenDeadline())return {matched:false,level:'CLOSED',reasons,unknown:[]};
   if(application&&application.status!=='NOT_APPLIED')return {matched:false,level:'ALREADY_TRACKED',reasons,unknown:[]};
   if(job.formatVersion===2&&(job.posts||[]).length)return evaluatePostsMatch(job,user,reasons);
   const p=userPreferences(user),unknown=[];

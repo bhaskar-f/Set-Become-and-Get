@@ -4,6 +4,7 @@ const { pagination, pageMeta } = require("../utils/pagination");
 const { AppError } = require("../utils/http");
 const { slugify } = require("./source.service");
 const { isYoutubeUrl } = require("../utils/urls");
+const { earliestOpenDeadline } = require("../utils/deadline");
 function filtersFrom(query) {
   const filter = { status: "PUBLISHED" };
   for (const key of ["category", "location", "qualification", "organization"])
@@ -363,7 +364,7 @@ async function review(jobId, reviewer, action, reason) {
 }
 async function fetchExpired() {
   return Job.updateMany(
-    { status: "PUBLISHED", applicationDeadline: { $lt: new Date() } },
+    { status: "PUBLISHED", applicationDeadline: { $lt: earliestOpenDeadline() } },
     { $set: { status: "EXPIRED" } },
   );
 }
