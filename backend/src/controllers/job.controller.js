@@ -1,3 +1,4 @@
+const { staleWhileRevalidate } = require('../utils/swr-cache');
 const { earliestOpenDeadline } = require('../utils/deadline');
 const { Job, SavedJob, Application, AuditLog } = require('../models');
 const { JOB_STATUSES } = require('../constants');
@@ -12,7 +13,9 @@ const publicJob= (job) => {
   const fields = PUBLIC_JOB_FIELDS;
   return Object.fromEntries(fields.filter(key=>value[key]!==undefined).map(key=>[key,value[key]]));
 };
-const list = async (req,res) => { const privileged=['ADMIN','SUPER_ADMIN'].includes(req.user?.role);const result = await jobs.list(req.query, privileged?req.user.role:undefined);const data=privileged?result.data:result.data.map(publicJob);success(res, data, 200, { pagination: result.pagination }); };
+// Visitors who are not signed in all get the same list, so it is kept briefly.
+const visitorLists = staleWhileRevalidate({ freshMs: 30000, staleMs: 5 * 60000 });
+const list = async (req,res) => { const privileged=['ADMIN','SUPER_ADMIN'].includes(req.user?.role);const read=()=>jobs.list(req.query, privileged?req.user.role:undefined);const result = req.user ? await read() : await visitorLists(JSON.stringify(req.query), read);const data=privileged?result.data:result.data.map(publicJob);success(res, data, 200, { pagination: result.pagination }); };
 const listMine = async (req,res) => { const {page,limit,skip}=pagination(req.query);const filter=req.user.role==='AUTHOR'?{author:req.user._id}:{};if(req.query.status){if(!JOB_STATUSES.includes(req.query.status))throw new AppError(400,'INVALID_STATUS','Choose a valid job status.');filter.status=req.query.status;}if(req.query.category)filter.category=new RegExp(String(req.query.category).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i');if(req.query.q){const q=new RegExp(String(req.query.q).trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i');filter.$or=[{title:q},{organization:q},{boardName:q},{category:q}];}const [data,total]=await Promise.all([Job.find(filter).populate('board','name slug').populate('source','name').sort({updatedAt:-1}).skip(skip).limit(limit),Job.countDocuments(filter)]);success(res,data,200,{pagination:pageMeta(page,limit,total)}); };
 const mineSummary = async (req,res) => { const filter=req.user.role==='AUTHOR'?{author:req.user._id}:{};const statuses=['DRAFT','PENDING_REVIEW','REJECTED','PUBLISHED'];const counts=await Promise.all(statuses.map(status=>Job.countDocuments({...filter,status})));const recent=await Job.find(filter).populate('board','name slug').sort({updatedAt:-1}).limit(5).select('title organization board boardName status applicationDeadline createdAt updatedAt');success(res,{counts:Object.fromEntries(statuses.map((status,index)=>[status,counts[index]])),recent}); };
 const get = async (req,res) => {

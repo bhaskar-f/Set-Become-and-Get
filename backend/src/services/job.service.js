@@ -5,6 +5,7 @@ const { AppError } = require("../utils/http");
 const { slugify } = require("./source.service");
 const { isYoutubeUrl } = require("../utils/urls");
 const { earliestOpenDeadline } = require("../utils/deadline");
+const HEAVY_FIELDS = { article: 0, articleData: 0, contentDocument: 0 };
 function filtersFrom(query) {
   const filter = { status: "PUBLISHED" };
   for (const key of ["category", "location", "qualification", "organization"])
@@ -79,7 +80,11 @@ async function list(query, role) {
       { $sort: { applicationDeadline: 1, _id: 1 } },
       {
         $facet: {
-          data: [{ $skip: skip }, { $limit: limit }],
+          data: [
+            { $skip: skip },
+            { $limit: limit },
+            ...(["ADMIN", "SUPER_ADMIN"].includes(role) ? [] : [{ $project: HEAVY_FIELDS }]),
+          ],
           total: [{ $count: "count" }],
         },
       },
@@ -104,8 +109,10 @@ async function list(query, role) {
       throw error;
     }
   }q
+  // Lists never show the full notice, which is most of a job's size. Staff screens keep it.
   const [data, total] = await Promise.all([
     Job.find(filter)
+      .select(["ADMIN", "SUPER_ADMIN"].includes(role) ? {} : HEAVY_FIELDS)
       .populate("board", "name slug")
       .sort({ applicationDeadline: 1, _id: 1 })
       .skip(skip)
