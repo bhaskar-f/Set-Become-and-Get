@@ -15,7 +15,13 @@ function fakeCollection() {
     },
     async findOne(query) { return rows.get(query._id) || null; },
     async findOneAndUpdate(filter, update) {
+      this.calls = (this.calls || 0) + 1;
       const row = rows.get(filter._id);
+      if (update.$inc) {
+        if (!row || row.expiresAt <= filter.expiresAt.$gt) return null;
+        row.hits += update.$inc.hits;
+        return { ...row };
+      }
       if (row && row.expiresAt > filter.$or[0].expiresAt.$lte) throw Object.assign(new Error('duplicate key'), { code: 11000 });
       const next = { _id: filter._id, ...update.$set };
       rows.set(filter._id, next);
@@ -31,7 +37,9 @@ test('Mongo rate-limit store shares increment counts and expires old windows', a
   const store = new MongoRateLimitStore('auth-test', { getCollection: () => collection, now: () => current });
   store.init({ windowMs: 60_000 });
   assert.deepEqual(await store.increment('client'), { totalHits: 1, resetTime: new Date('2026-01-01T00:01:00Z') });
+  collection.calls = 0;
   assert.equal((await store.increment('client')).totalHits, 2);
+  assert.equal(collection.calls, 1, 'an open window costs one database round trip');
   current = new Date('2026-01-01T00:02:00Z');
   assert.equal((await store.increment('client')).totalHits, 1);
   await store.resetKey('client');

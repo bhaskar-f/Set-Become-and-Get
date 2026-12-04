@@ -22,6 +22,9 @@
           ?.setAttribute("content", "noindex, follow");
       }
     </script>
+    <script>
+      if (!/^\/(index\.html)?$/.test(location.pathname)) document.documentElement.classList.add("not-home");
+    </script>
     <link rel="canonical" href="https://www.setbget.in/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="SetBGet" />
@@ -61,10 +64,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=42dot+Sans:wght@300..800&family=Inria+Sans:wght@400;700&family=Mada:wght@400;500;600;700&family=Madimi+One&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wght@500..800&family=Anek+Bangla:wght@500..800&family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Mono:wght@500&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/daily-learning.css" />
+    <link rel="stylesheet" href="/paper.css" />
     <!-- Favicon -->
     <link rel="icon" href="/favicon.ico" type="image/x-icon" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
@@ -102,6 +107,7 @@
       <nav class="main-nav" aria-label="Main navigation" data-i18n-aria-label="accessibility.mainNavigation">
         <a href="/" data-i18n="navigation.home">Home</a>
         <a href="/jobs" data-i18n="navigation.jobs">Jobs</a>
+        <a href="/tools/" data-i18n="navigation.tools">Tools</a>
         <a href="/communities" data-i18n="navigation.communities">Communities</a>
         <details class="services-menu">
           <summary aria-haspopup="true">
@@ -109,6 +115,7 @@
           </summary>
           <div class="services-menu-panel" role="menu">
             <a role="menuitem" href="/dashboard">My Job Preparation</a>
+            <a role="menuitem" href="#daily-learning">Daily Learning</a>
             <a role="menuitem" href="/services/preparation" data-i18n="examPreparation.title">Exam Preparation</a>
             <a role="menuitem" href="/services/preparation" data-i18n="examPreparation.studyMaterials">Study Materials</a>
             <a role="menuitem" href="/services/eligibility"
@@ -118,6 +125,7 @@
             <a role="menuitem" href="/faqs" data-i18n="navigation.faqs">FAQs</a>
             <div class="services-menu-group" role="group" aria-labelledby="brainGamesMenuLabel">
               <span id="brainGamesMenuLabel" class="services-menu-category" data-i18n="navigation.brainGames">Brain Games</span>
+              <a role="menuitem" href="/typing/" data-i18n="navigation.typingArena">Typing Arena</a>
               <a role="menuitem" href="/number-rush/" data-i18n="navigation.numberRush">Number Rush</a>
             </div>
             
@@ -140,257 +148,208 @@
     <main id="publicPageRoot" hidden></main>
 
     <main id="home" class="page">
-      <section class="hero">
+      <section class="hero paper-hero">
         <div class="hero-copy">
-          <p class="hero-eyebrow">GOVERNMENT JOB UPDATES FOR YOUR PREPARATION</p>
-          <h1>Preparing for a government job?<br /><span>Stay on top of every update.</span></h1>
-          <p class="hero-description">
-            Find new recruitment notifications and get the important details for the jobs you’re preparing for.
+          <h1>Every government job notice, <mark>made simple</mark>.</h1>
+          <p class="paper-lede">
+            Find the job, read what matters, get your papers ready and practise. All in one place.
           </p>
-          <form class="search-row hero-job-search" id="jobQuickSearch" action="/jobs" method="get">
-            <label class="visually-hidden" for="jobSearch">Search for a job or exam you’re preparing for</label>
-            <input id="jobSearch" name="q" type="search" placeholder="Search a job or exam you’re preparing for" />
-            <button class="square-action" id="searchBtn" type="submit">Find updates <span aria-hidden="true">→</span></button>
+          <form
+            class="search-row"
+            id="jobQuickSearch"
+            action="/jobs"
+            method="get"
+            role="search"
+          >
+            <label class="visually-hidden" for="jobSearch">Search government jobs</label>
+            <input
+              id="jobSearch"
+              name="q"
+              type="search"
+              placeholder="Search SSC, Railway, Police…"
+            />
+            <button class="square-action" id="searchBtn" type="submit">
+              Search
+            </button>
           </form>
-          <div class="hero-proof" aria-label="Job information available on SetBGet">
-            <span><i aria-hidden="true">✓</i> Recruitment notices</span>
-            <span><i aria-hidden="true">✓</i> Important job details</span>
-            <span><i aria-hidden="true">✓</i> Preparation resources</span>
+          <div class="filter-row" aria-label="Filter by board">
+            <button class="filter-btn" data-filter="all" data-i18n="boards.allBoardsFilter">All</button>
+            <span id="boardFilterButtons"></span>
           </div>
         </div>
-        <div class="hero-aside" aria-hidden="true">
-          <div class="hero-aside-top"><span class="aside-dot"></span> KEEP YOUR TARGET JOB IN VIEW</div>
-          <div class="career-illustration">
-            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-            <div class="career-sun"></div>
-            <div class="career-card card-back"><span class="card-line short"></span><span class="card-line"></span><span class="card-line"></span></div>
-            <div class="career-card card-front"><span class="card-check">✓</span><div><b>Job notification</b><small>Check the latest details</small></div><span class="card-arrow">↗</span></div>
-            <div class="career-star">✳</div>
-          </div>
-          <div class="hero-aside-caption"><strong>Know what’s released.</strong><span>Follow the jobs and exams you’re preparing for.</span></div>
-        </div>
-      </section>
-
-      <section class="compact-search">
-        <div class="filter-row">
-          <button class="filter-btn" data-filter="all" data-i18n="boards.allBoardsFilter">All</button>
-          <span id="boardFilterButtons"></span>
-        </div>
+        <div class="notice-deck" id="noticeDeck" aria-label="Latest job notices" aria-live="polite"><div class="paper-loader deck-loader" role="status"><p class="visually-hidden">Loading notices</p><div class="paper-loader-sheets" aria-hidden="true"><div class="paper-loader-sheet"><i></i><i></i><i></i><i></i></div></div></div></div>
       </section>
 
       <section id="jobs" class="section jobs-section">
         <div class="section-heading">
-          <a class="arrow-square" href="/jobs" aria-label="View the latest government job notifications"
-            ><h2>Latest Job Notifications</h2>
+          <a class="arrow-square" href="/jobs" aria-label="Explore all jobs"
+            ><h2>Closing soon</h2>
             <span>›</span></a
           >
         </div>
 
-        <div id="jobList" aria-live="polite"></div>
+        <div id="jobList" aria-live="polite"><div class="paper-loader" role="status"><p class="visually-hidden">Loading jobs</p><div class="paper-loader-sheets" aria-hidden="true"><div class="paper-loader-sheet"><i></i><i></i><i></i><i></i></div><div class="paper-loader-sheet"><i></i><i></i><i></i><i></i></div><div class="paper-loader-sheet"><i></i><i></i><i></i><i></i></div></div></div></div>
       </section>
 
-      <!-- Added product workflow -->
-      <section id="workflow" class="section workflow-section">
+      <section id="tools" class="section paper-tools" aria-labelledby="toolsTitle">
         <div class="section-heading">
-          <a
-            class="arrow-square"
-            id="dashboardBtn"
-            href="/dashboard"
-            aria-label="Open My Job Preparation"
-            ><h2>My Job Preparation</h2>
+          <a class="arrow-square" href="/tools/"
+            ><h2 id="toolsTitle">Get your papers ready</h2>
             <span>›</span></a
           >
         </div>
-        <div class="workflow-grid">
-          <div class="workflow-box">
-            <div class="mini-label">SAVED JOBS</div>
-            <strong id="savedCount">0</strong>
-            <span>jobs saved</span>
+        <p class="paper-section-lede">Everything happens on your device. Nothing is uploaded.</p>
+        <div class="tool-cards">
+          <a class="tool-card" href="/tools/#resize">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="6" width="32" height="36" rx="3"></rect><circle cx="24" cy="20" r="6"></circle><path d="M14 36c2-6 18-6 20 0"></path></svg>
+            <strong>Photo and signature</strong><span>Resize to the exam's exact size</span>
+          </a>
+          <a class="tool-card" href="/tools/#pdf">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><path d="M16 24h16M16 31h16M24 19v17"></path></svg>
+            <strong>Make one PDF</strong><span>Join PDFs or turn photos into a PDF</span>
+          </a>
+          <a class="tool-card" href="/tools/#convert">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18h26l-6-6M40 30H14l6 6"></path></svg>
+            <strong>Convert images</strong><span>JPG, PNG and WEBP</span>
+          </a>
+          <a class="tool-card" href="/tools/#age">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="10" width="32" height="30" rx="3"></rect><path d="M8 18h32M16 6v8M32 6v8"></path></svg>
+            <strong>Age on cut-off date</strong><span>Check an age limit quickly</span>
+          </a>
+        </div>
+      </section>
+
+      <div id="dailyLearningSlot"></div>
+
+      <section class="section paper-typing" aria-labelledby="typingTitle">
+        <div class="typing-sheet">
+          <div class="typing-copy">
+            <h2 id="typingTitle">Typing Arena</h2>
+            <p>Test your speed, beat your best and see which letters to practise.</p>
+            <a class="paper-cta" href="/typing/">Start typing <span aria-hidden="true">→</span></a>
           </div>
-          <div class="workflow-box">
-            <div class="mini-label">APPLICATIONS</div>
-            <strong id="applicationCount">0</strong>
-            <span>applications tracked</span>
-          </div>
-          <div class="workflow-box">
-            <div class="mini-label">ALERTS</div>
-            <strong id="alertCount">0</strong>
-            <span>job preferences</span>
-          </div>
+          <p class="typing-demo" aria-hidden="true"><span class="typing-done"></span><span class="typing-caret"></span><span class="typing-rest">the quick brown fox jumps over the lazy dog</span></p>
         </div>
       </section>
 
-      <section id="communities" class="section community-section">
+      <section id="services" class="section paper-desk-section" aria-labelledby="deskTitle">
         <div class="section-heading">
-          <a
-            class="arrow-square"
-            href="/communities"
-            aria-label="Explore all communities"
-          >
-            <h2>Connect With Communities</h2>
+          <a class="arrow-square" id="dashboardBtn" href="/dashboard" aria-label="Open My Job Preparation"
+            ><h2 id="deskTitle">My Job Preparation</h2>
             <span>›</span></a
           >
         </div>
-
-        <div class="community-carousel">
-          <button class="carousel-arrow" id="communityPrev">‹</button>
-          <div class="community-viewport">
-            <div class="community-track" id="communityTrack"></div>
-          </div>
-          <button class="carousel-arrow" id="communityNext">›</button>
+        <div class="desk-board">
+          <article class="desk-sheet desk-apps" aria-labelledby="deskAppsTitle">
+            <header class="desk-head"><h3 id="deskAppsTitle">Applications</h3><strong id="applicationCount">0</strong></header>
+            <ol class="desk-legend" aria-hidden="true"><li>Interested</li><li>Applied</li><li>Admit card</li><li>Exam</li><li>Result</li></ol>
+            <div id="trackerList" class="tracker-list"></div>
+          </article>
+          <article class="desk-sheet desk-saved" aria-labelledby="deskSavedTitle">
+            <header class="desk-head"><h3 id="deskSavedTitle">Saved jobs</h3><strong id="savedCount">0</strong></header>
+            <div id="savedList" class="desk-saved-list"></div>
+          </article>
+          <article class="desk-sheet desk-alerts alert-panel" aria-labelledby="deskAlertsTitle">
+            <header class="desk-head"><h3 id="deskAlertsTitle">Job alerts</h3><strong id="alertCount">0</strong></header>
+            <p>Tap what you're preparing for. We'll keep matching updates together.</p>
+            <div class="desk-chips" id="alertChips" role="group" aria-label="Quick alert topics"></div>
+            <div class="alert-controls">
+              <label class="visually-hidden" for="alertInterest">Something else you're preparing for</label>
+              <input id="alertInterest" placeholder="Something else, e.g. WBCS" />
+              <button class="small-btn" id="saveAlertBtn" type="button">Add</button>
+            </div>
+          </article>
         </div>
       </section>
 
-      <section id="preparation" class="section preparation-section">
-        <div class="section-heading">
-          <a
-            class="arrow-square"
-            href="/services/preparation"
-            aria-label="Explore preparation resources" data-i18n-aria-label="examPreparation.exploreAria"
-          >
-            <h2 data-i18n="examPreparation.title">Exam Preparation</h2>
-            <span>›</span></a
-          >
-        </div>
-        <div class="prep-grid" id="preparationList"></div>
-      </section>
-
-      <section id="boardsSection" class="section boards-section">
-        <div class="section-heading">
-          <a class="arrow-square" href="/boards" aria-label="View all boards" data-i18n-aria-label="boards.viewAllAria"
-            ><h2 data-i18n="boards.title">Government Boards</h2>
-            <span>›</span></a
-          >
-        </div>
-        <div class="boards-row" id="boardsList"></div>
-      </section>
-
-      <section id="updates" class="section updates-section">
-        <div class="section-heading">
-          <a
-            class="arrow-square"
-            href="/notifications"
-            aria-label="Explore notifications"
-            ><h2>Recent Notifications</h2>
-            <span>›</span></a
-          >
-        </div>
-        <div class="updates-box" id="notificationList"></div>
-      </section>
-
-      <section id="tracker" class="section tracker-section">
-        <div class="section-heading">
-          <a
-            class="arrow-square"
-            href="/services/tracker"
-            aria-label="Open application tracker"
-            ><h2>Application Tracker</h2>
-            <span>›</span></a
-          >
-        </div>
-        <div id="trackerList" class="tracker-list">
-          <div class="empty-tracker">
-            No applications tracked yet. Use “More Info” on a job to add one.
+      <section class="section paper-explore" aria-labelledby="exploreTitle">
+        <div class="section-heading"><h2 id="exploreTitle" class="paper-plain-heading">Also on SetBGet</h2></div>
+        <div class="explore-layout">
+          <article id="updates" class="explore-sheet explore-updates">
+            <a class="sheet-heading" href="/notifications"><h3>Latest updates</h3><span aria-hidden="true">→</span></a>
+            <div class="updates-box" id="notificationList" data-empty="No new updates yet. New notices appear here first."></div>
+          </article>
+          <div class="explore-side">
+            <article class="explore-sheet explore-elig eligibility-section">
+              <span class="paper-stamp explore-elig-stamp" aria-hidden="true">CHECK FIRST</span>
+              <h3>Can you apply?</h3>
+              <p>Check a job's age and qualification rules before you fill the form.</p>
+              <a class="paper-cta" href="/services/eligibility">Check eligibility <span aria-hidden="true">→</span></a>
+            </article>
+            <article id="boardsSection" class="explore-sheet">
+              <a class="sheet-heading" href="/boards" aria-label="View all boards" data-i18n-aria-label="boards.viewAllAria"><h3 data-i18n="boards.title">Government Boards</h3><span aria-hidden="true">→</span></a>
+              <div class="boards-row" id="boardsList" data-empty="Boards will appear here soon."></div>
+            </article>
           </div>
         </div>
-      </section>
-
-      <section class="section alerts-section" id="services">
-        <div class="section-heading">
-          <a
-            class="arrow-square"
-            href="/dashboard#preferences"
-            aria-label="Manage job alerts"
-            ><h2>Job Alerts</h2>
-            <span>›</span></a
-          >
-        </div>
-        <div class="alert-panel">
-          <div>
-            <strong>Tell us what you are preparing for</strong>
-            <p>
-              We'll keep your selected job types together so you don't miss
-              important updates.
-            </p>
+        <article id="preparation" class="explore-sheet explore-prep">
+          <a class="sheet-heading" href="/services/preparation" aria-label="Explore preparation resources" data-i18n-aria-label="examPreparation.exploreAria"><h3 data-i18n="examPreparation.title">Exam Preparation</h3><span aria-hidden="true">→</span></a>
+          <div class="prep-grid" id="preparationList" data-empty="Study material, papers and syllabus will appear here."></div>
+        </article>
+        <article id="communities" class="explore-sheet explore-communities">
+          <a class="sheet-heading" href="/communities"><h3>Communities</h3><span aria-hidden="true">→</span></a>
+          <div class="community-carousel">
+            <button class="carousel-arrow" id="communityPrev" type="button" aria-label="Previous communities">‹</button>
+            <div class="community-viewport">
+              <div class="community-track" id="communityTrack" data-empty="Groups will appear here soon."></div>
+            </div>
+            <button class="carousel-arrow" id="communityNext" type="button" aria-label="Next communities">›</button>
           </div>
-          <div class="alert-controls">
-            <input id="alertInterest" placeholder="SSC CGL, WBCS, Police..." />
-            <button class="small-btn" id="saveAlertBtn">Save</button>
-          </div>
-        </div>
-      </section>
-
-      <section class="section eligibility-section">
-        <div class="section-heading">
-          <a
-            class="arrow-square"
-            href="/services/eligibility"
-            aria-label="Open eligibility checker"
-            ><h2>Eligibility Checker</h2>
-            <span>›</span></a
-          >
-        </div>
-        <div class="eligibility-panel eligibility-preview">
-          <p>
-            Check whether you're eligible for a job using the recruitment's
-            available structured criteria.
-          </p>
-          <a class="small-btn" href="/services/eligibility"
-            >Open Eligibility Checker →</a
-          >
-        </div>
-      </section>
-
-      <section id="faqs" class="section faqs-section">
-        <div class="section-heading">
-          <a class="arrow-square" href="/faqs" aria-label="Explore all FAQs">
-            <h2>FAQs</h2>
-            <span>›</span></a
-          >
-        </div>
-        <div id="faqList"></div>
+        </article>
+        <article id="faqs" class="explore-sheet explore-faqs">
+          <a class="sheet-heading" href="/faqs"><h3>Questions people ask</h3><span aria-hidden="true">→</span></a>
+          <div id="faqList" data-empty="Answers to common questions will appear here."></div>
+        </article>
       </section>
     </main>
 
-    <footer class="site-footer">
-      <div class="footer-brand">
-        <a class="brand-mark" href="/" aria-label="SetBGet home"
-          ><img src="/logo.png" alt="SetBGet"
-        /></a>
-      </div>
-      <div class="footer-links">
-        <a href="/" data-i18n="navigation.home">Home</a><a href="/jobs" data-i18n="navigation.jobs">Jobs</a
-        ><a href="/communities" data-i18n="navigation.communities">Communities</a><a href="/services" data-i18n="navigation.services">Services</a
-        ><a href="/notifications" data-i18n="navigation.notifications">Notifications</a><a href="/faqs" data-i18n="navigation.faqs">FAQs</a
-        ><a href="/privacy">Privacy Policy</a
-        ><a href="/terms">Terms of Service</a>
-        <div class="footer-links footer-about-links">
-          <a href="/about">About SetBGet</a><a href="/contact">Contact Us</a>
+    <footer class="site-footer paper-footer">
+      <div class="paper-footer-top">
+        <div class="paper-footer-brand">
+          <a class="brand-mark" href="/" aria-label="SetBGet home"><img src="/logo.png" alt="SetBGet" /></a>
+          <p>Government job notices, made simple. Find the job, get your papers ready and practise.</p>
         </div>
+        <nav class="paper-footer-columns" aria-label="Site links">
+          <div>
+            <h2>Jobs</h2>
+            <a href="/jobs" data-i18n="navigation.jobs">Jobs</a>
+            <a href="/boards" data-i18n="boards.navLabel">Boards</a>
+            <a href="/notifications" data-i18n="navigation.notifications">Notifications</a>
+            <a href="/services/tracker">Application Tracker</a>
+          </div>
+          <div>
+            <h2>Prepare</h2>
+            <a href="#daily-learning">Daily Learning</a>
+            <a href="/services/preparation" data-i18n="examPreparation.title">Exam Preparation</a>
+            <a href="/services/eligibility">Eligibility Checker</a>
+            <a href="/tools/" data-i18n="navigation.tools">Tools</a>
+          </div>
+          <div>
+            <h2>Play</h2>
+            <a href="/typing/" data-i18n="navigation.typingArena">Typing Arena</a>
+            <a href="/number-rush/" data-i18n="navigation.numberRush">Number Rush</a>
+          </div>
+          <div>
+            <h2>SetBGet</h2>
+            <a href="/communities" data-i18n="navigation.communities">Communities</a>
+            <a href="/about">About SetBGet</a>
+            <a href="/contact">Contact Us</a>
+            <a href="/faqs" data-i18n="navigation.faqs">FAQs</a>
+            <a href="/services" data-i18n="navigation.services">Services</a>
+          </div>
+        </nav>
       </div>
-      <div class="footer-links">
-          <a href="/services/preparation" data-i18n="examPreparation.title">Exam Preparation</a
-        ><a href="/services/eligibility">Eligibility Checker</a
-        ><a href="/services/tracker">Application Tracker</a
-          ><a href="/boards" data-i18n="boards.navLabel">Boards</a>
-      </div>
-      <div class="footer-placeholder">
-        <a class="footer-resource-link" href="/boards"
-          data-i18n="boards.browseBoards" >Browse Government Boards</a
-        >
+      <div class="paper-footer-bottom">
+        <nav class="public-legal-links" aria-label="About and legal information">
+          <a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a>
+        </nav>
+        <p>SetBGet is not a government website. Always apply on the official site.</p>
+        <button class="back-top" id="backTop" type="button">
+          Back to top
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>
+        </button>
       </div>
     </footer>
-
-    <nav class="public-legal-links" aria-label="About and legal information">
-      <a href="/about">About</a><a href="/contact">Contact Us</a
-      ><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
-    </nav>
-
-    <div class="back-top-wrap">
-      <button class="back-top" id="backTop" type="button">
-        Back to Top <span>⌃</span>
-      </button>
-    </div>
 
     <nav
       class="mobile-bottom-nav"
@@ -411,6 +370,8 @@
     <script src="/admin.js" defer></script>
     <script src="/i18n.js" defer></script>
     <script src="/script.js" defer></script>
+    <script src="/daily-learning.js" defer></script>
+    <script src="/paper-ui.js" defer></script>
     <script src="/job-content.js" defer></script>
     <script src="/youtube-video.js" defer></script>
     <script src="/job-details.js" defer></script>

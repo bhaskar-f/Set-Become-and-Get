@@ -24,7 +24,7 @@ esbuild.buildSync({
     'process.env.NODE_ENV': JSON.stringify(process.env.VERCEL === '1' ? 'production' : 'development'),
   },
 });
-for (const name of ['index.html', 'style.css', 'script.js', 'admin.js', 'public-pages.js', 'job-details.js', 'board-details.js', 'job-content.js', 'job-format.js', 'youtube-video.js', 'i18n.js', 'offline-connectivity.js', 'data.json', 'logo.png'])
+for (const name of ['index.html', 'style.css', 'paper.css', 'script.js', 'admin.js', 'public-pages.js', 'job-details.js', 'board-details.js', 'job-content.js', 'job-format.js', 'youtube-video.js', 'i18n.js', 'offline-connectivity.js', 'daily-learning.js', 'daily-learning.css', 'paper-ui.js', 'page-i18n.js', 'data.json', 'logo.png'])
   fs.copyFileSync(path.join(root, name), path.join(output, name));
 fs.cpSync(path.join(root, 'locales'), path.join(output, 'locales'), { recursive: true });
 for (const name of ['favicon.ico', 'favicon-16x16.png', 'favicon-32x32.png', 'favicon-48x48.png', 'favicon-192x192.png', 'favicon-512x512.png'])
@@ -36,9 +36,57 @@ for (const name of ['index.html', 'game.css', 'game.js', 'questions.js', 'storag
 for (const name of ['offline.html', 'offline.css', 'offline.js', 'service-worker.js'])
   fs.copyFileSync(path.join(root, name), path.join(output, name));
 fs.copyFileSync(path.join(root, 'connectivity-check.txt'), path.join(output, 'connectivity-check.txt'));
+// File tools (bundled with pdf-lib) and the Typing Arena.
+fs.mkdirSync(path.join(output, 'tools'), { recursive: true });
+fs.mkdirSync(path.join(output, 'typing'), { recursive: true });
+fs.copyFileSync(path.join(root, 'tools', 'index.html'), path.join(output, 'tools', 'index.html'));
+fs.copyFileSync(path.join(root, 'tools', 'tools.js'), path.join(output, 'tools', 'tools.js'));
+esbuild.buildSync({
+  entryPoints: [path.join(root, 'tools', 'pdf-entry.js')],
+  outfile: path.join(output, 'tools', 'pdf.js'),
+  bundle: true,
+  minify: true,
+  platform: 'browser',
+  format: 'iife',
+  target: ['es2017'],
+});
+for (const name of ['index.html', 'typing.js'])
+  fs.copyFileSync(path.join(root, 'typing', name), path.join(output, 'typing', name));
+// PDF rendering for "Compress PDF" (patched pdfjs-dist), loaded only when used.
+fs.mkdirSync(path.join(output, 'tools', 'pdfjs'), { recursive: true });
+for (const name of ['pdf.min.mjs', 'pdf.worker.min.mjs'])
+  fs.copyFileSync(path.join(root, 'node_modules', 'pdfjs-dist', 'build', name), path.join(output, 'tools', 'pdfjs', name));
+// Give each stylesheet and script an address that changes with its contents. Browsers can then keep
+// it for a year without asking again, and every release is still picked up at once.
+const versionedAsset = new Map();
+const keepAddress = new Set(['/analytics.js', '/offline-connectivity.js', '/api-config.js']);
+for (const page of ['index.html', path.join('tools', 'index.html'), path.join('typing', 'index.html')]) {
+  const pagePath = path.join(output, page);
+  const html = fs.readFileSync(pagePath, 'utf8').replace(/(href|src)="(\/[\w./-]+\.(?:css|js))"/g, (match, attribute, asset) => {
+    if (keepAddress.has(asset) || !fs.existsSync(path.join(output, asset))) return match;
+    if (!versionedAsset.has(asset))
+      versionedAsset.set(asset, require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(output, asset))).digest('hex').slice(0, 10));
+    return `${attribute}="${asset}?v=${versionedAsset.get(asset)}"`;
+  });
+  // Open the connection to the API while the page is still loading.
+  fs.writeFileSync(pagePath, html.replace('<head>', `<head>\n    <link rel="preconnect" href="${parsed.origin}" crossorigin="use-credentials" />`));
+}
+// Stamp the service worker cache name with a hash of every precached asset, so changing any of
+// them ships a new worker, a fresh cache and removal of the old cache (no manual version bumps).
+{
+  const workerPath = path.join(output, 'service-worker.js');
+  const worker = fs.readFileSync(workerPath, 'utf8');
+  const assets = JSON.parse(worker.match(/const ASSETS = (\[.*?\]);/)[1].replace(/'/g, '"'));
+  const hash = require('node:crypto').createHash('sha256');
+  for (const asset of assets) {
+    const file = asset.endsWith('/') ? asset + 'index.html' : asset;
+    hash.update(asset).update(fs.readFileSync(path.join(output, file)));
+  }
+  fs.writeFileSync(workerPath, worker.replace('__BUILD_ID__', hash.digest('hex').slice(0, 12)));
+}
 fs.writeFileSync(path.join(output, 'api-config.js'), `window.JPEDIA_CONFIG = Object.freeze({ API_BASE_URL: ${JSON.stringify(apiBase.replace(/\/$/, ''))} });\n`);
 const canonicalHost = 'https://www.setbget.in';
-const publicRoutes = ['/', '/jobs', '/communities', '/faqs', '/boards', '/services', '/services/preparation', '/services/eligibility', '/privacy', '/terms', '/about', '/contact'];
+const publicRoutes = ['/', '/jobs', '/communities', '/faqs', '/boards', '/services', '/services/preparation', '/services/eligibility', '/privacy', '/terms', '/about', '/contact', '/tools/', '/typing/'];
 const escapeXml = value => String(value).replace(/[<>&'\"]/g, char => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '\"': '&quot;' })[char]);
 async function writeSitemap() {
   const urls = new Set(publicRoutes.map(route => `${canonicalHost}${route}`));

@@ -24,7 +24,7 @@
   if(userWorkspaceRoute)document.body.classList.add("user-workspace-route");
   const mobilePublicRoute = !userWorkspaceRoute && (
     path === "/jobs" || path === "/communities" || path.startsWith("/communities/") ||
-    path === "/services" || path.startsWith("/services/") || ["/privacy", "/terms", "/about", "/contact"].includes(path)
+    path === "/services" || path.startsWith("/services/") || ["/privacy", "/terms", "/about", "/contact", "/faqs", "/boards", "/notifications"].includes(path)
   );
   if (mobilePublicRoute) {
     document.body.classList.add("public-mobile-shell");
@@ -32,7 +32,7 @@
     const active = path === "/jobs" ? "navigation.jobs"
       : path === "/communities" || path.startsWith("/communities/") ? "navigation.communities"
         : path.startsWith("/services") ? "navigation.services" : "navigation.home";
-    const items = [["navigation.home", "/", "home"], ["navigation.jobs", "/jobs", "work"], ["navigation.communities", "/communities", "people"], ["navigation.services", "/services", "list"]];
+    const items = [["navigation.home", "/", "home"], ["navigation.jobs", "/jobs", "work"], ["navigation.tools", "/tools/", "document"], ["navigation.communities", "/communities", "people"], ["navigation.services", "/services", "list"]];
     if (mobileNav) mobileNav.replaceChildren(...items.map(([label, href, symbol]) => {
       const link = document.createElement("a");
       const translated = t(label);
@@ -55,7 +55,7 @@
   document.addEventListener("keydown", event => { if (event.key === "Escape") { const menu = document.querySelector(".services-menu"); if (menu) menu.open = false; } });
   const statuses = ["NOT_APPLIED", "APPLIED", "ADMIT_CARD", "EXAM_SCHEDULED", "EXAM_COMPLETED", "RESULT", "INTERVIEW", "SELECTED", "REJECTED"];
   const add = (parent, tag, cls, text) => { const item = document.createElement(tag); if (cls) item.className = cls; if (text !== undefined) item.textContent = text; parent.append(item); return item; };
-  const initialLoading = add(root, "p", "public-page-loading", t("loading.publicPage")); initialLoading.dataset.i18n = "loading.publicPage"; initialLoading.setAttribute("role", "status");
+  const initialLoading = window.SetBGetLoader(t("loading.publicPage"), 3); initialLoading.classList.add("is-page"); initialLoading.querySelector(".paper-loader-text").dataset.i18n = "loading.publicPage"; root.append(initialLoading);
   const link = (parent, href, text, cls = "") => { const a = add(parent, "a", cls, text); a.href = href; return a; };
   const button = (parent, text, onClick, cls = "") => { const b = add(parent, "button", cls, text); b.type = "button"; b.addEventListener("click", onClick); return b; };
   const queryString = values => { const params = new URLSearchParams(); Object.entries(values).forEach(([key, value]) => { if (value) params.set(key, value); }); return params.toString(); };
@@ -84,8 +84,9 @@
     setMeta('meta[name="twitter:url"]', "content", canonical, { tag: "meta", key: "name", keyValue: "twitter:url" });
     return wrap;
   }
-  function section(parent, title, href, linkText = "Explore all") { const block = add(parent, "section", "public-section"); const head = add(block, "div", "public-section-heading"); add(head, "h2", "", title); link(head, href, `${linkText} →`, "public-text-link"); return block; }
+  function section(parent, title, href, linkText = "Explore all") { const block = add(parent, "section", "public-section"); const head = add(block, "div", "public-section-heading"); add(head, "h2", "", title); const target = new URL(href, window.location.origin); const samePage = (target.pathname.replace(/\/+$/, "") || "/") === path && !target.hash && !target.search; if (!samePage) link(head, href, `${linkText} →`, "public-text-link"); return block; }
   function notice(parent, text, kind = "") { return add(parent, "p", `public-notice ${kind}`, text); }
+  function loading(parent, text) { const box = window.SetBGetLoader(text, 3); parent.append(box); return box; }
   const legalContent = {
     "/privacy": {
       title: "Privacy Policy", description: "What information SetBGet handles and how it is used in the current application.",
@@ -159,7 +160,23 @@
   function loginFor(destination) { const to = destination.startsWith("/") && !destination.startsWith("//") ? destination : "/dashboard"; window.location.assign(`/?auth=login&returnTo=${encodeURIComponent(to)}`); }
   async function getUser() { try { return (await api("/users/me")).user; } catch (error) { if (error.status !== 401) throw error; try { await api("/auth/refresh", { method: "POST" }); return (await api("/users/me")).user; } catch { return null; } } }
   function setAccount(user) { const account = document.querySelector("#loginBtn"); if (!account) return; const key = !user ? "navigation.signIn" : user.role === "USER" ? "navigation.dashboard" : null; const label = key ? t(key) : `${user.name || "Account"} · ${user.role}`; const text = add(document.createDocumentFragment(), "span", "", label); if (key) text.dataset.i18n = key; if (document.body.classList.contains("public-mobile-shell")) { account.replaceChildren(icon("account", "home-account-icon"), text); if (key) account.dataset.i18nAriaLabel = key; else delete account.dataset.i18nAriaLabel; account.setAttribute("aria-label", label); } else account.replaceChildren(text); account.onclick = () => { if (!user) return loginFor(path); if (user.role === "USER") return window.location.assign("/dashboard"); window.location.assign(user.role === "AUTHOR" ? "/admin/jobs" : "/admin"); }; }
-  function jobCard(parent, job) { const card = add(parent, "article", "public-card public-job-card"); link(card, `/jobs/${encodeURIComponent(job.slug || job._id)}`, job.title, "public-card-title"); add(card, "p", "", job.organization || ""); const facts = [job.board?.name || job.boardName, job.category, job.qualification, job.location, job.applicationDeadline ? t("jobs.deadline", { date: formatDate(job.applicationDeadline) }) : ""].filter(Boolean); if (facts.length) add(card, "p", "public-card-meta", facts.join(" · ")); }
+  function notificationLabel(type) { const value = String(type || "").toUpperCase(); if (value.includes("PUBLISHED") || value.includes("NEW_JOB")) return "New job"; if (value.includes("DEADLINE")) return "Last date"; if (value.includes("UPDATE")) return "Job update"; if (value.includes("RESULT")) return "Result"; if (value.includes("ADMIT")) return "Admit card"; return value ? value.charAt(0) + value.slice(1).toLowerCase().replace(/_/g, " ") : "Update"; }
+  function daysUntil(value) { if (!value) return null; const end = new Date(value); if (Number.isNaN(end.getTime())) return null; const today = new Date(); today.setHours(0, 0, 0, 0); end.setHours(0, 0, 0, 0); return Math.round((end - today) / 86400000); }
+  function jobCard(parent, job) {
+    const card = add(parent, "article", "public-card public-job-card");
+    const left = daysUntil(job.applicationDeadline);
+    const stub = add(card, "div", "notice-stub");
+    const count = add(stub, "div", "notice-count");
+    add(count, "strong", left !== null && left <= 1 ? "is-urgent" : "", left === null ? "—" : String(Math.max(left, 0)));
+    add(count, "span", "", left === null ? "See the notice" : left < 0 ? "Closed" : left <= 0 ? "Last day" : left === 1 ? "day left" : "days left");
+    if (left !== null && left >= 0 && left <= 1) add(stub, "span", "paper-stamp", "LAST CALL");
+    const board = job.board?.name || job.boardName;
+    if (board) add(card, "p", "notice-board", String(board).toUpperCase());
+    link(card, `/jobs/${encodeURIComponent(job.slug || job._id)}`, job.title, "public-card-title");
+    add(card, "p", "", job.organization || "");
+    const facts = [job.qualification, job.location, job.applicationDeadline ? t("jobs.deadline", { date: formatDate(job.applicationDeadline) }) : ""].filter(Boolean);
+    if (facts.length) add(card, "p", "public-card-meta", facts.join(" · "));
+  }
   function pager(parent, meta, onPage, localizedNamespace = null) {
     parent.querySelectorAll(":scope > .public-pagination").forEach(item => item.remove());
     if (!meta || meta.total <= meta.limit) return;
@@ -184,23 +201,37 @@
     const results = section(wrap, t("jobs.findJobs"), "/jobs", t("jobs.results"));
     const form = add(results, "form", "public-filter-form");
     if (current.get("excludeJobId")) { const excluded = add(form, "input"); excluded.type = "hidden"; excluded.name = "excludeJobId"; excluded.value = current.get("excludeJobId"); }
-    const boards = await apiCollection("/boards?page=1&limit=100");
     const field = (label, name, type = "search", value = "") => { const l = add(form, "label", "public-field"); add(l, "span", "", label); const input = add(l, "input"); input.name = name; input.type = type; input.value = value || ""; return input; };
     field(t("jobs.search"), "q", "search", current.get("q"));
     const searchInput = form.querySelector('input[name="q"]'); searchInput.placeholder = t("jobs.searchPlaceholder");
     const select = (label, name, options, value = "", allLabel = `All ${label.toLowerCase()}`) => { const l = add(form, "label", "public-field"); add(l, "span", "", label); const s = add(l, "select"); s.name = name; s.append(new Option(allLabel, "")); options.forEach(([text, key]) => s.append(new Option(text, key))); s.value = value || ""; return s; };
-    select(t("jobs.board"), "board", boards.map(b => [b.name, b.slug]), current.get("board"), t("jobs.allBoards"));
+    const chosenBoard = current.get("board") || "";
+    // The board names arrive later, so the form and the job list never wait for them. A board named in the address is kept meanwhile.
+    const boardSelect = select(t("jobs.board"), "board", chosenBoard ? [[chosenBoard.toUpperCase(), chosenBoard]] : [], chosenBoard, t("jobs.allBoards"));
+    apiCollection("/boards?page=1&limit=100").then(boards => {
+      const selected = boardSelect.value;
+      boardSelect.replaceChildren(new Option(t("jobs.allBoards"), ""), ...boards.map(b => new Option(b.name, b.slug)));
+      boardSelect.value = selected;
+    }).catch(() => {});
     field(t("jobs.category"), "category", "text", current.get("category"));
     field(t("jobs.qualification"), "qualification", "text", current.get("qualification"));
     field(t("jobs.location"), "location", "text", current.get("location"));
     field(t("jobs.deadlineAfter"), "deadlineAfter", "date", current.get("deadlineAfter"));
     field(t("jobs.deadlineBefore"), "deadlineBefore", "date", current.get("deadlineBefore"));
+    const extraFields = [...form.querySelectorAll(":scope > .public-field")].slice(2);
+    if (extraFields.length) {
+      const more = add(form, "details", "public-more-filters");
+      add(more, "summary", "", "More filters");
+      const moreGrid = add(more, "div", "public-more-grid");
+      extraFields.forEach(fieldLabel => moreGrid.append(fieldLabel));
+      if (extraFields.some(fieldLabel => fieldLabel.querySelector("input, select")?.value)) more.open = true;
+    }
     const actions = add(form, "div", "public-form-actions"); const submit = add(actions, "button", "small-btn", t("jobs.searchJobs")); submit.type = "submit"; link(actions, "/jobs", t("jobs.clearFilters"), "public-text-link");
-    const list = add(results, "div", "public-card-list"); notice(list, t("jobs.loading")); const pagination = add(results, "div");
+    const list = add(results, "div", "public-card-list"); loading(list, t("jobs.loading")); const pagination = add(results, "div");
     const load = async pageNumber => {
       const values = Object.fromEntries(new FormData(form)); values.page = pageNumber; values.limit = 20;
       const query = queryString(values); history.replaceState({}, "", `/jobs${query ? `?${query}` : ""}`);
-      list.replaceChildren(notice(list, t("jobs.loading")));
+      list.replaceChildren(loading(list, t("jobs.loading")));
       try { const response = pageCollection(await apiPage(`/jobs?${query}`), "/jobs"); list.replaceChildren(); if (!response.items.length) notice(list, t("jobs.noMatchingFilters")); response.items.forEach(job => jobCard(list, job)); pager(pagination, response.pagination, load, true); }
       catch { list.replaceChildren(); notice(list, t("jobs.loadError"), "is-error"); }
     };
@@ -238,7 +269,7 @@
     const search = add(form, "label", "public-field"); add(search, "span", "", "Search"); const input = add(search, "input"); input.name = "q"; input.value = params.get("q") || "";
     const boards = await apiCollection("/boards?page=1&limit=100"); const boardLabel = add(form, "label", "public-field"); add(boardLabel, "span", "", "Board"); const board = add(boardLabel, "select"); board.name = "board"; board.append(new Option("All boards", "")); boards.forEach(item => board.append(new Option(item.name, item.slug))); board.value = params.get("board") || "";
     const controls = add(form, "div", "public-form-actions"); const submit = add(controls, "button", "small-btn", "Search communities"); submit.type = "submit";
-    const list = add(area, "div", "public-card-list"); notice(list, "Loading communities…"); const pagination = add(area, "div"); let joined = [];
+    const list = add(area, "div", "public-card-list"); loading(list, "Loading communities…"); const pagination = add(area, "div"); let joined = [];
     if (user) try { joined = (await api("/communities/membership/me")).map(x => String(x.community?._id || x.community)); } catch {}
     const load = async pageNumber => {
       const values = Object.fromEntries(new FormData(form)); values.page = pageNumber; values.limit = 20; const query = queryString(values); history.replaceState({}, "", `/communities${query ? `?${query}` : ""}`); list.replaceChildren();
@@ -254,7 +285,7 @@
     const wrap = page("Recent Notifications", "Public announcements and notifications for your account.");
     const area = section(wrap, "Notifications", "/notifications", "Latest");
     const list = add(area, "div", "public-card-list");
-    notice(list, "Loading notifications…");
+    loading(list, "Loading notifications…");
     try {
       const result = pageCollection(await apiPage(`/notifications?page=${Math.max(1, Number(params.get("page")) || 1)}&limit=20`), "/notifications");
       list.replaceChildren();
@@ -273,7 +304,7 @@
           }).catch(() => {});
         } else add(card, "h2", "public-card-title", item.title);
         if (item.message) add(card, "p", "", item.message);
-        add(card, "p", "public-card-meta", `${item.type} · ${new Date(item.createdAt).toLocaleDateString()}`);
+        add(card, "p", "public-card-meta", `${notificationLabel(item.type)} · ${formatDate(item.createdAt, { day: "numeric", month: "short", year: "numeric" })}`);
         if (item.user && !item.read) button(card, "Mark as read", async () => {
           try { await api(`/notifications/${item._id}/read`, { method: "PATCH" }); item.read = true; }
           catch { notice(card, "Could not mark this notification as read.", "is-error"); }
@@ -285,9 +316,9 @@
   async function faqsPage() {
     const params = new URLSearchParams(location.search);
     const wrap = page("FAQs", "Answers to common questions about SetBGet.");
-    const area = section(wrap, "All FAQs", "/faqs", "FAQs");
+    const area = add(wrap, "section", "public-section public-faq-section");
     const list = add(area, "div", "public-faq-list");
-    notice(list, "Loading FAQs…");
+    loading(list, "Loading FAQs…");
     try {
       const result = pageCollection(await apiPage(`/faqs?page=${Math.max(1, Number(params.get("page")) || 1)}&limit=20`), "/faqs");
       list.replaceChildren();
@@ -301,7 +332,7 @@
     const params = new URLSearchParams(location.search);
     const wrap = page(t("boards.title"), t("boards.description"));
     const list = add(wrap, "div", "public-card-list");
-    notice(list, t("boards.loading"));
+    loading(list, t("boards.loading"));
     try {
       const result = pageCollection(await apiPage(`/boards?page=${Math.max(1, Number(params.get("page")) || 1)}&limit=20&q=${encodeURIComponent(params.get("q") || "")}`), "/boards");
       list.replaceChildren();
@@ -337,7 +368,7 @@
     examInput.value = params.get("exam") || "";
     const go = add(form, "button", "small-btn", t("examPreparation.filterResources")); go.type = "submit";
     const list = add(wrap, "div", "public-card-list");
-    notice(list, t("examPreparation.loading"));
+    loading(list, t("examPreparation.loading"));
     const typeOptions = [
       ["examPreparation.types.syllabus", "SYLLABUS"],
       ["examPreparation.types.previousPapers", "PYQ"],
@@ -443,21 +474,41 @@
     update();
   }
   function servicesPage() {
-    const wrap = page("Services", "Choose a focused SetBGet tool.");
-    [["My Job Preparation", "/dashboard", "Saved jobs, applications, alerts, and your profile preferences."], ["Exam Preparation", "/services/preparation", "Find syllabus, previous papers, mock tests, and study material."], ["Study Materials", "/services/preparation", "Browse resources by resource type, board, or exam."], ["Eligibility Checker", "/services/eligibility", "Review available structured recruitment criteria."], ["Job Tracker", "/services/tracker", "Update the application records in your account."], ["FAQs", "/faqs", "Browse published answers."]].forEach(([title, href, description]) => {
-      const card = add(wrap, "article", "public-card");
-      link(card, href, title, "public-card-title");
-      add(card, "p", "", description);
+    const wrap = page("Services", "Everything SetBGet does for your preparation, in one place.");
+    const groups = [
+      ["Apply", "From saving a job to tracking your application.", [
+        ["My Job Preparation", "/dashboard", "Saved jobs, applications, alerts and your profile preferences.", "account"],
+        ["Eligibility Checker", "/services/eligibility", "Check a job's criteria before you apply.", "list"],
+        ["File tools", "/tools/", "Photos, signatures and PDFs ready for the form.", "document"],
+        ["Job Tracker", "/services/tracker", "Update the stage of each application.", "work"],
+      ]],
+      ["Prepare", "Study a little every day.", [
+        ["Daily Learning", "/#daily-learning", "Today's current affairs and vocabulary cards.", "list"],
+        ["Exam Preparation", "/services/preparation", "Syllabus, previous papers, mock tests and study material.", "document"],
+      ]],
+      ["Play", "Build speed while you take a break.", [
+        ["Typing Arena", "/typing/", "Test your typing speed and accuracy.", "list"],
+        [t("navigation.numberRush"), "/number-rush/", t("navigation.numberRushDescription"), "list"],
+      ]],
+      ["Help", "Answers to common questions.", [
+        ["FAQs", "/faqs", "Browse published answers.", "list"],
+      ]],
+    ];
+    groups.forEach(([name, note, items]) => {
+      const group = add(wrap, "section", "service-group");
+      const head = add(group, "div", "service-group-head");
+      add(head, "h2", "", name);
+      add(head, "p", "", note);
+      const list = add(group, "div", "service-list");
+      items.forEach(([title, href, description, symbol]) => {
+        const row = link(list, href, "", "service-row");
+        const mark = add(row, "span", "service-row-icon"); mark.append(icon(symbol));
+        const text = add(row, "span", "service-row-text");
+        add(text, "strong", "", title);
+        add(text, "span", "", description);
+        const arrow = add(row, "span", "service-row-arrow", "→"); arrow.setAttribute("aria-hidden", "true");
+      });
     });
-    const gamesSection = add(wrap, "section", "public-section");
-    const headingRow = add(gamesSection, "div", "public-section-heading");
-    const gamesHeading = add(headingRow, "h2", "", t("navigation.brainGames"));
-    gamesHeading.dataset.i18n = "navigation.brainGames";
-    const gameCard = add(gamesSection, "article", "public-card");
-    const gameLink = link(gameCard, "/number-rush/", t("navigation.numberRush"), "public-card-title");
-    gameLink.dataset.i18n = "navigation.numberRush";
-    const description = add(gameCard, "p", "", t("navigation.numberRushDescription"));
-    description.dataset.i18n = "navigation.numberRushDescription";
   }
   async function workspaceUnreadCount(){try{const result=await api("/notifications/unread-count");const badge=root.querySelector(".user-notification-count");const summary=root.querySelector(".user-notification-trigger");if(!badge||!summary)return;const count=Math.max(0,Number(result.count)||0);badge.hidden=count===0;badge.textContent=count>99?"99+":String(count);summary.setAttribute("aria-label",count?`Notifications, ${count} unread`:"Notifications");}catch(error){const badge=root.querySelector(".user-notification-count");if(badge)badge.hidden=true;const summary=root.querySelector(".user-notification-trigger");if(summary)summary.title=error.message||"Unread count unavailable";}}
   function notificationJobPath(item){return item?.link&&/^[a-f\d]{24}$/i.test(String(item.jobId||""))?`/jobs/${encodeURIComponent(String(item.jobId))}`:null;}
@@ -632,18 +683,40 @@
     cancel.addEventListener("click",()=>dialog.close());deactivate.addEventListener("click",()=>void deactivateAccount());
     const signOut=button(security,"Sign out",async event=>{event.currentTarget.disabled=true;event.currentTarget.textContent="Signing out…";try{await api("/auth/logout",{method:"POST"});setAccount(null);window.location.assign("/?auth=login");}catch(error){event.currentTarget.disabled=false;event.currentTarget.textContent="Sign out";const signOutMessage=status(security);signOutMessage.textContent=error.message||"Could not sign out.";signOutMessage.classList.add("is-error");}},"small-btn");signOut.classList.add("settings-signout");
   }
-  async function start() { if (["/privacy", "/terms", "/about", "/contact"].includes(path)) { setAccount(null); return informationPage(); } try { const user = await getUser(); setAccount(user); if ((userWorkspaceRoute||path==="/services/tracker")&&user&&user.role!=="USER") { location.assign(user.role==="AUTHOR"?"/admin/jobs":"/admin"); return; } if ((userWorkspaceRoute||path==="/services/tracker")&&!user) { loginFor(path); return; }
-      if (path === "/jobs") return await jobsPage(user);
-      if (path === "/communities") return await communitiesPage(user);
-      if (isCommunityDetail) return await communityDetail(user);
-      if (path === "/notifications") return await notificationsPage();
-      if (path === "/faqs") return await faqsPage();
-      if (path === "/boards") return await boardsPage();
-      if (path === "/services/preparation") return await preparationPage();
-      if (path === "/services/eligibility") return await eligibilityPage();
-      if (path === "/services/tracker") return await trackerPage(user);
-      if (path === "/dashboard"||path.startsWith("/dashboard/")||path==="/profile"||path==="/settings") return await accountPage(user);
-      servicesPage();
-    } catch (error) { console.error("Public page failed to load.", { errorType: error.name || "Error", code: error.code }); root.replaceChildren(); const wrap = page(t("errors.pageUnavailable"), t("errors.pageLoadFailed")); notice(wrap, t("errors.connectionRetry"), "is-error"); } }
+  async function showRoute(user) {
+    if (path === "/jobs") return await jobsPage(user);
+    if (path === "/communities") return await communitiesPage(user);
+    if (isCommunityDetail) return await communityDetail(user);
+    if (path === "/notifications") return await notificationsPage();
+    if (path === "/faqs") return await faqsPage();
+    if (path === "/boards") return await boardsPage();
+    if (path === "/services/preparation") return await preparationPage();
+    if (path === "/services/eligibility") return await eligibilityPage();
+    if (path === "/services/tracker") return await trackerPage(user);
+    if (path === "/dashboard"||path.startsWith("/dashboard/")||path==="/profile"||path==="/settings") return await accountPage(user);
+    servicesPage();
+  }
+  function showLoadError(error) { console.error("Public page failed to load.", { errorType: error.name || "Error", code: error.code }); root.replaceChildren(); const wrap = page(t("errors.pageUnavailable"), t("errors.pageLoadFailed")); notice(wrap, t("errors.connectionRetry"), "is-error"); button(wrap, "Try again", () => window.location.reload(), "small-btn"); }
+  function hasSessionHint() { try { return localStorage.getItem("sbg-signed-in") === "1"; } catch { return false; } }
+  async function start() {
+    if (["/privacy", "/terms", "/about", "/contact"].includes(path)) { setAccount(null); return informationPage(); }
+    const accountOnly = userWorkspaceRoute || path === "/services/tracker";
+    try {
+      // Visitors without a session see the page at once; the account check runs alongside.
+      if (!accountOnly && !hasSessionHint()) {
+        const shown = showRoute(null);
+        getUser().then(async user => {
+          if (!user) { setAccount(null); return; }
+          setSessionHint(true); setAccount(user);
+          if (path === "/jobs" || path === "/communities" || isCommunityDetail) { await shown.catch(() => {}); await showRoute(user); }
+        }).catch(() => {});
+        return await shown;
+      }
+      const user = await getUser(); setSessionHint(Boolean(user)); setAccount(user);
+      if (accountOnly && user && user.role !== "USER") { location.assign(user.role === "AUTHOR" ? "/admin/jobs" : "/admin"); return; }
+      if (accountOnly && !user) { loginFor(path); return; }
+      await showRoute(user);
+    } catch (error) { showLoadError(error); }
+  }
   start();
 })();

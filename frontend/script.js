@@ -27,7 +27,94 @@ function readStorage(key) {
 function store(key, value) {
   localStorage.setItem(key, JSON.stringify(value));
 }
+/* Public lists are the same for everyone, so a recent copy is shown at once and refreshed
+   in the background. Account data is never stored.
+     younger than 1 minute:   use the copy
+     younger than 10 minutes: use the copy now, refresh it for next time
+     older:                   ask the server */
+const DATA_PREFIX = "sbg-data:v1:";
+const DATA_FRESH_MS = 60 * 1000;
+const DATA_USABLE_MS = 10 * 60 * 1000;
+const PUBLIC_DATA = /^\/(bootstrap|faqs|resources|boards|communities|jobs\/public\/[^/?]+|jobs)(\?.*)?$/;
+const pendingRequests = new Map();
+let dataGeneration = 0;
+function readSavedData(path) {
+  try {
+    const entry = JSON.parse(localStorage.getItem(DATA_PREFIX + API_BASE + path) || "null");
+    return entry && Date.now() - entry.at < DATA_USABLE_MS ? entry : null;
+  } catch {
+    return null;
+  }
+}
+// The job list gives administrators full internal records (they name an author). Never keep those in the browser.
+const hasStaffFields = (path, value) =>
+  path.startsWith("/jobs") && [].concat(value?.data ?? []).some((item) => Boolean(item) && typeof item === "object" && "author" in item);
+function saveData(path, value) {
+  if (hasStaffFields(path, value)) return;
+  const record = JSON.stringify({ at: Date.now(), value });
+  try {
+    localStorage.setItem(DATA_PREFIX + API_BASE + path, record);
+  } catch {
+    clearSavedData();
+  }
+}
+function clearSavedData() {
+  dataGeneration += 1;
+  pendingRequests.clear();
+  try {
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith(DATA_PREFIX))
+      .forEach((key) => localStorage.removeItem(key));
+  } catch {
+    /* Storage may be unavailable. */
+  }
+}
+function requestPublicData(path) {
+  if (pendingRequests.has(path)) return pendingRequests.get(path);
+  const generation = dataGeneration;
+  const request = networkResponse(path)
+    .then((result) => {
+      if (generation === dataGeneration) saveData(path, result);
+      return result;
+    })
+    .finally(() => {
+      if (pendingRequests.get(path) === request) pendingRequests.delete(path);
+    });
+  pendingRequests.set(path, request);
+  return request;
+}
+// Staff screens always need current data.
+const isStaffPage = () => document.body?.classList.contains("admin-shell") === true;
 async function apiResponse(path, options = {}) {
+  const method = String(options.method || "GET").toUpperCase();
+  if (method !== "GET") {
+    // Anything that changes data makes saved copies suspect. (The silent session refresh does not.)
+    if (path !== "/auth/refresh") clearSavedData();
+    return networkResponse(path, options);
+  }
+  if (!PUBLIC_DATA.test(path) || isStaffPage() || Object.keys(options).some((key) => key !== "method"))
+    return networkResponse(path, options);
+  const saved = readSavedData(path);
+  if (saved) {
+    if (Date.now() - saved.at > DATA_FRESH_MS) requestPublicData(path).catch(() => {});
+    return saved.value;
+  }
+  return structuredCopy(await requestPublicData(path));
+}
+// Callers may change what they receive, so shared results are copied.
+const structuredCopy = (value) => JSON.parse(JSON.stringify(value));
+async function networkResponse(path, options = {}) {
+  // A request that never answers must not leave the page waiting forever.
+  const controller = new AbortController();
+  const isRead = String(options.method || "GET").toUpperCase() === "GET";
+  const timer = isRead && !options.signal ? setTimeout(() => controller.abort(), 20000) : 0;
+  try {
+    return await performRequest(path, timer ? { ...options, signal: controller.signal } : options);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+async function performRequest(path, options) {
   const response = await fetch(`${API_BASE}${path}`, {
     credentials: "include",
     ...options,
@@ -59,6 +146,27 @@ function node(tag, className, text) {
   if (text !== undefined) element.textContent = text;
   return element;
 }
+/* The paper loader: an arrow finds the target while blank sheets hold the layout.
+   The label is read by screen readers and shown only if loading takes a while. */
+function paperLoader(label, sheets = 3) {
+  const box = node("div", "paper-loader");
+  box.setAttribute("role", "status");
+  box.innerHTML = '<svg class="paper-loader-mark" viewBox="-40 -40 80 80" aria-hidden="true"><circle class="ring ring-outer" r="30"></circle><circle class="ring ring-inner" r="17"></circle><circle class="bull" r="6"></circle><g class="arrow"><path d="M2-2L26-26"></path><path class="fletch" d="M26-26l1-9 4 5 5 4z"></path></g></svg>';
+  const text = node("p", "paper-loader-text", label || "Loading");
+  box.append(text);
+  if (sheets > 0) {
+    const row = node("div", "paper-loader-sheets");
+    row.setAttribute("aria-hidden", "true");
+    for (let index = 0; index < sheets; index++) {
+      const sheet = node("div", "paper-loader-sheet");
+      sheet.append(node("i"), node("i"), node("i"), node("i"));
+      row.append(sheet);
+    }
+    box.append(row);
+  }
+  return box;
+}
+window.SetBGetLoader = paperLoader;
 function icon(name, className = "") {
   const paths = {
     shield:
@@ -164,7 +272,10 @@ function showMessage(message) {
   if (!notice) {
     notice = node("div", "app-notice");
     notice.id = "appNotice";
-    $("#modalContent").append(notice);
+    notice.setAttribute("role", "status");
+    const authSwitchPoint = $("#modalContent .auth-view .auth-form");
+    if (authSwitchPoint) authSwitchPoint.before(notice);
+    else ($("#modalContent .auth-view") || $("#modalContent")).append(notice);
   }
   notice.textContent = message;
 }
@@ -238,7 +349,16 @@ function setAuthButton(button, busy, label) {
   button.disabled = busy;
   button.textContent = busy ? label : button.dataset.label;
 }
+function setSessionHint(signedIn) {
+  try {
+    if (signedIn) localStorage.setItem("sbg-signed-in", "1");
+    else localStorage.removeItem("sbg-signed-in");
+  } catch {
+    /* Storage may be unavailable. */
+  }
+}
 function setCurrentUser(user) {
+  setSessionHint(Boolean(user));
   state.currentUser = user || null;
   const button = $("#loginBtn");
   if (button) {
@@ -264,22 +384,52 @@ function openLoginPrompt() {
   showMessage("Please sign in to continue.");
 }
 function renderAuth(mode = "login", options = {}) {
-  const content = $("#modalContent");
-  content.replaceChildren();
+  const content = node("div", "auth-view");
+  $("#modalContent").replaceChildren(content);
   const titles = {
-    login: "Login to SetBGet",
-    register: "Create your SetBGet account",
+    login: "Welcome back",
+    register: "Create your account",
     forgot: "Forgot password?",
     otp: "Sign in with mobile OTP",
     reset: "Reset your password",
     verify: "Verify your email",
   };
-  content.append(node("h2", "", titles[mode] || titles.login));
+  const intros = {
+    login: "Save jobs, track applications and get reminders.",
+    register: "Save jobs, track applications and get reminders.",
+    forgot: "We'll email you a link to set a new password.",
+    reset: "Choose a new password for your account.",
+  };
+  const brand = node("a", "auth-brand");
+  brand.href = "/";
+  brand.setAttribute("aria-label", "SetBGet home");
+  const logo = node("img");
+  logo.src = "/logo.png";
+  logo.alt = "SetBGet";
+  brand.append(logo);
+  const heading = node("h2", "", titles[mode] || titles.login);
+  heading.id = "authTitle";
+  // The logo sits outside the animated sheet so it does not move with it.
+  content.before(brand);
+  content.append(heading);
+  if (intros[mode]) content.append(node("p", "auth-intro", intros[mode]));
+  if (mode === "login" || mode === "register") {
+    const google = node("a", "auth-google");
+    google.href = `${API_BASE}/auth/google`;
+    google.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+    const googleLabel = node("span", "", "Continue with Google");
+    google.append(googleLabel);
+    google.addEventListener("click", () => {
+      googleLabel.textContent = "Connecting to Google...";
+      google.setAttribute("aria-disabled", "true");
+    }, { once: true });
+    content.append(google, node("p", "auth-divider", "or with email"));
+  }
   const form = node("form", "auth-form");
   form.noValidate = true;
   const fields = {};
   if (mode === "register") {
-    fields.name = authField(form, "Full Name", "name", "text", {
+    fields.name = authField(form, "Full name", "name", "text", {
       autocomplete: "name",
       maxLength: 100,
     });
@@ -326,6 +476,10 @@ function renderAuth(mode = "login", options = {}) {
     fields.password = authField(form, "Password", "password", "password", {
       autocomplete: "current-password",
     });
+    const forgot = node("button", "auth-forgot", "Forgot password?");
+    forgot.type = "button";
+    forgot.addEventListener("click", () => renderAuth("forgot"));
+    form.append(forgot);
   } else if (mode === "forgot")
     fields.email = authField(form, "Email", "email", "email", {
       autocomplete: "email",
@@ -429,8 +583,8 @@ function renderAuth(mode = "login", options = {}) {
       "button",
       "small-btn",
       {
-        login: "Sign In",
-        register: "Create Account",
+        login: "Sign in",
+        register: "Create account",
         forgot: "Send Reset Link",
         reset: "Reset Password",
         otp: options.otpStep === "verify" ? "Verify OTP" : "Send OTP",
@@ -592,17 +746,28 @@ function renderAuth(mode = "login", options = {}) {
     button.addEventListener("click", fn);
     links.append(button);
   };
-  if (mode === "login") {
-    link("Create an account", () => renderAuth("register"));
-    link("Forgot password?", () => renderAuth("forgot"));
-    links.append(node("span", "auth-coming-soon", "Phone sign-in · Coming Soon"));
-    const google = node("a", "", "Continue with Google");
-    google.href = `${API_BASE}/auth/google`;
-    google.addEventListener("click", () => {
-      google.textContent = "Connecting to Google...";
-      google.setAttribute("aria-disabled", "true");
-    }, { once: true });
-    links.append(google);
+  const switchLine = (lead, label, next) => {
+    const line = node("p", "auth-switch", `${lead} `);
+    const button = node("button", "", label);
+    button.type = "button";
+    button.addEventListener("click", () => renderAuth(next));
+    line.append(button);
+    content.append(line);
+  };
+  if (mode === "login" || mode === "register") {
+    const phone = node("button", "auth-coming-soon", "Phone sign-in · coming soon");
+    phone.type = "button";
+    phone.disabled = true;
+    content.append(phone);
+    if (mode === "login") switchLine("New to SetBGet?", "Create an account", "register");
+    else switchLine("Already have an account?", "Sign in", "login");
+    const legal = node("p", "auth-legal", "By continuing you agree to the ");
+    const terms = node("a", "", "Terms");
+    terms.href = "/terms";
+    const privacy = node("a", "", "Privacy Policy");
+    privacy.href = "/privacy";
+    legal.append(terms, " and ", privacy, ".");
+    content.append(legal);
   } else if (mode === "otp") {
     if (options.otpStep === "verify") {
       let remaining = 60;
@@ -645,8 +810,13 @@ function renderAuth(mode = "login", options = {}) {
     link("Back to sign in", () => renderAuth("login"));
   if (links.childElementCount) content.append(links);
   $("#modalBackdrop").hidden = false;
+  const modal = $("#modalBackdrop .modal");
+  modal?.setAttribute("aria-labelledby", "authTitle");
+  if (modal) modal.scrollTop = 0;
   const focus = content.querySelector("input:not([type=hidden])");
-  if (focus) focus.focus();
+  // On touch screens, don't pop the keyboard over the page as it opens.
+  if (focus && !window.matchMedia("(pointer: coarse)").matches)
+    focus.focus({ preventScroll: true });
 }
 function renderPlaceholder(title) {
   const content = $("#modalContent");
@@ -880,26 +1050,36 @@ function renderJobs() {
       job.tags.includes(state.category);
     return categoryMatch && (!query || haystack.includes(query));
   });
-  matches.slice(0, 5).forEach((job) => {
-    const card = node("article", "job-card");
+  matches.slice(0, 5).forEach((job, index) => {
+    const left = daysLeft(job);
+    const card = node("article", "job-card paper-notice");
+    card.style.setProperty("--tilt", `${[-0.8, 0.6, -0.4, 0.9, -0.6][index % 5]}deg`);
+    card.style.setProperty("--delay", `${index * 60}ms`);
     card.dataset.jobId = job.id;
     card.dataset.jobUrl = `/jobs/${encodeURIComponent(job.slug || job.id)}`;
     card.tabIndex = 0;
     card.setAttribute("role", "link");
     card.setAttribute("aria-label", `View ${job.title}`);
-    const jobIcon = node("div", "job-icon");
-    jobIcon.append(icon(job.icon));
+    const stub = node("div", "notice-stub");
+    const count = node("div", "notice-count");
+    count.append(
+      node("strong", left !== null && left <= 1 ? "is-urgent" : "", left === null ? "—" : String(Math.max(left, 0))),
+      node("span", "", left === null ? "See official notice" : left <= 0 ? "Last day" : left === 1 ? "day left" : "days left"),
+    );
+    stub.append(count);
+    if (left !== null && left <= 1) stub.append(node("span", "paper-stamp", "LAST CALL"));
     const info = node("div", "job-info");
     info.append(
+      node("div", "notice-board", (job.boardName || job.board || "Notice").toUpperCase()),
       node("div", "job-name", job.title),
       node("div", "job-org", job.organization),
     );
     const actions = node("div", "job-actions");
-    actions.append(node("span", "deadline", `Last Apply : ${job.deadline}`));
+    actions.append(node("span", "deadline", `Last date: ${job.deadline}`));
     const view = node("a", "small-btn details-btn", "More Info");
     view.href = card.dataset.jobUrl;
     actions.append(view);
-    card.append(jobIcon, info, actions);
+    card.append(stub, info, actions);
     container.append(card);
   });
   if (!matches.length)
@@ -910,6 +1090,66 @@ function renderJobs() {
         "No jobs match your search. Try another term or board.",
       ),
     );
+  renderNoticeDeck(matches);
+}
+function daysLeft(job) {
+  if (!job.applicationDeadline) return null;
+  const end = new Date(job.applicationDeadline);
+  if (Number.isNaN(end.getTime())) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  end.setHours(0, 0, 0, 0);
+  return Math.round((end - today) / 86400000);
+}
+let noticeIndex = 0;
+let noticeList = [];
+function renderNoticeDeck(list, direction = 0) {
+  const deck = $("#noticeDeck");
+  if (!deck) return;
+  noticeList = list || [];
+  if (noticeIndex >= noticeList.length) noticeIndex = 0;
+  deck.replaceChildren();
+  const stack = node("div", "deck-stack");
+  if (noticeList.length > 1) stack.append(node("div", "deck-sheet deck-back-one"), node("div", "deck-sheet deck-back-two"));
+  if (!noticeList.length) {
+    const empty = node("div", "deck-sheet deck-top deck-empty");
+    empty.append(node("strong", "", "No notices match"), node("span", "", "Try another exam or board."));
+    stack.append(empty);
+    deck.append(stack);
+    return;
+  }
+  const job = noticeList[noticeIndex];
+  const url = `/jobs/${encodeURIComponent(job.slug || job.id)}`;
+  const left = daysLeft(job);
+  const top = node("a", `deck-sheet deck-top${direction > 0 ? " deal-next" : direction < 0 ? " deal-prev" : ""}`);
+  top.href = url;
+  const head = node("span", "deck-head");
+  head.append(
+    node("span", "", `${(job.boardName || job.board || "Recruitment").toUpperCase()} NOTICE`),
+    node("span", "deck-flag", left !== null && left <= 3 && left >= 0 ? "CLOSING SOON" : "NEW"),
+  );
+  const facts = node("span", "deck-facts");
+  [["Last date", job.deadline], ["Qualification", job.qualification || "See notice"], ["Location", job.location || "See notice"]].forEach(([label, value]) => {
+    const row = node("span", "deck-fact");
+    row.append(node("span", "", label), node("b", "", value));
+    facts.append(row);
+  });
+  top.append(head, node("strong", "deck-title", job.title), node("span", "deck-org", job.organization), facts, node("span", "paper-stamp deck-stamp", "PUBLISHED"));
+  stack.append(top);
+  const controls = node("div", "deck-controls");
+  const prev = node("button", "deck-arrow", "←");
+  prev.type = "button";
+  prev.setAttribute("aria-label", "Previous notice");
+  const next = node("button", "deck-arrow", "→");
+  next.type = "button";
+  next.setAttribute("aria-label", "Next notice");
+  const position = node("span", "deck-position", `${noticeIndex + 1} of ${noticeList.length}`);
+  prev.addEventListener("click", () => { noticeIndex = (noticeIndex - 1 + noticeList.length) % noticeList.length; renderNoticeDeck(noticeList, -1); });
+  next.addEventListener("click", () => { noticeIndex = (noticeIndex + 1) % noticeList.length; renderNoticeDeck(noticeList, 1); });
+  controls.append(prev, position, next);
+  const all = node("a", "deck-all", "See all jobs →");
+  all.href = "/jobs";
+  deck.append(stack, controls, all);
 }
 function renderCommunities() {
   const container = $("#communityTrack");
@@ -926,7 +1166,9 @@ function renderCommunities() {
       "small-btn join-btn",
       state.joined.includes(community.id) ? "Joined" : "Join",
     );
+    join.type = "button";
     join.dataset.communityId = community.id;
+    join.setAttribute("aria-pressed", String(state.joined.includes(community.id)));
     card.append(image, title, description, join);
     container.append(card);
   });
@@ -975,11 +1217,59 @@ function boardFilterLabel(board) {
 function renderBoardFilters() {
   const container = $("#boardFilterButtons");
   container.replaceChildren();
-  state.data.boards.forEach((board) => {
+  const boards = [...state.data.boards].sort((a, b) => boardRank(a) - boardRank(b));
+  const shown = boards.length > BOARDS_IN_ROW + 1 ? boards.slice(0, BOARDS_IN_ROW) : boards;
+  shown.forEach((board) => {
     const button = node("a", "filter-btn", boardFilterLabel(board));
     button.href = `/jobs?board=${encodeURIComponent(board.slug)}`;
     container.append(button);
   });
+  if (shown.length < boards.length) {
+    const more = node("button", "filter-btn more-boards", `+${boards.length - shown.length} more`);
+    more.type = "button";
+    more.setAttribute("aria-haspopup", "dialog");
+    more.addEventListener("click", () => openBoardPicker(boards));
+    container.append(more);
+  }
+}
+const BOARDS_IN_ROW = 4;
+const POPULAR_BOARDS = ["ssc", "railway", "upsc", "police", "banking", "wbcs"];
+function boardRank(board) {
+  const identity = `${board.slug} ${board.category || ""} ${board.name}`.toLowerCase();
+  const words = identity.split(/[^a-z0-9]+/); // Whole words only, so "HSSC" is not mistaken for "SSC".
+  const rank = POPULAR_BOARDS.findIndex((key) => words.includes(key) || (key === "railway" && words.includes("rrb")));
+  return rank < 0 ? POPULAR_BOARDS.length : rank;
+}
+function openBoardPicker(boards) {
+  const picker = node("div", "board-picker");
+  const title = node("h2", "", "All boards");
+  const label = node("label", "visually-hidden", "Search boards");
+  label.htmlFor = "boardPickerSearch";
+  const search = node("input");
+  search.id = "boardPickerSearch";
+  search.type = "search";
+  search.placeholder = "Search boards";
+  const list = node("div", "board-picker-list");
+  const empty = node("p", "board-picker-empty", "No board matches that name.");
+  const rows = [...boards]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((board) => {
+      const row = node("a", "board-picker-row", board.name);
+      row.href = `/jobs?board=${encodeURIComponent(board.slug)}`;
+      row.dataset.search = `${board.name} ${board.slug} ${board.category || ""}`.toLowerCase();
+      list.append(row);
+      return row;
+    });
+  empty.hidden = true;
+  search.addEventListener("input", () => {
+    const query = search.value.trim().toLowerCase();
+    rows.forEach((row) => { row.hidden = !row.dataset.search.includes(query); });
+    empty.hidden = rows.some((row) => !row.hidden);
+  });
+  picker.append(title, label, search, list, empty);
+  $("#modalContent").replaceChildren(picker);
+  $("#modalBackdrop").hidden = false;
+  if (!window.matchMedia("(pointer: coarse)").matches) search.focus();
 }
 function mapApiJob(job) {
   const board = job.board && typeof job.board === "object" ? job.board : null;
@@ -995,6 +1285,7 @@ function mapApiJob(job) {
     location: job.location || "",
     qualification: job.qualification || "",
     icon: job.category === "police" ? "shield" : "document",
+    applicationDeadline: job.applicationDeadline || null,
     deadline: job.applicationDeadline
       ? (window.SetBGetI18n?.formatDate(job.applicationDeadline, {
           day: "numeric", month: "short", year: "numeric",
@@ -1024,6 +1315,16 @@ async function loadBoardJobs(slug) {
     );
   }
 }
+function friendlyNoticeType(type) {
+  const value = String(type || "").toUpperCase();
+  if (!/^[A-Z_]+$/.test(value)) return type || "Update";
+  if (value.includes("PUBLISHED") || value.includes("NEW_JOB")) return "New job";
+  if (value.includes("DEADLINE")) return "Last date";
+  if (value.includes("RESULT")) return "Result";
+  if (value.includes("ADMIT")) return "Admit card";
+  if (value.includes("UPDATE")) return "Job update";
+  return value.charAt(0) + value.slice(1).toLowerCase().replace(/_/g, " ");
+}
 function renderNotifications() {
   const container = $("#notificationList");
   container.replaceChildren();
@@ -1031,7 +1332,7 @@ function renderNotifications() {
     const row = node(notice.jobId ? "a" : "div", "update-line");
     if (notice.jobId) row.href = `/jobs/${encodeURIComponent(notice.jobId)}`;
     row.append(
-      node("span", "update-type", notice.label),
+      node("span", "update-type", friendlyNoticeType(notice.label)),
       node("span", "", notice.text),
       node("span", "", "›"),
     );
@@ -1050,23 +1351,100 @@ function renderFaqs() {
     container.append(details);
   });
 }
+const DESK_STAGES = ["Interested", "Applied", "Admit card", "Exam", "Result"];
+function applicationStage(status) {
+  const value = String(status || "").toUpperCase();
+  if (/RESULT|INTERVIEW|SELECTED|REJECTED/.test(value)) return 4;
+  if (/EXAM/.test(value)) return 3;
+  if (/ADMIT/.test(value)) return 2;
+  if (/APPLIED/.test(value) && !/NOT/.test(value)) return 1;
+  return 0;
+}
+function deskEmpty(text, href, label) {
+  const box = node("div", "desk-empty");
+  box.append(node("p", "", text));
+  const action = node("a", "desk-empty-link", label);
+  action.href = href;
+  box.append(action);
+  return box;
+}
 function renderTracker() {
   const container = $("#trackerList");
   if (!container || !state.data) return;
   container.replaceChildren();
   if (!state.applications.length) {
-    container.append(
-      node("div", "empty-tracker", "No applications tracked yet."),
-    );
+    container.append(deskEmpty("No applications yet. Open a job and mark it as applied to track admit cards and results here.", "/jobs", "Find a job to track →"));
+  } else {
+    const list = node("ul", "desk-app-list");
+    state.applications.slice(0, 4).forEach((application) => {
+      const job = jobById(application.id);
+      const stage = applicationStage(application.status);
+      const item = node("li", "desk-app");
+      const title = node("a", "desk-app-title", job?.title || "Tracked job");
+      title.href = job ? `/jobs/${encodeURIComponent(job.slug || job.id)}` : "/dashboard/applications";
+      const steps = node("ol", "desk-steps");
+      steps.setAttribute("aria-label", `Stage: ${DESK_STAGES[stage]}`);
+      DESK_STAGES.forEach((name, index) => {
+        const step = node("li", index < stage ? "is-done" : index === stage ? "is-now" : "");
+        step.title = name;
+        steps.append(step);
+      });
+      item.append(title, steps, node("span", "desk-app-stage", DESK_STAGES[stage]));
+      list.append(item);
+    });
+    container.append(list);
+    if (state.applications.length > 4) {
+      const more = node("a", "desk-empty-link", `See all ${state.applications.length} applications →`);
+      more.href = "/dashboard/applications";
+      container.append(more);
+    }
+  }
+  renderSavedJobs();
+  renderAlertChips();
+}
+function renderSavedJobs() {
+  const container = $("#savedList");
+  if (!container || !state.data) return;
+  container.replaceChildren();
+  if (!state.saved.length) {
+    container.append(deskEmpty("Nothing saved yet. Save jobs you like and they wait for you here.", "/jobs", "Browse jobs →"));
     return;
   }
-  container.append(
-    node(
-      "div",
-      "empty-tracker",
-      `${state.applications.length} application${state.applications.length === 1 ? "" : "s"} tracked. Open the tracker to review them.`,
-    ),
-  );
+  state.saved.slice(0, 3).forEach((id, index) => {
+    const job = jobById(id);
+    const sheet = node("a", "desk-saved-sheet");
+    sheet.href = job ? `/jobs/${encodeURIComponent(job.slug || job.id)}` : "/dashboard/saved";
+    sheet.style.setProperty("--tilt", `${[-1, 0.8, -0.5][index]}deg`);
+    const left = job ? daysLeft(job) : null;
+    sheet.append(
+      node("strong", "", job?.title || "Saved job"),
+      node("span", "", left === null ? "See the notice for dates" : left <= 0 ? "Last day" : `${left} day${left === 1 ? "" : "s"} left`),
+    );
+    container.append(sheet);
+  });
+  if (state.saved.length > 3) {
+    const more = node("a", "desk-empty-link", `See all ${state.saved.length} saved jobs →`);
+    more.href = "/dashboard/saved";
+    container.append(more);
+  }
+}
+function renderAlertChips() {
+  const container = $("#alertChips");
+  if (!container) return;
+  container.replaceChildren();
+  const topics = [...new Set(["SSC", "Railway", "Banking", "Police", "WBCS", "UPSC", ...state.alerts])];
+  topics.forEach((topic) => {
+    const on = state.alerts.some((item) => item.toLowerCase() === topic.toLowerCase());
+    const chip = node("button", `desk-chip${on ? " is-on" : ""}`, on ? `✓ ${topic}` : `+ ${topic}`);
+    chip.type = "button";
+    chip.setAttribute("aria-pressed", String(on));
+    chip.disabled = on;
+    chip.addEventListener("click", () => {
+      $("#alertInterest").value = topic;
+      $("#saveAlertBtn").click();
+    });
+    container.append(chip);
+  });
 }
 function openModal(jobId) {
   const job = jobById(jobId);
@@ -1243,6 +1621,7 @@ function bindEvents() {
         ? [...state.joined, id]
         : state.joined.filter((item) => item !== id);
       button.textContent = joining ? "Joined" : "Join";
+      button.setAttribute("aria-pressed", String(joining));
     } catch (error) {
       showMessage(friendlyAuthError(error));
     }
@@ -1262,17 +1641,13 @@ function bindEvents() {
   $("#alertInterest").addEventListener("keydown", (event) => {
     if (event.key === "Enter") saveAlert();
   });
-  // The homepage no longer has a competing interest form in the hero. Keep
-  // this convenience hook for any page variant that still renders it.
-  if ($("#interestBtn") && $("#interestInput")) {
-    $("#interestBtn").addEventListener("click", () => {
-      const value = $("#interestInput").value.trim();
-      if (value) {
-        $("#alertInterest").value = value;
-        $("#services").scrollIntoView({ behavior: "smooth" });
-      }
-    });
-  }
+  $("#interestBtn")?.addEventListener("click", () => {
+    const value = $("#interestInput").value.trim();
+    if (value) {
+      $("#alertInterest").value = value;
+      $("#services").scrollIntoView({ behavior: "smooth" });
+    }
+  });
   async function saveAlert() {
     const value = $("#alertInterest").value.trim();
     if (!value) return;
@@ -1297,6 +1672,9 @@ function bindEvents() {
     }
   }
   $("#modalClose").addEventListener("click", closeModal);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !$("#modalBackdrop").hidden) closeModal();
+  });
   $("#modalBackdrop").addEventListener("click", (event) => {
     if (event.target === $("#modalBackdrop")) closeModal();
   });
@@ -1405,8 +1783,13 @@ async function init() {
     }
   } catch (error) {
     console.error(error);
-    $("#jobList").textContent =
-      "Content could not be loaded. Run this page from a local web server.";
+    $("#noticeDeck")?.replaceChildren();
+    const failure = node("div", "empty-tracker", "Jobs could not be loaded. Check your connection and try again. ");
+    const retry = node("button", "small-btn", "Try again");
+    retry.type = "button";
+    retry.addEventListener("click", () => window.location.reload());
+    failure.append(retry);
+    $("#jobList").replaceChildren(failure);
   }
 }
 const backTopButton = $("#backTop");
@@ -1448,6 +1831,7 @@ if (
     const links = [
       ["navigation.home", "/", "home"],
       ["navigation.jobs", "/jobs", "work"],
+      ["navigation.tools", "/tools/", "document"],
       ["navigation.communities", "/communities", "people"],
       ["navigation.services", "/services", "list"],
     ];
