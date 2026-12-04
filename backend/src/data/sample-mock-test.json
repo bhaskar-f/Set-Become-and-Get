@@ -1,7 +1,7 @@
 {
  "slug": "sample-practice-test",
  "title": "Sample Practice Test",
- "exam": "General",
+ "exam": "General Practice",
  "durationMinutes": 15,
  "marksCorrect": 2,
  "negativeMarks": 0.5,

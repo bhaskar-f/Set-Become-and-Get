@@ -68,3 +68,7 @@ dialog { max-width: min(520px, calc(100% - 32px)); border: 1px solid #999; borde
   .side.open { display: flex; }
   .actions .btn { padding: 0 12px; font-size: 14px; }
 }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.chip { min-height: 40px; padding: 0 14px; border: 1px solid #b8c4d0; border-radius: 20px; background: #fff; color: #222; }
+.chip[aria-pressed="true"] { background: #22456b; border-color: #22456b; color: #fff; }
+.page > select { min-height: 40px; max-width: 100%; margin: 0 0 14px; padding: 0 10px; border: 1px solid #b8c4d0; border-radius: 3px; }

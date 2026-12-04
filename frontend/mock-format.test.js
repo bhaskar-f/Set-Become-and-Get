@@ -16,3 +16,12 @@ test("reports bad answers, missing options and bad JSON", () => {
   assert.ok(bad.errors.some((e) => /2 to 5/.test(e)));
   assert.ok(bad.errors.some((e) => /counting from 0/.test(e)));
 });
+
+test("catalogue copies match, and unknown exam names are flagged", () => {
+  const site = require("./data/exam-catalogue.json");
+  assert.deepEqual(require("../backend/src/data/exam-catalogue.json"), site);
+  const exams = site.categories.flatMap((c) => c.exams);
+  assert.equal(new Set(exams).size, exams.length);
+  assert.deepEqual(F.parseAnswer(F.toAnswer(sample), { exams }).warnings, []);
+  assert.ok(F.parseAnswer(F.toAnswer({ ...sample, exam: "Made Up" }), { exams }).warnings.some((w) => /not in the exam list/.test(w)));
+});

@@ -29,22 +29,56 @@
     app.replaceChildren(bar("Mock Tests", link("Home", "/")), page);
   };
 
+  // Tests grouped by exam. The address keeps the choice (?category=ssc&exam=SSC+CGL).
   async function showList() {
-    let tests;
-    try { tests = await api(""); } catch { return fail("Mock tests could not be loaded.", showList); }
-    const page = el("main", "page"), list = el("div", "list");
-    page.append(el("p", "", "Practise on a screen like the real computer-based test: timer, question palette, mark for review and instant results."), list);
-    if (!tests.length) list.append(el("p", "", "No mock tests are published yet."));
-    tests.forEach((test) => {
-      const card = el("article", "card"), info = el("div");
-      info.append(el("h2", "", test.title), el("p", "", `${test.questions} questions · ${test.durationMinutes} minutes · +${test.marksCorrect} / −${test.negativeMarks}`));
-      const start = link("Open test", `/mock-tests/?test=${encodeURIComponent(test.slug)}`);
-      start.className = "btn primary";
-      start.style.cssText = "display:inline-flex;align-items:center;text-decoration:none";
-      card.append(info, start);
-      list.append(card);
-    });
+    let tests, catalogue;
+    try {
+      [tests, catalogue] = await Promise.all([api(""), fetch("/data/exam-catalogue.json").then((r) => { if (!r.ok) throw new Error("catalogue"); return r.json(); })]);
+    } catch { return fail("Mock tests could not be loaded.", showList); }
+    const params = new URLSearchParams(location.search);
+    const categoryOf = (test) => catalogue.categories.find((c) => c.exams.includes(test.exam))?.id || "general";
+    let category = catalogue.categories.some((c) => c.id === params.get("category")) ? params.get("category") : "";
+    let exam = params.get("exam") || "";
+    const page = el("main", "page"), chips = el("div", "chips"), list = el("div", "list");
+    chips.setAttribute("role", "group");
+    chips.setAttribute("aria-label", "Exam category");
+    const select = el("select");
+    select.setAttribute("aria-label", "Exam");
+    page.append(el("p", "", "Choose your exam and practise on a screen like the real computer-based test."), chips, select, list);
+    function render() {
+      const query = new URLSearchParams();
+      if (category) query.set("category", category);
+      if (exam) query.set("exam", exam);
+      history.replaceState(null, "", query.toString() ? `?${query}` : location.pathname);
+      chips.replaceChildren(...[{ id: "", name: "All" }, ...catalogue.categories].map((c) => {
+        const count = tests.filter((t) => !c.id || categoryOf(t) === c.id).length;
+        const chip = button(`${c.name} (${count})`, "chip", () => { category = c.id; exam = ""; render(); });
+        chip.setAttribute("aria-pressed", String(c.id === category));
+        return chip;
+      }));
+      const group = catalogue.categories.find((c) => c.id === category);
+      select.hidden = !group;
+      if (group) {
+        select.replaceChildren(new Option(`All ${group.name} exams`, ""), ...group.exams.map((name) => new Option(`${name} (${tests.filter((t) => t.exam === name).length})`, name)));
+        select.value = group.exams.includes(exam) ? exam : "";
+        exam = select.value;
+      }
+      const shown = tests.filter((t) => (!category || categoryOf(t) === category) && (!exam || t.exam === exam));
+      list.replaceChildren();
+      if (!shown.length) list.append(el("p", "", `No mock tests for ${exam || group?.name || "this choice"} yet.`));
+      shown.forEach((test) => {
+        const card = el("article", "card"), info = el("div");
+        info.append(el("h2", "", test.title), el("p", "", `${test.exam || "General Practice"} · ${test.questions} questions · ${test.durationMinutes} minutes · +${test.marksCorrect} / −${test.negativeMarks}`));
+        const start = link("Open test", `/mock-tests/?test=${encodeURIComponent(test.slug)}`);
+        start.className = "btn primary";
+        start.style.cssText = "display:inline-flex;align-items:center;text-decoration:none";
+        card.append(info, start);
+        list.append(card);
+      });
+    }
+    select.addEventListener("change", () => { exam = select.value; render(); });
     app.replaceChildren(bar("Mock Tests", link("Home", "/")), page);
+    render();
   }
 
   function legendItem(state, text) {

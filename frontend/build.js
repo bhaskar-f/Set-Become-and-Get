@@ -29,7 +29,7 @@ for (const name of ['index.html', 'style.css', 'paper.css', 'script.js', 'admin.
 fs.cpSync(path.join(root, 'locales'), path.join(output, 'locales'), { recursive: true });
 for (const name of ['favicon.ico', 'favicon-16x16.png', 'favicon-32x32.png', 'favicon-48x48.png', 'favicon-192x192.png', 'favicon-512x512.png'])
   fs.copyFileSync(path.join(root, 'assets', 'favicons', name), path.join(output, name));
-for (const name of ['qualification-taxonomy.json', 'india-locations.json', 'job-taxonomy.json'])
+for (const name of ['qualification-taxonomy.json', 'india-locations.json', 'job-taxonomy.json', 'exam-catalogue.json'])
   fs.copyFileSync(path.join(root, 'data', name), path.join(output, 'data', name));
 for (const name of ['index.html', 'game.css', 'game.js', 'questions.js', 'storage.js'])
   fs.copyFileSync(path.join(root, 'number-rush', name), path.join(output, 'number-rush', name));

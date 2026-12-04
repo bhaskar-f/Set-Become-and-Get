@@ -6,7 +6,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const text = (value) => (value == null ? "" : String(value).trim());
   const slugify = (value) => text(value).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80).replace(/-+$/, "");
-  function parseAnswer(answer) {
+  function parseAnswer(answer, { exams = [] } = {}) {
     const errors = [], warnings = [];
     const source = text(answer);
     if (!source) return { test: null, errors: ["Paste the AI answer first."], warnings };
@@ -46,6 +46,7 @@
       negativeMarks: number(data.negativeMarks, "negativeMarks", 0, 10),
       sections,
     };
+    if (exams.length && !exams.includes(test.exam)) warnings.push(`Exam "${test.exam || "(none)"}" is not in the exam list, so it will show under General practice.`);
     return { test, errors, warnings };
   }
   const toAnswer = ({ published, ...test }) => `\`\`\`json\n${JSON.stringify(test, null, 2)}\n\`\`\``;

@@ -3127,6 +3127,7 @@
     content.append(heading);
     if (!F) { content.append(notice("The mock test script did not load. Refresh the page.", "is-error")); return; }
     let saved = [], parsed = null;
+    const exams = await fetch("/data/exam-catalogue.json").then((r) => r.json()).then((data) => data.categories.flatMap((c) => c.exams)).catch(() => []);
     const layout = el("div", "admin-paste"), left = el("section", "admin-paste-input"), right = el("section", "admin-paste-output");
     layout.append(left, right);
     const step = (title, text) => { const box = el("div", "admin-paste-step"); box.append(el("h2", "", title), el("p", "admin-muted", text)); left.append(box); return box; };
@@ -3151,7 +3152,7 @@
     const history = el("section", "admin-section");
     content.append(layout, feedback, actions, history);
     function refresh() {
-      parsed = F.parseAnswer(answer.value);
+      parsed = F.parseAnswer(answer.value, { exams });
       if (parsed.test && saved.some((item) => item.slug === parsed.test.slug)) parsed.warnings.push(`A test with the address "${parsed.test.slug}" exists. Saving replaces it.`);
       checks.replaceChildren();
       const list = (items, cls, title) => {

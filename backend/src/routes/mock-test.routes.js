@@ -18,7 +18,8 @@ const test = z.object({
   published: z.boolean(),
 }).strict();
 const answers = z.object({ answers: z.record(z.number().int()).refine((a) => Object.keys(a).length <= 2000) }).strict();
-const PROMPT = fs.readFileSync(path.join(__dirname, '../data/mock-test-ai-prompt.md'), 'utf8');
+const catalogue = require('../data/exam-catalogue.json');
+const PROMPT = `${fs.readFileSync(path.join(__dirname, '../data/mock-test-ai-prompt.md'), 'utf8')}\n## Allowed "exam" values (copy one exactly)\n${catalogue.categories.map((c) => `- ${c.name}: ${c.exams.join(', ')}`).join('\n')}\n`;
 
 router.get('/', asyncHandler(c.list));
 router.get('/admin/ai-prompt', requireAuth, adminOnly, (req, res) => res.json({ success: true, data: { prompt: PROMPT } }));
