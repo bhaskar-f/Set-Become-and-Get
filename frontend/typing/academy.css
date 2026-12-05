@@ -121,7 +121,6 @@ body:not(.admin-shell) .tool-action.ta-fire { min-height: 46px; background: var(
 
 /* Arena additions */
 .typing-lengths { flex-wrap: wrap; }
-.typing-start { margin-left: auto; }
 
 @media (max-width: 600px) {
   .ta-summary { grid-template-columns: minmax(0, 1fr); }
@@ -148,7 +147,6 @@ body:not(.admin-shell) .tool-action.ta-fire { min-height: 46px; background: var(
 .typing-lengths.tool-chips { flex-wrap: nowrap; gap: 4px; max-width: 100%; }
 body:not(.admin-shell) .typing-lengths .tool-chip { min-width: 0; flex: 1 1 auto; padding-left: 10px; padding-right: 10px; white-space: nowrap; font-size: 13px; }
 @media (max-width: 600px) { .typing-lengths.tool-chips { width: 100%; } }
-body:not(.admin-shell) .typing-start[hidden] { display: none; }
 @media (max-width: 600px) { .ta-statbar .ta-stat { flex-basis: 56px; padding: 0 8px; } .ta-statbar .ta-stat:first-child { padding-left: 0; } }
 body:not(.admin-shell) .paper-page h1[tabindex]:focus-visible { outline: none; box-shadow: none; }
 
@@ -169,11 +167,7 @@ body:not(.admin-shell) .paper-page h1[tabindex]:focus-visible { outline: none; b
 
 /* Typing race */
 #typingRace { display: flex; flex-direction: column; gap: 22px; width: min(880px, 100%); align-self: center; }
-#typingRace[hidden], #typingRace [hidden], .race-entry[hidden] { display: none !important; }
-body:not(.admin-shell) a.race-entry { color: var(--ink); text-decoration: none; }
-.race-entry > span:first-child { display: flex; flex-direction: column; }
-.race-entry strong { font-family: var(--font-heading); font-size: 22px; font-weight: 800; }
-.race-join { max-width: 420px; }
+#typingRace[hidden], #typingRace [hidden], .race-join { max-width: 420px; }
 .race-error { margin: 0; color: var(--sindoor-text); font-weight: 700; }
 .race-link { margin: 0; overflow-wrap: anywhere; font-family: "Noto Sans Mono", ui-monospace, monospace; font-size: 14px; }
 .race-share { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -219,10 +213,6 @@ body:not(.admin-shell) .race-road input { position: absolute; inset: 0; z-index:
   .race-road .race-car { transition: none !important; }
   .race-road.is-fresh :is(.race-words, .race-car), .race-count span { animation: none; }
 }
-body:not(.admin-shell) a.race-entry { padding: 12px 16px; flex-wrap: nowrap; }
-.race-entry strong { font-size: 18px; }
-.race-entry > span:first-child > span { color: var(--pencil); font-size: 13px; line-height: 1.4; }
-.race-entry .tool-action { flex: none; padding: 0 14px; font-size: 14px; }
 .race-next { margin: 4px 0 0; padding-left: 48px; overflow: hidden; white-space: nowrap; font-family: "Noto Sans Mono", ui-monospace, monospace; font-size: 13px; color: #a39b8c; user-select: none; }
 .race-next:empty { display: none; }
 #raceSheet { scroll-margin-top: 12px; }
@@ -242,3 +232,29 @@ body:not(.admin-shell) a.race-entry { padding: 12px 16px; flex-wrap: nowrap; }
 .race-table tr.is-me td { background: #fff3ea; }
 @media (max-width: 600px) { .race-slip { padding: 18px 14px; } .race-table { font-size: 12px; } .race-table th, .race-table td { padding: 7px 3px; } }
 @media (prefers-reduced-motion: reduce) { .race-slip { animation: none; } }
+.race-sounds { margin: -8px 0; }
+body:not(.admin-shell) .race-sounds .tool-chip { font-size: 13px; }
+
+/* One set of tabs for every typing page. */
+.typing-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; width: min(880px, 100%); box-sizing: border-box; align-self: center; padding: 4px; border-radius: 16px; background: var(--sheet); box-shadow: var(--sheet-shadow); }
+.typing-tabs[hidden], .typing-tabs a[hidden] { display: none; }
+body:not(.admin-shell) .typing-tabs a { min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; color: var(--ink); font-weight: 700; font-size: 14px; text-decoration: none; text-align: center; }
+body:not(.admin-shell) .typing-tabs a[aria-current="page"] { background: var(--ink); color: var(--desk); }
+
+/* Arena: choices on the left, length and live figures on the right, then the passage you type on. */
+.arena-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px 32px; }
+.arena-left { flex: 1 1 280px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.arena-left .typing-levels { margin: 0; }
+.arena-right { flex: 0 1 430px; min-width: min(100%, 300px); display: flex; flex-direction: column; gap: 12px; }
+.arena-right .typing-lengths.tool-chips { width: 100%; }
+.arena-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 0; padding: 14px 16px 6px; border-radius: 4px; background: var(--sheet); box-shadow: var(--sheet-shadow); }
+.arena-stats .ta-stat { padding: 0 10px; }
+.arena-stats .ta-stat:first-child { padding-left: 0; }
+.arena-stats strong { font-size: 26px; }
+.arena-restart { grid-column: 1 / -1; justify-self: end; min-height: 36px; padding: 0; border: 0; background: transparent; color: var(--ink); text-decoration: underline; font: 13px var(--font-body); cursor: pointer; }
+.arena-hint { margin: 0; color: var(--pencil); font-size: 13px; text-align: center; }
+.arena-paper { position: relative; }
+.arena-paper .typing-paper { border: 1.5px solid transparent; }
+.arena-paper:focus-within .typing-paper { border-color: var(--sindoor); }
+body:not(.admin-shell) .arena-paper input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: text; }
+@media (max-width: 600px) { .arena-right { flex-basis: 100%; } .arena-stats .ta-stat { padding: 0 6px; } .arena-stats strong { font-size: 22px; } }

@@ -8,7 +8,8 @@
   const BEST_STORE = "setbget-race-best";
   const ID_STORE = "setbget-race-id";
   const web = server.replace(/^ws/, "http").replace(/\/$/, "");
-  const BOTS = [25, 40, 55];
+  // The speed of the computer car at each level, in words a minute. Players see only the level.
+  const LEVELS = [20, 30, 40, 55, 70];
   // The same passages as the race server (a test keeps them in step), for racing on your own.
   const PASSAGES = [
     "The morning train was late, so the students sat on the long bench and revised their notes. One of them asked a hard question about rivers, and soon everyone had joined the talk. Nobody noticed when the train finally arrived.",
@@ -50,6 +51,7 @@
 
   function close() {
     if (!session) return;
+    window.RaceSound?.set(false);
     session.gone = true;
     clearTimeout(session.retry);
     clearTimeout(session.moveTimer);
@@ -60,6 +62,9 @@
     session.socket?.close(1000);
     session = null;
   }
+
+  // In a room the typing tabs are put away, so a stray tap does not drop you from a race.
+  const tabs = (show) => { const bar = document.querySelector("#typingTabs"); if (bar) bar.hidden = !show; };
 
   // ---------- Joining ----------
   const bestRun = () => { try { return JSON.parse(read("localStorage", BEST_STORE)) || null; } catch { return null; } };
@@ -106,8 +111,8 @@
     };
     const best = bestRun();
     const board = h("div", null, h("p.race-note", null, "…"));
+    tabs(true);
     root().replaceChildren(...[
-      h("a.ta-back", { href: "#arena" }, `← ${T("typingTitle")}`),
       h("div", null, h("h1", { tabindex: "-1" }, T("raceTitle")), h("p.paper-page-lede.ta-lede", null, T(code ? "raceInvited" : "raceHomeLede"))),
       h("form.ta-sheet.race-join", { onsubmit: submit },
         error ? h("p.race-error", { role: "alert" }, T(error)) : null,
@@ -120,7 +125,7 @@
         h("p.race-note", null, T("raceSoloLede")),
         h("div.race-share", null,
           best ? h("button.ta-outline", { type: "button", "data-solo": "best", onclick: () => enterSolo("best") }, T("raceBest", { w: best.wpm })) : null,
-          BOTS.map((speed) => h("button.ta-outline", { type: "button", "data-solo": String(speed), onclick: () => enterSolo(speed) }, T("raceBot", { w: speed }))))),
+          LEVELS.map((speed, i) => h("button.ta-outline", { type: "button", "data-solo": String(i + 1), onclick: () => enterSolo(i + 1) }, T("raceLevel", { n: i + 1 }))))),
       code ? null : h("section.ta-sheet", null, h("h2.ta-small-title", null, T("raceBoardTitle")), h("p.race-note", null, T("raceBoardLede")), board),
       h("p.tool-note", null, T("raceNote")),
     ].filter(Boolean));
@@ -136,6 +141,7 @@
 
   function enterRoom(code, name) {
     close();
+    window.RaceSound?.wake();
     // Public racers keep one id on this device, so the leaderboard lists them once.
     const store = code.length === 6 ? "localStorage" : "sessionStorage";
     const tokenKey = code.length === 6 ? ID_STORE : `setbget-race-${code}`;
@@ -147,6 +153,7 @@
   // ---------- On your own ----------
   function enterSolo(kind) {
     close();
+    window.RaceSound?.wake();
     address("");
     const solo = newSession("SOLO", read("localStorage", NAME_STORE) || T("raceYou"), "");
     solo.me = 1;
@@ -164,10 +171,10 @@
     const list = passage.split(" ");
     const ends = list.map((_, i) => list.slice(0, i + 1).join(" ").length);
     // When the other car finishes each word, in milliseconds from the start.
-    const times = ghost ? ghost.times : ends.map((letters) => (letters * 12000) / Number(current.solo));
+    const times = ghost ? ghost.times : ends.map((letters) => (letters * 12000) / LEVELS[current.solo - 1]);
     const racer = (id, name, device) => ({ id, name, device, away: false, words: 0, wpm: 0, accuracy: null, errors: null, finishedAt: 0, place: 0 });
     const me = racer(1, current.name, window.matchMedia("(pointer: coarse)").matches ? "phone" : "keyboard");
-    const other = racer(2, ghost ? T("raceGhost") : T("raceBotName", { w: current.solo }), "bot");
+    const other = racer(2, ghost ? T("raceGhost") : T("raceBotName", { n: current.solo }), "bot");
     const round = (current.state?.round || 0) + 1;
     const state = { phase: "countdown", round, passage, startsIn: 3000, host: 1, public: false, autoIn: 0, racers: [me, other] };
     current.local = { state, me, other, list, ends, times, began: performance.now() + 3000 };
@@ -250,6 +257,7 @@
 
   // The parts are made once and then updated, so the typing box keeps focus while others move.
   function build() {
+    tabs(false);
     const url = link(session.code);
     const invite = `${T("raceInvite")} ${url}`;
     const copy = h("button.ta-outline", { type: "button", onclick: async () => {
@@ -263,23 +271,24 @@
     input.addEventListener("input", () => typed(input));
     input.addEventListener("paste", (event) => event.preventDefault());
     input.addEventListener("drop", (event) => event.preventDefault());
-    const held = new Map();
-    input.addEventListener("keydown", (event) => {
-      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || !window.TypingKeys || !(event.key === "Backspace" || event.key.length === 1)) return;
-      const index = window.TypingKeys.down(event.key === " " ? "space" : event.key === "Backspace" ? "back" : "key");
-      if (index >= 0) held.set(event.code, index);
-    });
-    input.addEventListener("keyup", (event) => {
-      if (!held.has(event.code)) return;
-      window.TypingKeys.up(held.get(event.code));
-      held.delete(event.code);
-    });
 
     root().replaceChildren(
       h("a.ta-back", { href: "#race", onclick: (event) => { event.preventDefault(); address(""); front(""); } }, `← ${T("raceLeave")}`),
       h("div.ta-row", null,
         h("div", null, h("h1", { tabindex: "-1" }, T("raceTitle")), h("p.paper-page-lede.ta-lede", { id: "raceStatus", "aria-live": "polite" }, T("raceConnecting"))),
         h("span.paper-stamp.ta-stamp.is-ink", null, session.code === "SOLO" ? T("racePracticeStamp") : session.code.length === 6 ? T("racePublicStamp") : `${T("raceRoom")} ${session.code}`)),
+      window.RaceSound ? h("div.tool-chips.race-sounds", { role: "group", "aria-label": T("raceSounds") },
+        ["music", "engine"].map((kind) => {
+          const label = () => T(`race_${kind}_${window.RaceSound.isOn(kind) ? "on" : "off"}`);
+          return h("button.tool-chip", { type: "button", "data-sound-kind": kind, "aria-pressed": String(window.RaceSound.isOn(kind)),
+            // Keeps the typing box focused, so a phone keyboard stays open.
+            onpointerdown: (event) => event.preventDefault(),
+            onclick: (event) => {
+              window.RaceSound.toggle(kind);
+              event.currentTarget.textContent = label();
+              event.currentTarget.setAttribute("aria-pressed", String(window.RaceSound.isOn(kind)));
+            } }, label());
+        })) : null,
       h("section.ta-sheet", { id: "raceShare", hidden: true },
         h("h2.ta-small-title", null, T("raceInviteTitle")),
         h("p.race-link", null, url),
@@ -376,7 +385,7 @@
     parts.name.textContent = racer.place ? `${racer.place}. ${racer.name}` : racer.name;
     parts.tags.textContent = [mine ? T("raceYou") : null, T(racer.device === "bot" ? "raceBotTag" : racer.device === "phone" ? "racePhone" : "raceKeyboard"), racer.away ? T("raceAway") : null].filter(Boolean).join(" · ");
     parts.score.textContent = state.phase === "lobby" ? ""
-      : [`${racer.wpm} ${T("wpm")}`, driving ? T("raceLeft", { n: list.length - index }) : null,
+      : [racer.device === "bot" ? null : `${racer.wpm} ${T("wpm")}`, driving ? T("raceLeft", { n: list.length - index }) : null,
         state.phase === "finished" ? (racer.finishedAt ? T("raceSeconds", { n: (racer.finishedAt / 1000).toFixed(1) }) : T("raceUnfinished")) : null].filter(Boolean).join(" · ");
     parts.road.classList.toggle("is-driving", driving);
 
@@ -415,16 +424,18 @@
     // A new race, or joining part-way, starts the car where it belongs.
     if (parts.round !== state.round) { parts.round = state.round; parts.shown = parts.target; parts.speed = 0; }
     // Your own car keeps close behind your fingers; others are smoothed over the gaps between updates.
-    parts.ease = mine ? 0.28 : 0.55;
+    parts.instant = mine;
+    parts.ease = mine ? 0.16 : 0.55;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) parts.shown = parts.target;
     parts.shown = Math.min(parts.shown, parts.target);
     draw(parts);
     animate();
   }
 
-  // Letters disappear as the front of the car passes over them.
+  // Your own letters go the instant you type them, with the car following close behind.
+  // For others, letters disappear as the front of their car passes over them.
   function draw(parts) {
-    const eaten = Math.floor(parts.shown + 0.001);
+    const eaten = parts.instant ? parts.target : Math.floor(parts.shown + 0.001);
     const piece = parts.pieces.find(([, end]) => eaten < end) || parts.pieces[parts.pieces.length - 1];
     const [first, end] = piece;
     // New words fade in as the car comes back to the start of the road.
@@ -436,8 +447,10 @@
       }
       parts.first = first;
     }
-    parts.car.style.left = `${Math.max(0, parts.shown - first) * parts.letter}px`;
-    const arrived = parts.shown >= parts.target;
+    // A car still finishing the last stretch starts the new one from its beginning.
+    if (parts.shown < first) { parts.shown = first; parts.speed = 0; }
+    parts.car.style.left = `${(parts.shown - first) * parts.letter}px`;
+    const arrived = parts.instant || parts.shown >= parts.target;
     const key = `${first}:${eaten}:${arrived ? parts.wrong : 0}:${parts.wordEnd}`;
     if (key === parts.drawn) return;
     parts.drawn = key;
@@ -502,7 +515,8 @@
     let kept = 0;
     while (kept < value.length && value[kept] === session.typed[kept]) kept += 1;
     for (let i = kept; i < value.length && i < wanted.length; i++) {
-      if (value[i] === wanted[i]) continue;
+      // Only correct letters rev the engine.
+      if (value[i] === wanted[i]) { window.RaceSound?.stroke(); continue; }
       session.errors += 1;
       const key = wanted[i] === " " ? "␣" : wanted[i].toUpperCase();
       session.missed[key] = (session.missed[key] || 0) + 1;
@@ -590,7 +604,7 @@
         h("table.race-table", null,
           h("thead", null, h("tr", null, ["#", T("raceRacer"), T("wpm"), T("accuracyLabel"), T("time")].map((label) => h("th", { scope: "col" }, label)))),
           h("tbody", null, ordered.map((racer) => h(`tr${racer.id === me.id ? ".is-me" : ""}`, null,
-            [racer.place || "…", racer.name, racer.wpm, percent(racer.accuracy), racer.finishedAt ? seconds(racer) : over ? T("raceUnfinished") : "…"].map((value) => h("td", null, String(value)))))))));
+            [racer.place || "…", racer.name, racer.device === "bot" ? "—" : racer.wpm, percent(racer.accuracy), racer.finishedAt ? seconds(racer) : over ? T("raceUnfinished") : "…"].map((value) => h("td", null, String(value)))))))));
   }
 
   function update(state) {
@@ -668,6 +682,12 @@
       : session.solo ? T("raceAgain")
         : !host ? T("raceHostStarts") : !enough ? T("raceNeedTwo") : T(state.phase === "finished" ? "raceAgain" : "raceStartButton");
     keepBest(state, me);
+    // Each finished race is added to Progress once.
+    if (me?.finishedAt && state.phase === "finished" && session.logged !== state.round) {
+      session.logged = state.round;
+      document.dispatchEvent(new CustomEvent("typing:race", { detail: { wpm: me.wpm, acc: me.accuracy ?? 0, place: me.place, total: state.racers.length } }));
+    }
+    window.RaceSound?.set(racing && !me?.finishedAt);
     if (previous?.phase !== state.phase && state.phase === "finished") window.scrollTo({ top: 0 });
   }
 

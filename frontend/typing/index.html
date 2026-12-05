@@ -18,6 +18,7 @@
     <script defer src="/paper-ui.js"></script>
     <script defer src="/typing/lessons.js"></script>
     <script defer src="/typing/typing.js"></script>
+    <script defer src="/typing/race-sound.js"></script>
     <script defer src="/typing/race.js"></script>
     <script defer src="/typing/academy.js"></script>
   </head>
@@ -40,29 +41,25 @@
     </header>
 
     <main class="paper-page">
+      <nav class="typing-tabs" id="typingTabs" aria-label="Typing">
+        <a href="#arena" data-tab="arena" data-t="tabTest">Test</a>
+        <a href="#" data-tab="learn" data-t="tabLearn">Learn</a>
+        <a href="#race" data-tab="race" data-t="tabRace" hidden>Race</a>
+        <a href="#progress" data-tab="progress" data-t="tabProgress">Progress</a>
+      </nav>
+
       <div id="typingAcademy"></div>
 
       <div id="typingRace" hidden></div>
 
       <div id="typingArena" hidden>
-      <a class="ta-back" href="#" data-t="learnLink">New to typing? Learn it step by step →</a>
-      <div class="typing-top">
-        <div>
+      <div class="arena-top">
+        <div class="arena-left">
+          <div>
           <h1 tabindex="-1" data-t="typingTitle">Typing Arena</h1>
           <p class="paper-privacy"><span data-t="arenaIntro">Test your speed and beat your best.</span> <span><span data-t="best">Best</span>: <strong id="typingBest">0</strong> WPM</span></p>
-        </div>
-        <div class="tool-chips typing-lengths" role="group" aria-label="Test length">
-          <button type="button" class="tool-chip" data-length="30" aria-pressed="false" data-t="len30">30 sec</button>
-          <button type="button" class="tool-chip" data-length="60" aria-pressed="true" data-t="len60">1 min</button>
-          <button type="button" class="tool-chip" data-length="120" aria-pressed="false" data-t="len120">2 min</button>
-          <button type="button" class="tool-chip" data-length="180" aria-pressed="false" data-t="len180">3 min</button>
-          <button type="button" class="tool-chip" data-length="300" aria-pressed="false" data-t="len300">5 min</button>
-        </div>
-      </div>
-
-      <a class="ta-strip race-entry" id="raceEntry" href="#race" hidden><span><strong data-t="raceEntry">Race your friends</strong><span data-t="raceEntryText">Create a room, share the link, type the same passage.</span></span><span class="tool-action ta-fire" data-t="raceEntryButton">Start a race →</span></a>
-
-      <div class="tool-chips typing-levels" role="group" aria-label="Level">
+          </div>
+          <div class="tool-chips typing-levels" role="group" aria-label="Level">
         <span data-t="levelLabel">Level</span>
         <button type="button" class="tool-chip" data-level="1" aria-pressed="false" aria-label="Level 1">1</button>
         <button type="button" class="tool-chip" data-level="2" aria-pressed="false" aria-label="Level 2">2</button>
@@ -70,25 +67,34 @@
         <button type="button" class="tool-chip" data-level="4" aria-pressed="false" aria-label="Level 4">4</button>
         <button type="button" class="tool-chip" data-level="5" aria-pressed="false" aria-label="Level 5">5</button>
       </div>
-      <div class="tool-chips" role="group" aria-label="Key sound">
+          <div class="tool-chips" role="group" aria-label="Key sound">
         <button type="button" class="tool-chip" id="typingSound" aria-pressed="true">Sound: Mechanical</button>
       </div>
-      <p class="tool-note" id="typingGoal" aria-live="polite"></p>
+          <p class="tool-note" id="typingGoal" aria-live="polite"></p>
+        </div>
+        <div class="arena-right">
+          <div class="tool-chips typing-lengths" role="group" aria-label="Test length">
+          <button type="button" class="tool-chip" data-length="30" aria-pressed="false" data-t="len30">30 sec</button>
+          <button type="button" class="tool-chip" data-length="60" aria-pressed="true" data-t="len60">1 min</button>
+          <button type="button" class="tool-chip" data-length="120" aria-pressed="false" data-t="len120">2 min</button>
+          <button type="button" class="tool-chip" data-length="180" aria-pressed="false" data-t="len180">3 min</button>
+          <button type="button" class="tool-chip" data-length="300" aria-pressed="false" data-t="len300">5 min</button>
+        </div>
+          <div class="arena-stats" aria-live="off">
+            <div class="ta-stat"><span data-t="time">Time</span><strong id="typingTime">01:00</strong></div>
+            <div class="ta-stat"><span data-t="wpm">WPM</span><strong id="typingWpm">0</strong></div>
+            <div class="ta-stat"><span data-t="accuracyLabel">Accuracy</span><strong id="typingAcc">100%</strong></div>
+            <div class="ta-stat"><span data-t="errors">Errors</span><strong id="typingErrors">0</strong></div>
+            <button type="button" class="arena-restart" id="typingRestart" data-t="restart">Restart (Esc)</button>
+          </div>
+        </div>
+      </div>
 
       <section id="typingStage" class="typing-board">
-        <div class="typing-paper" aria-hidden="true"><p id="typingWords"></p></div>
-        <label class="tool-field typing-input"><span data-t="typeHere">Type here. The timer starts with your first key.</span>
-          <input id="typingInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Start typing" data-t-placeholder="startTyping" />
-        </label>
-        <div class="ta-statbar" aria-live="off">
-          <div class="ta-stat"><span data-t="time">Time</span><strong id="typingTime">01:00</strong></div>
-          <div class="ta-stat"><span data-t="wpm">WPM</span><strong id="typingWpm">0</strong></div>
-          <div class="ta-stat"><span data-t="accuracyLabel">Accuracy</span><strong id="typingAcc">100%</strong></div>
-          <div class="ta-stat"><span data-t="errors">Errors</span><strong id="typingErrors">0</strong></div>
-          <span class="ta-actions">
-            <button type="button" class="tool-action ta-fire typing-start" id="typingStart" data-t="startTypingButton">Start typing →</button>
-            <button type="button" class="ta-outline" id="typingRestart" data-t="restart">Restart (Esc)</button>
-          </span>
+        <p class="arena-hint" id="typingHint" data-t="typeOnPassage">Type on the passage. The timer starts with your first key.</p>
+        <div class="arena-paper">
+          <div class="typing-paper" aria-hidden="true"><p id="typingWords"></p></div>
+          <input id="typingInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="typingHint" aria-label="Type the passage" />
         </div>
       </section>
 

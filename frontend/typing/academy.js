@@ -123,12 +123,8 @@
       hero,
       h("section.ta-path", null,
         h("div.ta-row", null,
-          h("div", null, h("h2", null, T("pathTitle")), h("p.ta-lede", null, T("pathLede"))),
-          h("a.ta-link", { href: "#progress" }, `${T("progressTitle")} →`)),
+          h("div", null, h("h2", null, T("pathTitle")), h("p.ta-lede", null, T("pathLede")))),
         h("ol.ta-cards", null, cards)),
-      h("section.ta-strip", null,
-        h("div", null, h("h2", null, T("typingTitle")), h("p.ta-lede", null, T("arenaLede"))),
-        h("a.tool-action", { href: "#arena" }, `${T("openArena")} →`)),
       h("p.tool-note", null, T("academyNote")),
     ];
   }
@@ -352,7 +348,7 @@
     input.addEventListener("drop", (event) => event.preventDefault());
 
     return [
-      back(stageHref(s), `${T("stage")} ${two(s + 1)} · ${T("lessonNumber", { n: l + 1 })}`),
+      back(stageHref(s), stageName(s)),
       h("div.ta-row", null,
         heading(T(entry.title), T(`${entry.title}_about`)),
         h("p.ta-part", null, h("strong", { id: "taPart" }, ""), h("span", null, T(`kind${l + 1}`)))),
@@ -409,7 +405,7 @@
     const following = l + 1 < item.lessons.length ? { s, l: l + 1 } : (s + 1 < STAGES.length ? { s: s + 1, l: 0 } : null);
     const main = $("#typingAcademy");
     main.replaceChildren(
-      back(stageHref(s), `${T("stage")} ${two(s + 1)} · ${T("lessonNumber", { n: l + 1 })}`),
+      back(stageHref(s), stageName(s)),
       h("div.ta-row", null,
         heading(T(passed ? "lessonComplete" : "lessonAlmost"), passed
           ? (next === null ? T("courseComplete") : isTest ? T("stageComplete", { s: stageName(s) }) : T("lessonPassed"))
@@ -430,6 +426,7 @@
             : null)),
     );
     stopLesson();
+    $("#typingTabs").hidden = false;
     (main.querySelector("#taNext") || main.querySelector("h1")).focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
@@ -450,7 +447,9 @@
     const date = (at) => new Date(at).toLocaleDateString(window.SetBGetPageI18n?.locale || "en", { day: "numeric", month: "short" });
     const log = (entries, empty) => entries.length
       ? h("ul.ta-log", null, entries.map((entry) => h("li", null,
-        h("span", null, h("strong", null, entry.type === "test"
+        h("span", null, h("strong", null, entry.type === "race"
+          ? T("raceName_", { p: entry.place, t: entry.total })
+          : entry.type === "test"
           ? T("testName", { t: clockText(entry.seconds) })
           : (STAGES[entry.s] ? `${stageName(entry.s)} · ${T("lessonNumber", { n: entry.l + 1 })}` : T("academy"))), h("small", null, date(entry.at))),
         h("span", null, `${entry.wpm} ${T("wpm")} · ${entry.acc}%`))))
@@ -467,11 +466,12 @@
           h("span.ta-state", null, stageDone(s) ? icon("check") : (stageOpen(s) ? null : icon("lock")))))),
       ],
       tests: () => [h("h2.ta-small-title", null, T("tabTests")), log(tests, T("noTests"))],
+      races: () => [h("h2.ta-small-title", null, T("tabRaces")), log(data.history.filter((entry) => entry.type === "race"), T("noRaces"))],
       history: () => [h("h2.ta-small-title", null, T("tabHistory")), log(data.history, T("noHistory"))],
     };
     const panel = h("section.ta-sheet", { id: "taPanel" }, panels[tab]());
     const tabs = h("div.tool-chips", { role: "group", "aria-label": T("progressTitle") },
-      [["learning", "tabLearning"], ["tests", "tabTests"], ["history", "tabHistory"]].map(([name, label]) => h("button.tool-chip", {
+      [["learning", "tabLearning"], ["tests", "tabTests"], ["races", "tabRaces"], ["history", "tabHistory"]].map(([name, label]) => h("button.tool-chip", {
         type: "button", "aria-pressed": String(tab === name), "data-tab": name,
         onclick: () => {
           tab = name;
@@ -481,7 +481,6 @@
       }, T(label))));
 
     return [
-      back("#", T("academy")),
       h("div.ta-row", null, heading(T("progressTitle"), T("progressLede")), tabs),
       h("div.ta-summary", null,
         h("div.ta-sheet.ta-ring-card", null,
@@ -524,12 +523,20 @@
     stopLesson();
     if (shown === "arena" && view.name !== "arena") document.dispatchEvent(new CustomEvent("typing:leave"));
     if (shown === "race" && view.name !== "race") window.TypingRace.leave();
+    // The same tabs on every typing page, put away while a lesson is being typed.
+    const tabsBar = $("#typingTabs");
+    const section = view.name === "arena" || view.name === "race" || view.name === "progress" ? view.name : "learn";
+    tabsBar.hidden = view.name === "lesson";
+    tabsBar.querySelector('[data-tab="race"]').hidden = !window.TypingRace?.available;
+    tabsBar.querySelectorAll("a").forEach((link) => {
+      if (link.dataset.tab === section) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
     shown = view.name;
     const race = $("#typingRace");
     race.hidden = view.name !== "race";
     arena.hidden = view.name !== "arena";
     main.hidden = view.name === "arena" || view.name === "race";
-    $("#raceEntry").hidden = !window.TypingRace?.available;
     if (view.name === "race") {
       main.replaceChildren();
       window.TypingRace.enter(view.code);
@@ -553,11 +560,18 @@
     }
   }
 
+  document.addEventListener("typing:race", (event) => record({ type: "race", ...event.detail }));
   document.addEventListener("typing:result", (event) => record({ type: "test", ...event.detail }));
   window.addEventListener("hashchange", () => { show({ moveFocus: true }); window.scrollTo(0, 0); });
   window.addEventListener("storage", (event) => { if (event.key === STORE) data = load(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden && run && run.since) setPaused(true); });
   // A lesson in progress restarts when the language changes; its labels are built with the view.
   document.addEventListener("setbget:localechange", () => { if (shown !== "arena" && shown !== "race") show(); });
-  document.addEventListener("DOMContentLoaded", () => show());
+  document.addEventListener("DOMContentLoaded", () => {
+    $("#typingTabs").addEventListener("click", (event) => {
+      const link = event.target.closest("a");
+      if (link && link.getAttribute("href") === (location.hash || "#")) { event.preventDefault(); window.TypingRace?.leave(); show(); }
+    });
+    show();
+  });
 })();

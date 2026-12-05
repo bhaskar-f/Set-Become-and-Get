@@ -105,3 +105,14 @@ test('race cars drive through every letter without leaping', () => {
   for (let frame = 0; frame < 180; frame++) drive(car, 40, 1 / 60, 0.55);
   assert.equal(car.shown, 40);
 });
+
+test('the race engine revs with typing speed and falls when it stops', () => {
+  const window = {};
+  require('node:vm').runInNewContext(fs.readFileSync(path.join(root, 'typing', 'race-sound.js'), 'utf8'), { window, document: {} });
+  const { rev } = window.RaceSound;
+  const every = (gap) => Array.from({ length: 30 }, (_, i) => 10000 - i * gap);
+  assert.equal(rev([], 10000), 0);
+  assert.ok(rev(every(400), 10000) < rev(every(200), 10000), 'faster typing, higher revs');
+  assert.equal(rev(every(50), 10000), 1);
+  assert.equal(rev(every(100), 13000), 0, 'quiet again after a pause');
+});
