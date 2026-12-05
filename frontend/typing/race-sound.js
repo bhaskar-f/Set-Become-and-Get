@@ -34,7 +34,11 @@
       master = ctx.createDynamicsCompressor();
       master.threshold.value = -6;
       master.ratio.value = 20;
-      master.connect(ctx.destination);
+      // Rounds off the loudest peaks instead of letting them crackle.
+      const soft = ctx.createWaveShaper();
+      soft.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh(1.6 * (i / 512 - 1)));
+      master.connect(soft);
+      soft.connect(ctx.destination);
     }
     return master;
   }
