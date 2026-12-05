@@ -63,6 +63,9 @@
     session = null;
   }
 
+  // In a room the typing tabs are put away, so a stray tap does not drop you from a race.
+  const tabs = (show) => { const bar = document.querySelector("#typingTabs"); if (bar) bar.hidden = !show; };
+
   // ---------- Joining ----------
   const bestRun = () => { try { return JSON.parse(read("localStorage", BEST_STORE)) || null; } catch { return null; } };
   const nameField = () => h("input", { id: "raceName", type: "text", maxlength: "16", autocomplete: "nickname", value: read("localStorage", NAME_STORE) });
@@ -108,8 +111,8 @@
     };
     const best = bestRun();
     const board = h("div", null, h("p.race-note", null, "…"));
+    tabs(true);
     root().replaceChildren(...[
-      h("a.ta-back", { href: "#arena" }, `← ${T("typingTitle")}`),
       h("div", null, h("h1", { tabindex: "-1" }, T("raceTitle")), h("p.paper-page-lede.ta-lede", null, T(code ? "raceInvited" : "raceHomeLede"))),
       h("form.ta-sheet.race-join", { onsubmit: submit },
         error ? h("p.race-error", { role: "alert" }, T(error)) : null,
@@ -254,6 +257,7 @@
 
   // The parts are made once and then updated, so the typing box keeps focus while others move.
   function build() {
+    tabs(false);
     const url = link(session.code);
     const invite = `${T("raceInvite")} ${url}`;
     const copy = h("button.ta-outline", { type: "button", onclick: async () => {
@@ -674,6 +678,11 @@
       : session.solo ? T("raceAgain")
         : !host ? T("raceHostStarts") : !enough ? T("raceNeedTwo") : T(state.phase === "finished" ? "raceAgain" : "raceStartButton");
     keepBest(state, me);
+    // Each finished race is added to Progress once.
+    if (me?.finishedAt && state.phase === "finished" && session.logged !== state.round) {
+      session.logged = state.round;
+      document.dispatchEvent(new CustomEvent("typing:race", { detail: { wpm: me.wpm, acc: me.accuracy ?? 0, place: me.place, total: state.racers.length } }));
+    }
     window.RaceSound?.set(racing && !me?.finishedAt);
     if (previous?.phase !== state.phase && state.phase === "finished") window.scrollTo({ top: 0 });
   }

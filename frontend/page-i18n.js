@@ -167,6 +167,13 @@
 
   // Typing Academy.
   Object.assign(D.en, {
+    "tabTest": "Test",
+    "tabLearn": "Learn",
+    "tabRace": "Race",
+    "tabProgress": "Progress",
+    "tabRaces": "Races",
+    "noRaces": "No finished races yet.",
+    "raceName_": "Race · place {p} of {t}",
     "raceSoloLede": "Computer cars, not people. Each level is faster than the one before.",
     "raceLevel": "Level {n}",
     "raceBotName": "Level {n} bot",
@@ -386,6 +393,13 @@
     "startTypingButton": "Start typing →",
   });
   Object.assign(D.hi, {
+    "tabTest": "टेस्ट",
+    "tabLearn": "सीखें",
+    "tabRace": "रेस",
+    "tabProgress": "प्रगति",
+    "tabRaces": "रेस",
+    "noRaces": "अभी कोई पूरी रेस नहीं।",
+    "raceName_": "रेस · {t} में {p} नंबर",
     "raceSoloLede": "ये कंप्यूटर कारें हैं, व्यक्ति नहीं। हर लेवल पिछले से तेज़ है।",
     "raceLevel": "लेवल {n}",
     "raceBotName": "लेवल {n} बॉट",
@@ -605,6 +619,13 @@
     "startTypingButton": "टाइप शुरू करें →",
   });
   Object.assign(D.bn, {
+    "tabTest": "টেস্ট",
+    "tabLearn": "শিখুন",
+    "tabRace": "রেস",
+    "tabProgress": "অগ্রগতি",
+    "tabRaces": "রেস",
+    "noRaces": "এখনও কোনো সম্পূর্ণ রেস নেই।",
+    "raceName_": "রেস · {t} জনের মধ্যে {p} নম্বর",
     "raceSoloLede": "এগুলো কম্পিউটার গাড়ি, মানুষ নয়। প্রতিটি লেভেল আগেরটির চেয়ে দ্রুত।",
     "raceLevel": "লেভেল {n}",
     "raceBotName": "লেভেল {n} বট",

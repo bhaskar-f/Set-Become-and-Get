@@ -169,11 +169,7 @@ body:not(.admin-shell) .paper-page h1[tabindex]:focus-visible { outline: none; b
 
 /* Typing race */
 #typingRace { display: flex; flex-direction: column; gap: 22px; width: min(880px, 100%); align-self: center; }
-#typingRace[hidden], #typingRace [hidden], .race-entry[hidden] { display: none !important; }
-body:not(.admin-shell) a.race-entry { color: var(--ink); text-decoration: none; }
-.race-entry > span:first-child { display: flex; flex-direction: column; }
-.race-entry strong { font-family: var(--font-heading); font-size: 22px; font-weight: 800; }
-.race-join { max-width: 420px; }
+#typingRace[hidden], #typingRace [hidden], .race-join { max-width: 420px; }
 .race-error { margin: 0; color: var(--sindoor-text); font-weight: 700; }
 .race-link { margin: 0; overflow-wrap: anywhere; font-family: "Noto Sans Mono", ui-monospace, monospace; font-size: 14px; }
 .race-share { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -219,10 +215,6 @@ body:not(.admin-shell) .race-road input { position: absolute; inset: 0; z-index:
   .race-road .race-car { transition: none !important; }
   .race-road.is-fresh :is(.race-words, .race-car), .race-count span { animation: none; }
 }
-body:not(.admin-shell) a.race-entry { padding: 12px 16px; flex-wrap: nowrap; }
-.race-entry strong { font-size: 18px; }
-.race-entry > span:first-child > span { color: var(--pencil); font-size: 13px; line-height: 1.4; }
-.race-entry .tool-action { flex: none; padding: 0 14px; font-size: 14px; }
 .race-next { margin: 4px 0 0; padding-left: 48px; overflow: hidden; white-space: nowrap; font-family: "Noto Sans Mono", ui-monospace, monospace; font-size: 13px; color: #a39b8c; user-select: none; }
 .race-next:empty { display: none; }
 #raceSheet { scroll-margin-top: 12px; }
@@ -244,3 +236,9 @@ body:not(.admin-shell) a.race-entry { padding: 12px 16px; flex-wrap: nowrap; }
 @media (prefers-reduced-motion: reduce) { .race-slip { animation: none; } }
 .race-sounds { margin: -8px 0; }
 body:not(.admin-shell) .race-sounds .tool-chip { font-size: 13px; }
+
+/* One set of tabs for every typing page. */
+.typing-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; width: min(880px, 100%); box-sizing: border-box; align-self: center; padding: 4px; border-radius: 16px; background: var(--sheet); box-shadow: var(--sheet-shadow); }
+.typing-tabs[hidden], .typing-tabs a[hidden] { display: none; }
+body:not(.admin-shell) .typing-tabs a { min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; color: var(--ink); font-weight: 700; font-size: 14px; text-decoration: none; text-align: center; }
+body:not(.admin-shell) .typing-tabs a[aria-current="page"] { background: var(--ink); color: var(--desk); }

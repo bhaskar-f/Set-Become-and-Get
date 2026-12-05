@@ -41,12 +41,18 @@
     </header>
 
     <main class="paper-page">
+      <nav class="typing-tabs" id="typingTabs" aria-label="Typing">
+        <a href="#arena" data-tab="arena" data-t="tabTest">Test</a>
+        <a href="#" data-tab="learn" data-t="tabLearn">Learn</a>
+        <a href="#race" data-tab="race" data-t="tabRace" hidden>Race</a>
+        <a href="#progress" data-tab="progress" data-t="tabProgress">Progress</a>
+      </nav>
+
       <div id="typingAcademy"></div>
 
       <div id="typingRace" hidden></div>
 
       <div id="typingArena" hidden>
-      <a class="ta-back" href="#" data-t="learnLink">New to typing? Learn it step by step →</a>
       <div class="typing-top">
         <div>
           <h1 tabindex="-1" data-t="typingTitle">Typing Arena</h1>
@@ -60,8 +66,6 @@
           <button type="button" class="tool-chip" data-length="300" aria-pressed="false" data-t="len300">5 min</button>
         </div>
       </div>
-
-      <a class="ta-strip race-entry" id="raceEntry" href="#race" hidden><span><strong data-t="raceEntry">Race your friends</strong><span data-t="raceEntryText">Create a room, share the link, type the same passage.</span></span><span class="tool-action ta-fire" data-t="raceEntryButton">Start a race →</span></a>
 
       <div class="tool-chips typing-levels" role="group" aria-label="Level">
         <span data-t="levelLabel">Level</span>
