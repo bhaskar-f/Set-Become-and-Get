@@ -1,5 +1,5 @@
-/* Race sounds: a V8 engine recording that revs with your typing, and a looping tune made
-   in the browser. Each can be switched off, and the choice is remembered. */
+/* Race sounds: an engine (revved by mouth) that climbs with your typing, and a looping tune
+   made in the browser. Each can be switched off, and the choice is remembered. */
 (() => {
   const STORE = { engine: "setbget-race-engine", music: "setbget-race-music" };
   const isOn = (kind) => { try { return localStorage.getItem(STORE[kind]) !== "off"; } catch { return true; } };
@@ -7,8 +7,6 @@
   // How hard the engine is working, 0 to 1, from the letters typed in the last second or so.
   const WINDOW_MS = 1200;
   const FULL_SPEED = 7; // letters a second, about 85 words a minute
-  const IDLE_RATE = 0.7; // playback speed of the recording with no typing
-  const REV_RATE = 0.95; // how much faster at full revs
   const rev = (times, now) => Math.min(1, times.filter((time) => now - time < WINDOW_MS).length / ((FULL_SPEED * WINDOW_MS) / 1000));
 
   let audio = null;
@@ -39,10 +37,12 @@
     return master;
   }
 
-  // ---------- Engine: a real V8, looped ----------
-  // engine.wav is a trimmed, looped cut of "Dodge Super Bee - engine and exhaust sound"
-  // by DREAMGOATINC, from Wikimedia Commons, CC BY 3.0. Playing it faster raises the revs.
-  let recording = null; // a promise of the decoded loop
+  // ---------- Engine: revving done by mouth ----------
+  // engine.wav is cut from "mouth revving" (freesound_community, Pixabay): one second of the low
+  // purr, then 0.9 seconds of the high rev. Both loop, and typing speed blends from one to the other.
+  const IDLE_END = 1;
+  const HIGH_END = 1.9;
+  let recording = null; // a promise of the decoded sound
   const loadRecording = (ctx) => {
     recording ||= fetch("/typing/engine.wav")
       .then((response) => { if (!response.ok) throw new Error("missing"); return response.arrayBuffer(); })
@@ -53,42 +53,49 @@
   function startEngine() {
     const ctx = context();
     if (!ctx || engine) return;
-    const mine = { source: null, timer: null, out: ctx.createGain() };
+    const mine = { layers: [], timer: null, out: ctx.createGain() };
     engine = mine;
-    mine.out.gain.value = 0;
     mine.out.connect(output(ctx));
     loadRecording(ctx).then((buffer) => {
       // The race may have ended, or the sound been switched off, while the file was loading.
       if (!buffer || engine !== mine) return;
-      const source = ctx.createBufferSource();
-      source.buffer = buffer;
-      source.loop = true;
-      source.playbackRate.value = IDLE_RATE;
-      source.connect(mine.out);
-      source.start();
-      mine.source = source;
-      let rate = IDLE_RATE;
+      mine.layers = [[0, IDLE_END, 0.8], [IDLE_END, HIGH_END, 0]].map(([from, to, level]) => {
+        const source = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        source.buffer = buffer;
+        source.loop = true;
+        source.loopStart = from;
+        source.loopEnd = to;
+        gain.gain.value = level;
+        source.connect(gain);
+        gain.connect(mine.out);
+        source.start(0, from);
+        return { source, gain };
+      });
+      const [low, high] = mine.layers;
+      let last = 0;
       mine.timer = setInterval(() => {
         const now = performance.now();
         strokes = strokes.filter((time) => now - time < WINDOW_MS);
         const power = rev(strokes, now);
-        const next = IDLE_RATE + REV_RATE * power;
         // Revs climb quickly and fall away more slowly, like a real engine.
-        const settle = next > rate ? 0.15 : 0.4;
-        rate = next;
-        source.playbackRate.setTargetAtTime(next, ctx.currentTime, settle);
-        mine.out.gain.setTargetAtTime(0.35 + 0.3 * power, ctx.currentTime, 0.12);
+        const settle = power > last ? 0.12 : 0.35;
+        last = power;
+        const at = ctx.currentTime;
+        low.source.playbackRate.setTargetAtTime(1 + 0.35 * power, at, settle);
+        high.source.playbackRate.setTargetAtTime(0.85 + 0.45 * power, at, settle);
+        low.gain.gain.setTargetAtTime(0.8 * Math.cos((power * Math.PI) / 2), at, settle);
+        high.gain.gain.setTargetAtTime(Math.sin((power * Math.PI) / 2), at, settle);
       }, 60);
     });
   }
   function stopEngine() {
     if (!engine) return;
-    const { out, timer, source } = engine;
+    const { out, timer, layers } = engine;
     engine = null;
     clearInterval(timer);
-    out.gain.cancelScheduledValues(audio.currentTime);
     out.gain.setTargetAtTime(0, audio.currentTime, 0.08);
-    source?.stop(audio.currentTime + 0.4);
+    layers.forEach(({ source }) => source.stop(audio.currentTime + 0.4));
   }
 
   // ---------- Music: four bars that go round, A minor, F, C, G ----------

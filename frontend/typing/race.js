@@ -285,9 +285,6 @@
               event.currentTarget.setAttribute("aria-pressed", String(window.RaceSound.isOn(kind)));
             } }, label());
         })) : null,
-      h("p.race-credit", null, "Engine: ",
-        h("a", { href: "https://commons.wikimedia.org/wiki/File:Dodge_Super_Bee_-_engine_and_exhaust_sound_(YouTube_a-ZakNJM4SQ).opus", target: "_blank", rel: "noopener" }, "Dodge Super Bee by DREAMGOATINC"),
-        ", trimmed, ", h("a", { href: "https://creativecommons.org/licenses/by/3.0/", target: "_blank", rel: "noopener" }, "CC BY 3.0")),
       h("section.ta-sheet", { id: "raceShare", hidden: true },
         h("h2.ta-small-title", null, T("raceInviteTitle")),
         h("p.race-link", null, url),

@@ -244,5 +244,3 @@ body:not(.admin-shell) a.race-entry { padding: 12px 16px; flex-wrap: nowrap; }
 @media (prefers-reduced-motion: reduce) { .race-slip { animation: none; } }
 .race-sounds { margin: -8px 0; }
 body:not(.admin-shell) .race-sounds .tool-chip { font-size: 13px; }
-.race-credit { margin: -14px 0 -6px; font-size: 11px; color: var(--pencil); }
-body:not(.admin-shell) .race-credit a { color: var(--pencil); }
