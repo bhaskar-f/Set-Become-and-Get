@@ -7,8 +7,8 @@
   // How hard the engine is working, 0 to 1, from the letters typed in the last second or so.
   const WINDOW_MS = 1200;
   const FULL_SPEED = 7; // letters a second, about 85 words a minute
-  const IDLE_HZ = 90;
-  const REV_HZ = 210;
+  const IDLE_HZ = 110;
+  const REV_HZ = 260;
   const rev = (times, now) => Math.min(1, times.filter((time) => now - time < WINDOW_MS).length / ((FULL_SPEED * WINDOW_MS) / 1000));
 
   let audio = null;
@@ -32,8 +32,8 @@
   function output(ctx) {
     if (!master) {
       master = ctx.createDynamicsCompressor();
-      master.threshold.value = -10;
-      master.ratio.value = 8;
+      master.threshold.value = -6;
+      master.ratio.value = 20;
       master.connect(ctx.destination);
     }
     return master;
@@ -47,10 +47,10 @@
     out.gain.value = 0;
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
-    filter.frequency.value = 700;
+    filter.frequency.value = 1200;
     filter.connect(out);
     out.connect(output(ctx));
-    const voices = [["sawtooth", 1], ["square", 0.5]].map(([type, ratio]) => {
+    const voices = [["sawtooth", 1], ["sawtooth", 1.012], ["square", 0.5]].map(([type, ratio]) => {
       const voice = ctx.createOscillator();
       voice.type = type;
       voice.frequency.value = IDLE_HZ * ratio;
@@ -62,7 +62,7 @@
     const putter = ctx.createOscillator();
     const depth = ctx.createGain();
     putter.frequency.value = 14;
-    depth.gain.value = 0.05;
+    depth.gain.value = 0.14;
     putter.connect(depth);
     depth.connect(out.gain);
     putter.start();
@@ -75,9 +75,9 @@
       const pitchNow = IDLE_HZ + REV_HZ * power;
       const settle = pitchNow > voices[0].voice.frequency.value ? 0.12 : 0.35;
       voices.forEach(({ voice, ratio }) => voice.frequency.setTargetAtTime(pitchNow * ratio, at, settle));
-      filter.frequency.setTargetAtTime(700 + 2200 * power, at, settle);
+      filter.frequency.setTargetAtTime(1200 + 3000 * power, at, settle);
       putter.frequency.setTargetAtTime(14 + 34 * power, at, settle);
-      out.gain.setTargetAtTime(0.12 + 0.12 * power, at, 0.1);
+      out.gain.setTargetAtTime(0.34 + 0.2 * power, at, 0.1);
     }, 60);
     engine = { out, timer, sources: [...voices.map((item) => item.voice), putter] };
   }
@@ -113,7 +113,7 @@
     const ctx = context();
     if (!ctx || music) return;
     const out = ctx.createGain();
-    out.gain.value = 1.7;
+    out.gain.value = 3.2;
     out.connect(output(ctx));
     let step = 0;
     let when = ctx.currentTime + 0.05;

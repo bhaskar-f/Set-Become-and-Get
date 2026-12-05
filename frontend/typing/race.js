@@ -267,17 +267,6 @@
     input.addEventListener("input", () => typed(input));
     input.addEventListener("paste", (event) => event.preventDefault());
     input.addEventListener("drop", (event) => event.preventDefault());
-    const held = new Map();
-    input.addEventListener("keydown", (event) => {
-      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || !window.TypingKeys || !(event.key === "Backspace" || event.key.length === 1)) return;
-      const index = window.TypingKeys.down(event.key === " " ? "space" : event.key === "Backspace" ? "back" : "key");
-      if (index >= 0) held.set(event.code, index);
-    });
-    input.addEventListener("keyup", (event) => {
-      if (!held.has(event.code)) return;
-      window.TypingKeys.up(held.get(event.code));
-      held.delete(event.code);
-    });
 
     root().replaceChildren(
       h("a.ta-back", { href: "#race", onclick: (event) => { event.preventDefault(); address(""); front(""); } }, `← ${T("raceLeave")}`),
