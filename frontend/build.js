@@ -56,6 +56,8 @@ for (const name of ['index.html', 'typing.js', 'lessons.js', 'academy.js', 'acad
 fs.mkdirSync(path.join(output, 'mock-tests'), { recursive: true });
 for (const name of ['index.html', 'list.js', 'report.html', 'report.js', 'exam.html', 'exam.css', 'exam.js'])
   fs.copyFileSync(path.join(root, 'mock-tests', name), path.join(output, 'mock-tests', name));
+// Pictures used by figure questions.
+fs.cpSync(path.join(root, 'mock-tests', 'figures'), path.join(output, 'mock-tests', 'figures'), { recursive: true });
 // Daily Learning page.
 fs.mkdirSync(path.join(output, 'daily-learning'), { recursive: true });
 for (const name of ['index.html', 'page.js'])
