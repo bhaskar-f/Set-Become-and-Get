@@ -5,6 +5,21 @@
   const T = (key, values) => (window.SetBGetPageI18n ? window.SetBGetPageI18n.t(key, values) : key);
   const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const NAME_STORE = "setbget-race-name";
+  const BEST_STORE = "setbget-race-best";
+  const ID_STORE = "setbget-race-id";
+  const web = server.replace(/^ws/, "http").replace(/\/$/, "");
+  const BOTS = [25, 40, 55];
+  // The same passages as the race server (a test keeps them in step), for racing on your own.
+  const PASSAGES = [
+    "The morning train was late, so the students sat on the long bench and revised their notes. One of them asked a hard question about rivers, and soon everyone had joined the talk. Nobody noticed when the train finally arrived.",
+    "A good plan is simple enough to follow on a bad day. Study one small topic, write a few lines about it, and test yourself before you sleep. Small steps taken daily will carry you much farther than one heroic night.",
+    "The village library opens at nine and closes at five. It has two fans, one old clock and many patient readers. In the corner a young woman copies dates into a blue notebook, hoping this will be her year.",
+    "Rain fell over the city all afternoon and filled the narrow lanes. Shopkeepers lifted their goods onto high shelves, while children floated paper boats past the post office. By evening the sky was clear and the air was cool.",
+    "Read every notice twice before you apply. Check the last date, the age limit, the fee and the documents you need. A careful candidate rarely loses a chance because of a small mistake made in a hurry.",
+    "My grandfather typed letters on a heavy machine that rang a bell at the end of each line. He never looked at the keys. He said the secret was patience, a straight back and a quiet mind.",
+    "The post office clerk weighed the parcel, wrote the address in a large register and handed back a receipt. Keep it safe, she said, because without that slip of paper nobody can trace where your parcel has gone.",
+    "Every runner starts at the same line, but each one has a different morning behind them. What matters is the next step and then the one after it. Keep your eyes ahead and let your hands do the work.",
+  ];
   const read = (store, key) => { try { return window[store].getItem(key) || ""; } catch { return ""; } };
   const write = (store, key, value) => { try { window[store].setItem(key, value); } catch { /* storage unavailable */ } };
   const randomText = (length, letters) => Array.from(crypto.getRandomValues(new Uint8Array(length)), (n) => letters[n % letters.length]).join("");
@@ -38,6 +53,7 @@
     session.gone = true;
     clearTimeout(session.retry);
     clearTimeout(session.moveTimer);
+    clearInterval(session.pacer);
     cancelAnimationFrame(session.frame);
     window.removeEventListener("resize", session.resize);
     clearInterval(session.ticker);
@@ -46,41 +62,161 @@
   }
 
   // ---------- Joining ----------
-  function nameForm(code, error) {
-    const input = h("input", { id: "raceName", type: "text", maxlength: "16", autocomplete: "nickname", required: true, value: read("localStorage", NAME_STORE) });
-    return h("form.ta-sheet.race-join", { onsubmit: (event) => {
-      event.preventDefault();
-      const name = input.value.trim();
-      if (!name) { input.focus(); return; }
-      write("localStorage", NAME_STORE, name);
-      const room = code || randomText(5, LETTERS);
-      // replaceState keeps the address in step without starting the view again.
-      history.replaceState(null, "", `#race-${room}`);
-      enterRoom(room, name);
-    } },
-      error ? h("p.race-error", { role: "alert" }, T(error)) : null,
-      h("label.tool-field", null, h("span", null, T("raceName")), input),
-      h("button.tool-action.ta-fire", { type: "submit" }, `${T(code ? "raceJoin" : "raceCreate")} →`));
+  const bestRun = () => { try { return JSON.parse(read("localStorage", BEST_STORE)) || null; } catch { return null; } };
+  const nameField = () => h("input", { id: "raceName", type: "text", maxlength: "16", autocomplete: "nickname", value: read("localStorage", NAME_STORE) });
+  function takeName(input) {
+    const name = input.value.trim();
+    if (!name) { input.focus(); return ""; }
+    write("localStorage", NAME_STORE, name);
+    return name;
+  }
+  // replaceState keeps the address in step without starting the view again.
+  const address = (code) => history.replaceState(null, "", code ? `#race-${code}` : "#race");
+
+  async function findRace(name, not = "") {
+    try {
+      const answer = await fetch(`${web}/match${not ? `?not=${not}` : ""}`);
+      const { code } = await answer.json();
+      address(code);
+      enterRoom(code, name);
+    } catch { address(""); front("", "raceOffline"); }
+  }
+
+  async function showBoard(box) {
+    try {
+      const { entries } = await (await fetch(`${web}/board`)).json();
+      box.replaceChildren(entries.length
+        ? h("table.race-table", null,
+          h("thead", null, h("tr", null, ["#", T("raceRacer"), T("wpm"), T("accuracyLabel")].map((label) => h("th", { scope: "col" }, label)))),
+          h("tbody", null, entries.map((entry, i) => h("tr", null, [i + 1, entry.name, entry.wpm, `${entry.accuracy}%`].map((value) => h("td", null, String(value)))))))
+        : h("p.race-note", null, T("raceBoardEmpty")));
+    } catch { box.replaceChildren(h("p.race-note", null, T("raceBoardOffline"))); }
   }
 
   function front(code, error) {
     close();
-    root().replaceChildren(
+    const input = nameField();
+    const submit = (event) => {
+      event.preventDefault();
+      const name = takeName(input);
+      if (!name) return;
+      const room = code || randomText(5, LETTERS);
+      address(room);
+      enterRoom(room, name);
+    };
+    const best = bestRun();
+    const board = h("div", null, h("p.race-note", null, "…"));
+    root().replaceChildren(...[
       h("a.ta-back", { href: "#arena" }, `← ${T("typingTitle")}`),
-      h("div", null, h("h1", { tabindex: "-1" }, T("raceTitle")), h("p.paper-page-lede.ta-lede", null, T(code ? "raceInvited" : "raceLede"))),
-      nameForm(code, error),
-      h("p.tool-note", null, T("raceNote")));
+      h("div", null, h("h1", { tabindex: "-1" }, T("raceTitle")), h("p.paper-page-lede.ta-lede", null, T(code ? "raceInvited" : "raceHomeLede"))),
+      h("form.ta-sheet.race-join", { onsubmit: submit },
+        error ? h("p.race-error", { role: "alert" }, T(error)) : null,
+        h("label.tool-field", null, h("span", null, T("raceName")), input),
+        h("div.race-share", null,
+          h("button.tool-action.ta-fire", { type: "submit" }, `${T(code ? "raceJoin" : "raceCreate")} →`),
+          code ? null : h("button.ta-outline", { type: "button", id: "racePublic", onclick: () => { const name = takeName(input); if (name) findRace(name); } }, T("racePublic")))),
+      code ? null : h("section.ta-sheet", null,
+        h("h2.ta-small-title", null, T("raceSolo")),
+        h("p.race-note", null, T("raceSoloLede")),
+        h("div.race-share", null,
+          best ? h("button.ta-outline", { type: "button", "data-solo": "best", onclick: () => enterSolo("best") }, T("raceBest", { w: best.wpm })) : null,
+          BOTS.map((speed) => h("button.ta-outline", { type: "button", "data-solo": String(speed), onclick: () => enterSolo(speed) }, T("raceBot", { w: speed }))))),
+      code ? null : h("section.ta-sheet", null, h("h2.ta-small-title", null, T("raceBoardTitle")), h("p.race-note", null, T("raceBoardLede")), board),
+      h("p.tool-note", null, T("raceNote")),
+    ].filter(Boolean));
+    if (!code) showBoard(board);
   }
 
   // ---------- In a room ----------
-  function enterRoom(code, name) {
-    close();
-    const tokenKey = `setbget-race-${code}`;
-    const token = read("sessionStorage", tokenKey) || randomText(24, LETTERS);
-    write("sessionStorage", tokenKey, token);
+  function newSession(code, name, token) {
     session = { code, name, token, me: 0, state: null, round: -1, index: 0, startsAt: 0, tries: 0, socket: null, gone: false };
     build();
-    connect(session);
+    return session;
+  }
+
+  function enterRoom(code, name) {
+    close();
+    // Public racers keep one id on this device, so the leaderboard lists them once.
+    const store = code.length === 6 ? "localStorage" : "sessionStorage";
+    const tokenKey = code.length === 6 ? ID_STORE : `setbget-race-${code}`;
+    const token = read(store, tokenKey) || randomText(24, LETTERS);
+    write(store, tokenKey, token);
+    connect(newSession(code, name, token));
+  }
+
+  // ---------- On your own ----------
+  function enterSolo(kind) {
+    close();
+    address("");
+    const solo = newSession("SOLO", read("localStorage", NAME_STORE) || T("raceYou"), "");
+    solo.me = 1;
+    solo.solo = kind;
+    startSolo();
+    document.querySelector("#raceSheet").scrollIntoView({ block: "start" });
+  }
+
+  // The same room the server would send, run on this device against a pace car or your best run.
+  function startSolo() {
+    const current = session;
+    clearInterval(current.pacer);
+    const ghost = current.solo === "best" ? bestRun() : null;
+    const passage = ghost ? ghost.passage : PASSAGES[Math.floor(Math.random() * PASSAGES.length)];
+    const list = passage.split(" ");
+    const ends = list.map((_, i) => list.slice(0, i + 1).join(" ").length);
+    // When the other car finishes each word, in milliseconds from the start.
+    const times = ghost ? ghost.times : ends.map((letters) => (letters * 12000) / Number(current.solo));
+    const racer = (id, name, device) => ({ id, name, device, away: false, words: 0, wpm: 0, accuracy: null, errors: null, finishedAt: 0, place: 0 });
+    const me = racer(1, current.name, window.matchMedia("(pointer: coarse)").matches ? "phone" : "keyboard");
+    const other = racer(2, ghost ? T("raceGhost") : T("raceBotName", { w: current.solo }), "bot");
+    const round = (current.state?.round || 0) + 1;
+    const state = { phase: "countdown", round, passage, startsIn: 3000, host: 1, public: false, autoIn: 0, racers: [me, other] };
+    current.local = { state, me, other, list, ends, times, began: performance.now() + 3000 };
+    update({ ...state });
+    current.pacer = setInterval(() => {
+      const elapsed = performance.now() - current.local.began;
+      if (elapsed < 0 || state.phase === "finished") return;
+      state.phase = "racing";
+      let done = other.words;
+      while (done < list.length && elapsed >= times[done]) done += 1;
+      if (done !== other.words) {
+        other.words = done;
+        other.wpm = Math.round((ends[done - 1] / 5) / (times[done - 1] / 60000));
+        if (done === list.length) { other.finishedAt = times[done - 1]; other.place = me.finishedAt ? 2 : 1; }
+        update({ ...state, startsIn: 0 });
+      }
+      if (done < list.length) {
+        const start = done ? ends[done - 1] + 1 : 0;
+        const from = done ? times[done - 1] : 0;
+        const share = Math.max(0, Math.min(1, (elapsed - from) / (times[done] - from)));
+        moved({ id: 2, index: done, chars: Math.floor(share * (ends[done] - start)) });
+      }
+    }, 150);
+  }
+
+  function soloWord(message) {
+    const { state, me, other, list, ends, times, began } = session.local;
+    const now = Math.max(1, performance.now() - began);
+    me.words = message.index + 1;
+    me.wpm = Math.round((ends[message.index] / 5) / (now / 60000));
+    me.errors = message.errors;
+    me.accuracy = Math.round((ends[message.index] / (ends[message.index] + message.errors)) * 100);
+    if (me.words === list.length) {
+      me.finishedAt = now;
+      // The other car's time is already known, so the result need not wait for it.
+      if (!other.finishedAt) { other.finishedAt = times[times.length - 1]; other.words = list.length; other.wpm = Math.round((ends[list.length - 1] / 5) / (other.finishedAt / 60000)); }
+      me.place = me.finishedAt <= other.finishedAt ? 1 : 2;
+      other.place = 3 - me.place;
+      state.phase = "finished";
+      clearInterval(session.pacer);
+    }
+    update({ ...state, phase: state.phase === "finished" ? "finished" : "racing", startsIn: 0 });
+  }
+
+  // Keeps your fastest race, with when each word was finished, to race against later.
+  function keepBest(state, me) {
+    if (!me?.finishedAt || session.kept === state.round || session.times.length !== state.passage.split(" ").length) return;
+    session.kept = state.round;
+    if (me.wpm > (bestRun()?.wpm || 0)) write("localStorage", BEST_STORE, JSON.stringify({ passage: state.passage, wpm: me.wpm, times: session.times }));
   }
 
   function connect(current) {
@@ -92,6 +228,7 @@
       if (current !== session) return;
       const message = JSON.parse(event.data);
       if (message.t === "you") { current.me = message.id; current.tries = 0; }
+      else if (message.t === "error" && current.code.length === 6 && message.error !== "name") findRace(current.name, current.code);
       else if (message.t === "error") front(message.error === "name" ? current.code : null, { full: "raceFull", started: "raceStarted", name: "raceNeedName" }[message.error] || "raceOffline");
       else if (message.t === "room") update(message);
       else if (message.t === "at") moved(message);
@@ -106,7 +243,10 @@
     });
   }
 
-  const say = (message) => { if (session?.socket?.readyState === WebSocket.OPEN) session.socket.send(JSON.stringify(message)); };
+  const say = (message) => {
+    if (session?.solo) { if (message.t === "word") soloWord(message); return; }
+    if (session?.socket?.readyState === WebSocket.OPEN) session.socket.send(JSON.stringify(message));
+  };
 
   // The parts are made once and then updated, so the typing box keeps focus while others move.
   function build() {
@@ -136,10 +276,10 @@
     });
 
     root().replaceChildren(
-      h("a.ta-back", { href: "#arena" }, `← ${T("raceLeave")}`),
+      h("a.ta-back", { href: "#race", onclick: (event) => { event.preventDefault(); address(""); front(""); } }, `← ${T("raceLeave")}`),
       h("div.ta-row", null,
         h("div", null, h("h1", { tabindex: "-1" }, T("raceTitle")), h("p.paper-page-lede.ta-lede", { id: "raceStatus", "aria-live": "polite" }, T("raceConnecting"))),
-        h("span.paper-stamp.ta-stamp.is-ink", null, `${T("raceRoom")} ${session.code}`)),
+        h("span.paper-stamp.ta-stamp.is-ink", null, session.code === "SOLO" ? T("racePracticeStamp") : session.code.length === 6 ? T("racePublicStamp") : `${T("raceRoom")} ${session.code}`)),
       h("section.ta-sheet", { id: "raceShare", hidden: true },
         h("h2.ta-small-title", null, T("raceInviteTitle")),
         h("p.race-link", null, url),
@@ -151,7 +291,11 @@
         h("span.race-count", { id: "raceCountdown", "aria-hidden": "true" })),
       h("p.race-hint", { id: "raceHint", hidden: true }, T("raceType")),
       h("section.race-report", { id: "raceReport", hidden: true }),
-      h("button.tool-action.ta-fire", { type: "button", id: "raceStart", hidden: true, onclick: () => say({ t: "start" }) }, ""),
+      h("button.tool-action.ta-fire", { type: "button", id: "raceStart", hidden: true, onclick: () => {
+        if (session.solo) startSolo();
+        else if (session.state?.public) findRace(session.name, session.code);
+        else say({ t: "start" });
+      } }, ""),
       h("p.tool-note", null, T("raceNote")));
   }
 
@@ -230,7 +374,7 @@
 
     parts.row.classList.toggle("is-away", racer.away);
     parts.name.textContent = racer.place ? `${racer.place}. ${racer.name}` : racer.name;
-    parts.tags.textContent = [mine ? T("raceYou") : null, T(racer.device === "phone" ? "racePhone" : "raceKeyboard"), racer.away ? T("raceAway") : null].filter(Boolean).join(" · ");
+    parts.tags.textContent = [mine ? T("raceYou") : null, T(racer.device === "bot" ? "raceBotTag" : racer.device === "phone" ? "racePhone" : "raceKeyboard"), racer.away ? T("raceAway") : null].filter(Boolean).join(" · ");
     parts.score.textContent = state.phase === "lobby" ? ""
       : [`${racer.wpm} ${T("wpm")}`, driving ? T("raceLeft", { n: list.length - index }) : null,
         state.phase === "finished" ? (racer.finishedAt ? T("raceSeconds", { n: (racer.finishedAt / 1000).toFixed(1) }) : T("raceUnfinished")) : null].filter(Boolean).join(" · ");
@@ -368,8 +512,10 @@
       const target = list[session.index];
       const last = session.index === list.length - 1;
       if (!(value.startsWith(`${target} `) || (last && value === target))) break;
-      say({ t: "word", index: session.index, text: target, round: session.state.round, errors: session.errors });
+      session.times.push(Math.max(1, Math.round(performance.now() - session.startsAt)));
+      const index = session.index;
       session.index += 1;
+      say({ t: "word", index, text: target, round: session.state.round, errors: session.errors });
       value = value.slice(target.length + 1);
     }
     if (value !== input.value) input.value = value;
@@ -427,7 +573,7 @@
     const shareButton = h("button.ta-outline", { type: "button", onclick: (event) => share(event.currentTarget, me, total) }, T("raceShareResult"));
     box.replaceChildren(
       h("div.race-slip", null,
-        h("span.tool-result-label", null, `${T("raceCard")} · ${T("raceRoom")} ${session.code}`),
+        h("span.tool-result-label", null, session.solo ? `${T("raceCard")} · ${T("racePracticeStamp")}` : `${T("raceCard")} · ${T("raceRoom")} ${session.code}`),
         h("div.ta-row", null,
           h("p.race-place", null, h("strong", null, me.place ? place(me.place) : "—"), ` ${T("raceOf", { t: total })}`),
           h("span.paper-stamp.ta-stamp", null, T(!me.finishedAt ? "raceStampDnf" : me.place === 1 ? "raceStampWon" : "raceStampDone"))),
@@ -462,6 +608,7 @@
       session.errors = me?.errors || 0;
       session.missed = {};
       session.typed = "";
+      session.times = [];
       session.mine = { index: session.index, chars: 0, wrong: 0 };
       session.others = new Map();
       session.sent = "";
@@ -471,7 +618,7 @@
     }
     session.others ||= new Map();
 
-    document.querySelector("#raceShare").hidden = state.phase !== "lobby";
+    document.querySelector("#raceShare").hidden = state.phase !== "lobby" || state.public || Boolean(session.solo);
     document.querySelector("#raceHint").hidden = !racing || Boolean(me?.finishedAt);
 
     // Your lane comes first while racing, so it stays in view above a phone keyboard.
@@ -506,15 +653,21 @@
       input.readOnly = true;
       document.querySelector("#raceStatus").textContent = state.phase === "finished"
         ? (me?.place ? T("raceResult", { n: me.place, t: state.racers.length }) : T("raceOver"))
-        : T("raceWaiting", { n: state.racers.length });
+        : state.public
+          ? (state.autoIn ? T("raceStartsIn", { n: Math.ceil(state.autoIn / 1000) }) : T("raceLooking"))
+          : T("raceWaiting", { n: state.racers.length });
     }
 
     const start = document.querySelector("#raceStart");
     const host = state.host === session.me;
     const enough = state.racers.filter((racer) => !racer.away).length >= 2;
-    start.hidden = racing;
-    start.disabled = !host || !enough;
-    start.textContent = !host ? T("raceHostStarts") : !enough ? T("raceNeedTwo") : T(state.phase === "finished" ? "raceAgain" : "raceStartButton");
+    const again = Boolean(session.solo) || state.public;
+    start.hidden = racing || (again && state.phase === "lobby");
+    start.disabled = !again && (!host || !enough);
+    start.textContent = state.public ? T("raceFindAnother")
+      : session.solo ? T("raceAgain")
+        : !host ? T("raceHostStarts") : !enough ? T("raceNeedTwo") : T(state.phase === "finished" ? "raceAgain" : "raceStartButton");
+    keepBest(state, me);
     if (previous?.phase !== state.phase && state.phase === "finished") window.scrollTo({ top: 0 });
   }
 
@@ -524,7 +677,7 @@
     available: /^wss?:\/\//.test(server),
     // `code` is empty when the visitor wants a new room.
     enter(code) {
-      if (session && session.code === code) return;
+      if (session && (session.code === code || (!code && session.solo))) return;
       front(code);
     },
     leave() {

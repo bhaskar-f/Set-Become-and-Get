@@ -120,6 +120,12 @@
           ]
         ],
         [
+          "Typing race",
+          [
+            "In a typing race, the name you type, your speed, accuracy and progress are sent to our race server, which runs on Cloudflare, and are shown to the others in the race. A finished public race may put your racing name and speed on the weekly leaderboard, which anyone can see."
+          ]
+        ],
+        [
           "On your device",
           [
             "We use secure cookies to keep you signed in. If you check eligibility without an account, your details stay in your own browser."

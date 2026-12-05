@@ -503,7 +503,7 @@
     let match;
     if (hash === "arena") return { name: "arena" };
     if (hash === "progress") return { name: "progress" };
-    if (window.TypingRace?.available && (match = hash.match(/^race(?:-([A-HJ-NP-Z2-9]{5}))?$/i))) return { name: "race", code: (match[1] || "").toUpperCase() };
+    if (window.TypingRace?.available && (match = hash.match(/^race(?:-([A-HJ-NP-Z2-9]{5,6}))?$/i))) return { name: "race", code: (match[1] || "").toUpperCase() };
     if ((match = hash.match(/^stage-([1-9])$/))) {
       const s = Number(match[1]) - 1;
       if (STAGES[s] && stageOpen(s)) return { name: "stage", s };

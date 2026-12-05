@@ -6,6 +6,8 @@ export const MAX_RACERS = 5;
 export const MIN_RACERS = 2;
 export const COUNTDOWN_MS = 3000;
 export const RACE_LIMIT_MS = 3 * 60 * 1000;
+// A public room starts by itself this long after a second racer arrives.
+export const PUBLIC_WAIT_MS = 8000;
 // Faster than this is not a person typing.
 export const MAX_WPM = 220;
 
@@ -29,7 +31,7 @@ export function join(room, { name, device, token }) {
   }
   const clean = cleanName(name);
   if (!clean) return { error: "name" };
-  if (room.phase === "countdown" || room.phase === "racing") return { error: "started" };
+  if (room.phase === "countdown" || room.phase === "racing" || (room.public && room.phase === "finished")) return { error: "started" };
   if (room.racers.length >= MAX_RACERS) return { error: "full" };
   const racer = fresh({ id: room.nextId++, token: String(token || ""), name: clean, device: device === "phone" ? "phone" : "keyboard", away: false });
   room.racers.push(racer);
@@ -58,6 +60,12 @@ export function start(room, id, now, random = Math.random) {
   room.phase = "countdown";
   room.round += 1;
   return true;
+}
+
+/** Sets or clears the moment a public room will start, as people come and go. */
+export function schedule(room, now) {
+  const ready = room.public && room.phase === "lobby" && room.racers.length >= MIN_RACERS;
+  room.autoAt = ready ? room.autoAt || now + PUBLIC_WAIT_MS : 0;
 }
 
 /** One correctly typed word. Anything out of order, too early, wrong or impossibly fast is ignored. */
@@ -130,6 +138,8 @@ export function view(room, now) {
     passage: room.phase === "lobby" ? "" : room.passage,
     // Time to wait, rather than a clock time, so a wrong device clock does not matter.
     startsIn: Math.max(0, room.startsAt - now),
+    public: Boolean(room.public),
+    autoIn: room.autoAt ? Math.max(0, room.autoAt - now) : 0,
     host: host?.id ?? 0,
     racers: room.racers.map(({ id, name, device, away, words: done, wpm, accuracy, errors, finishedAt, place }) => ({ id, name, device, away, words: done, wpm, accuracy, errors, finishedAt, place })),
   };

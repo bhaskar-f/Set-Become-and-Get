@@ -8,6 +8,13 @@ after the last person leaves.
 - `src/room.js` is the referee (rules, timing, finishing order), tested by `npm test`.
 - `src/worker.js` connects the referee to Cloudflare.
 
+## Public races and leaderboard
+
+Friend rooms have five-letter codes. `/match` hands out six-letter public rooms, which start
+by themselves once two people are in. A second Durable Object (`RaceHub`) does the matching and
+keeps each week's top 20: public races only, finishers with 90% accuracy or better. Names are
+chosen by players and are not moderated yet.
+
 ## First deploy
 
 1. Create a free Cloudflare account.
