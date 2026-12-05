@@ -3,19 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Free typing speed test for government job aspirants. Check your words per minute and accuracy, and see which letters to practise." />
+    <meta name="description" content="Free typing course and speed test for government job aspirants. Learn the keyboard stage by stage, then check your words per minute and accuracy." />
     <link rel="canonical" href="https://www.setbget.in/typing/" />
-    <title>Typing Arena: free typing test | Set Become Get</title>
+    <title>Typing Academy: free typing lessons and test | Set Become Get</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wght@500..800&family=Anek+Bangla:wght@500..800&family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link rel="icon" href="/favicon.ico" type="image/x-icon" />
     <link rel="stylesheet" href="/paper.css" />
+    <link rel="stylesheet" href="/typing/academy.css" />
     <script defer src="/analytics.js"></script>
     <script defer src="/page-i18n.js"></script>
     <script src="/api-config.js"></script>
     <script defer src="/paper-ui.js"></script>
+    <script defer src="/typing/lessons.js"></script>
     <script defer src="/typing/typing.js"></script>
+    <script defer src="/typing/academy.js"></script>
   </head>
   <body class="paper-standalone">
     <header class="paper-page-header">
@@ -23,7 +26,7 @@
       <nav class="paper-page-nav" aria-label="Main navigation">
         <a href="/jobs" data-t="nav.jobs">Jobs</a>
         <a href="/tools/" data-t="nav.tools">Tools</a>
-        <a href="/typing/" aria-current="page" data-t="nav.typing">Typing Arena</a>
+        <a href="/typing/" aria-current="page" data-t="nav.typing">Typing</a>
         <a href="/communities" data-t="nav.communities">Communities</a>
       </nav>
       <label class="locale-selector-label">
@@ -36,15 +39,21 @@
     </header>
 
     <main class="paper-page">
+      <div id="typingAcademy"></div>
+
+      <div id="typingArena" hidden>
+      <a class="ta-back" href="#" data-t="backTyping">← Typing Academy</a>
       <div class="typing-top">
         <div>
-          <h1 data-t="typingTitle">Typing Arena</h1>
-          <p class="paper-privacy"><span data-t="best">Best</span>: <strong id="typingBest">0</strong> WPM</p>
+          <h1 tabindex="-1" data-t="typingTitle">Typing Arena</h1>
+          <p class="paper-privacy"><span data-t="arenaIntro">Test your speed and beat your best.</span> <span><span data-t="best">Best</span>: <strong id="typingBest">0</strong> WPM</span></p>
         </div>
-        <div class="tool-chips" role="group" aria-label="Test length">
+        <div class="tool-chips typing-lengths" role="group" aria-label="Test length">
           <button type="button" class="tool-chip" data-length="30" aria-pressed="false" data-t="len30">30 sec</button>
           <button type="button" class="tool-chip" data-length="60" aria-pressed="true" data-t="len60">1 min</button>
           <button type="button" class="tool-chip" data-length="120" aria-pressed="false" data-t="len120">2 min</button>
+          <button type="button" class="tool-chip" data-length="180" aria-pressed="false" data-t="len180">3 min</button>
+          <button type="button" class="tool-chip" data-length="300" aria-pressed="false" data-t="len300">5 min</button>
         </div>
       </div>
 
@@ -61,17 +70,21 @@
       </div>
       <p class="tool-note" id="typingGoal" aria-live="polite"></p>
 
-      <section id="typingStage">
-        <div class="typing-stats" aria-live="off">
-          <p><strong id="typingTime" class="is-red">60</strong> <span data-t="seconds">seconds</span></p>
-          <p><strong id="typingWpm">0</strong> <span data-t="wpm">WPM</span></p>
-          <p><strong id="typingAcc">100</strong><span data-t="accuracy">% accuracy</span></p>
-        </div>
+      <section id="typingStage" class="typing-board">
         <div class="typing-paper" aria-hidden="true"><p id="typingWords"></p></div>
         <label class="tool-field typing-input"><span data-t="typeHere">Type here. The timer starts with your first key.</span>
           <input id="typingInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Start typing" data-t-placeholder="startTyping" />
         </label>
-        <button type="button" class="typing-restart" id="typingRestart" data-t="restart">Restart (Esc)</button>
+        <div class="ta-statbar" aria-live="off">
+          <div class="ta-stat"><span data-t="time">Time</span><strong id="typingTime">01:00</strong></div>
+          <div class="ta-stat"><span data-t="wpm">WPM</span><strong id="typingWpm">0</strong></div>
+          <div class="ta-stat"><span data-t="accuracyLabel">Accuracy</span><strong id="typingAcc">100%</strong></div>
+          <div class="ta-stat"><span data-t="errors">Errors</span><strong id="typingErrors">0</strong></div>
+          <span class="ta-actions">
+            <button type="button" class="tool-action ta-fire typing-start" id="typingStart" data-t="startTypingButton">Start typing →</button>
+            <button type="button" class="ta-outline" id="typingRestart" data-t="restart">Restart (Esc)</button>
+          </span>
+        </div>
       </section>
 
       <section id="typingResult" class="typing-slip" hidden aria-live="polite">
@@ -90,6 +103,7 @@
         <button type="button" class="tool-action" id="typingAgain" data-t="typeAgain">Type again</button>
       </section>
       <p class="tool-note" data-t="typingNote">English typing practice. Not an official exam score. Your best score is saved on this device.</p>
+      </div>
     </main>
 
     <footer class="paper-page-footer">

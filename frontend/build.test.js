@@ -60,3 +60,20 @@ test('Vercel builds require an explicit public API URL and embed only that URL',
   for (const locale of ['en', 'hi', 'bn'])
     assert.ok(fs.existsSync(path.join(root, 'public', 'locales', `${locale}.json`)));
 });
+
+test('typing academy lessons only ask for keys already taught', () => {
+  const { STAGES } = require('./typing/lessons.js');
+  let taught = ' ';
+  for (const [number, stage] of STAGES.entries()) {
+    assert.equal(stage.lessons.length, 5, stage.id);
+    taught += stage.keys;
+    for (const [index, lesson] of stage.lessons.entries()) {
+      assert.equal(lesson.parts.length, 4);
+      if (!stage.keys) continue; // real-world practice uses the whole keyboard
+      const allowed = number === 0 && index === 0 ? ' asdfjkl;' : taught;
+      const unknown = [...lesson.parts.join('')].filter((c) => !allowed.includes(c));
+      assert.deepEqual(unknown, [], `${stage.id} lesson ${index + 1}`);
+    }
+  }
+  assert.equal(STAGES.length, 6);
+});
