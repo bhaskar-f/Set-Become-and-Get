@@ -21,5 +21,6 @@ Only the sites in `ALLOWED_ORIGINS` (see `wrangler.jsonc`) may connect.
 ## Free plan
 
 100,000 requests and 13,000 GB-s a day, reset at 00:00 UTC. A racer sends one message per
-word, about 40 a race. Past the limit, requests fail until the reset.
+word, about 40 a race, and its position inside the word at most three times a second so others
+can watch it type (up to a few hundred messages a race). Past the limit, requests fail until the reset.
 Check current limits: https://developers.cloudflare.com/durable-objects/platform/pricing/

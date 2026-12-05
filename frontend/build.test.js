@@ -77,3 +77,31 @@ test('typing academy lessons only ask for keys already taught', () => {
   }
   assert.equal(STAGES.length, 6);
 });
+
+test('race cars drive through every letter without leaping', () => {
+  const window = {};
+  require('node:vm').runInNewContext(fs.readFileSync(path.join(root, 'typing', 'race.js'), 'utf8'), { window, document: {} });
+  const { stretches, drive } = window.TypingRace.motion;
+  const words = 'the quick brown fox jumps over the lazy dog'.split(' ');
+  const pieces = stretches(words, 12);
+  assert.equal(pieces[0][0], 0);
+  assert.equal(pieces.at(-1)[1], words.join(' ').length);
+  pieces.slice(1).forEach(([start], i) => assert.equal(start, pieces[i][1], 'no letters skipped between stretches'));
+  // Letters arriving every quarter second: the car keeps rolling rather than dashing and stopping.
+  const car = { shown: 0, speed: 0 };
+  let still = 0;
+  let largest = 0;
+  for (let frame = 0; frame < 600; frame++) {
+    const target = Math.floor(frame / 15) + 1;
+    const before = car.shown;
+    drive(car, target, 1 / 60, 0.55);
+    assert.ok(car.shown >= before && car.shown <= target, 'never backwards, never ahead of the typing');
+    largest = Math.max(largest, car.shown - before);
+    if (frame > 60 && car.shown - before < 0.005) still += 1;
+  }
+  assert.ok(largest < 0.2, 'no leaps');
+  assert.ok(still < 30, `stood still for ${still} frames`);
+  // And it arrives once the typing stops.
+  for (let frame = 0; frame < 180; frame++) drive(car, 40, 1 / 60, 0.55);
+  assert.equal(car.shown, 40);
+});

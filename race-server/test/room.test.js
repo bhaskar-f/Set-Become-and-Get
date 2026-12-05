@@ -78,3 +78,24 @@ test("only listed sites may connect", () => {
   assert.equal(allowedOrigin("https://evil.example", "https://www.setbget.in"), false);
   assert.equal(allowedOrigin(null, "https://www.setbget.in"), false);
 });
+
+test("live typing is shared as counts only, for the racer's own current word", () => {
+  const { room, a } = two();
+  referee.start(room, a.id, 0);
+  const round = room.round;
+  assert.equal(referee.at(room, a.id, { index: 0, chars: 1, wrong: 0, round }, 100), null, "before the start");
+  assert.deepEqual(referee.at(room, a.id, { index: 0, chars: 1, wrong: 2, round, text: "hello" }, 5000), { t: "at", id: a.id, index: 0, chars: 1, wrong: 2 });
+  for (const bad of [{ index: 1, chars: 0, wrong: 0 }, { index: 0, chars: 99, wrong: 0 }, { index: 0, chars: "1", wrong: 0 }, { index: 0, chars: 0, wrong: 50 }])
+    assert.equal(referee.at(room, a.id, { ...bad, round }, 5000), null);
+});
+
+test("accuracy comes from the letters typed and the mistakes reported", () => {
+  const { room, a } = two();
+  referee.start(room, a.id, 0);
+  const first = room.passage.split(" ")[0];
+  referee.word(room, a.id, { index: 0, text: first, round: room.round, errors: first.length }, 9000);
+  assert.equal(a.accuracy, 50);
+  assert.equal(a.errors, first.length);
+  referee.word(room, a.id, { index: 1, text: room.passage.split(" ")[1], round: room.round, errors: -5 }, 12000);
+  assert.equal(a.errors, first.length, "nonsense is ignored");
+});

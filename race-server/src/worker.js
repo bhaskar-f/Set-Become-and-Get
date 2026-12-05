@@ -77,6 +77,12 @@ export class RaceRoom {
     }
     if (!id) return;
     if (message.t === "start" && referee.start(this.room, id, Date.now())) return this.publish();
+    // Passed straight on and not saved: it changes several times a second.
+    if (message.t === "at") {
+      const moved = referee.at(this.room, id, message, Date.now());
+      if (moved) for (const other of this.ctx.getWebSockets()) if (other !== socket) this.send(other, moved);
+      return;
+    }
     if (message.t === "word" && referee.word(this.room, id, message, Date.now())) return this.publish();
   }
 

@@ -17,7 +17,7 @@ export function cleanName(value) {
 }
 
 const words = (room) => room.passage.split(" ");
-const fresh = (racer) => Object.assign(racer, { words: 0, wpm: 0, finishedAt: 0, place: 0 });
+const fresh = (racer) => Object.assign(racer, { words: 0, wpm: 0, accuracy: null, errors: null, finishedAt: 0, place: 0 });
 export const hostOf = (room) => room.racers.find((racer) => !racer.away);
 
 /** Adds a racer, or hands a returning one (same token) their place back. */
@@ -61,7 +61,7 @@ export function start(room, id, now, random = Math.random) {
 }
 
 /** One correctly typed word. Anything out of order, too early, wrong or impossibly fast is ignored. */
-export function word(room, id, { index, text, round }, now) {
+export function word(room, id, { index, text, round, errors }, now) {
   if (room.phase === "countdown" && now >= room.startsAt) room.phase = "racing";
   if (room.phase !== "racing" || round !== room.round) return false;
   const racer = room.racers.find((item) => item.id === id);
@@ -73,6 +73,11 @@ export function word(room, id, { index, text, round }, now) {
   // The first words arrive in bursts, so the limit applies once there is enough to judge.
   if (typed > 25 && speed > MAX_WPM) return false;
   racer.words += 1;
+  // Mistakes are counted by the racer's own device; the letters typed correctly are known here.
+  if (Number.isInteger(errors) && errors >= 0 && errors <= 9999) {
+    racer.errors = errors;
+    racer.accuracy = Math.round((typed / (typed + errors)) * 100);
+  }
   racer.wpm = Math.round(Math.min(speed, MAX_WPM));
   if (racer.words === list.length) {
     racer.finishedAt = now - room.startsAt;
@@ -80,6 +85,20 @@ export function word(room, id, { index, text, round }, now) {
     finishIfDone(room, now);
   }
   return true;
+}
+
+/**
+ * How far into their current word a racer is, so others can watch them type. Only counts are
+ * accepted, never text, so nobody can put their own words on another person's screen.
+ */
+export function at(room, id, { index, chars, wrong, round }, now) {
+  if (room.phase === "countdown" && now >= room.startsAt) room.phase = "racing";
+  if (room.phase !== "racing" || round !== room.round) return null;
+  const racer = room.racers.find((item) => item.id === id);
+  if (!racer || racer.finishedAt || index !== racer.words) return null;
+  const within = (value, most) => Number.isInteger(value) && value >= 0 && value <= most;
+  if (!within(chars, words(room)[index].length) || !within(wrong, 8)) return null;
+  return { t: "at", id, index, chars, wrong };
 }
 
 function finishIfDone(room, now) {
@@ -112,6 +131,6 @@ export function view(room, now) {
     // Time to wait, rather than a clock time, so a wrong device clock does not matter.
     startsIn: Math.max(0, room.startsAt - now),
     host: host?.id ?? 0,
-    racers: room.racers.map(({ id, name, device, away, words: done, wpm, finishedAt, place }) => ({ id, name, device, away, words: done, wpm, finishedAt, place })),
+    racers: room.racers.map(({ id, name, device, away, words: done, wpm, accuracy, errors, finishedAt, place }) => ({ id, name, device, away, words: done, wpm, accuracy, errors, finishedAt, place })),
   };
 }
