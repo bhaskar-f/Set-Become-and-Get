@@ -168,7 +168,8 @@
   // Typing Academy.
   Object.assign(D.en, {
     "learnLink": "New to typing? Learn it step by step →",
-    "handGuide": "Hand guide",
+    "hideHands": "Hide hands",
+    "showHands": "Show hands",
     "handsAlt": "Two hands resting on the home row, with each finger labelled with the keys it types.",
     "handsCredit": "Hand picture: Onlinetyping.in",
     "nav.typing": "Typing Arena",
@@ -306,7 +307,8 @@
   });
   Object.assign(D.hi, {
     "learnLink": "टाइपिंग नई है? कदम-दर-कदम सीखें →",
-    "handGuide": "हाथ गाइड",
+    "hideHands": "हाथ छिपाएँ",
+    "showHands": "हाथ दिखाएँ",
     "handsAlt": "होम रो पर रखे दो हाथ, हर उंगली पर उसकी कुंजियाँ लिखी हैं।",
     "handsCredit": "हाथ का चित्र: Onlinetyping.in",
     "nav.typing": "टाइपिंग एरीना",
@@ -444,7 +446,8 @@
   });
   Object.assign(D.bn, {
     "learnLink": "টাইপিং নতুন? ধাপে ধাপে শিখুন →",
-    "handGuide": "হাতের গাইড",
+    "hideHands": "হাত লুকান",
+    "showHands": "হাত দেখান",
     "handsAlt": "হোম রোতে রাখা দুটি হাত, প্রতিটি আঙুলে তার কীগুলো লেখা।",
     "handsCredit": "হাতের ছবি: Onlinetyping.in",
     "nav.typing": "টাইপিং অ্যারেনা",

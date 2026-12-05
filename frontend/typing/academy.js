@@ -361,13 +361,13 @@
         input),
       h("div.ta-finger-row", null,
         h("p.ta-finger", { id: "taFinger", "aria-live": "off" }),
-        h("button.tool-chip", { type: "button", "aria-pressed": String(guideWanted()), onclick: (event) => {
+        h("button.tool-chip", { type: "button", "aria-controls": "taHands", onclick: (event) => {
           const on = $("#taHands").hidden;
           $("#taHands").hidden = !on;
-          event.currentTarget.setAttribute("aria-pressed", String(on));
+          event.currentTarget.textContent = T(on ? "hideHands" : "showHands");
           try { localStorage.setItem(GUIDE_STORE, on ? "on" : "off"); } catch { /* storage unavailable */ }
           $("#taInput").focus({ preventScroll: true });
-        } }, T("handGuide"))),
+        } }, T(guideWanted() ? "hideHands" : "showHands"))),
       h("div.ta-guides", null, handGuide(), keyboard(item, entry.parts)),
       h("div.ta-statbar", null,
         stat(T("time"), "00:00", "taTime"),

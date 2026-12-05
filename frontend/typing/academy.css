@@ -157,7 +157,7 @@ body:not(.admin-shell) .paper-page h1[tabindex]:focus-visible { outline: none; b
 .ta-finger-row .ta-finger { margin: 0; text-align: left; }
 .ta-guides { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 22px; }
 .ta-guides .ta-keyboard { flex: 1 1 400px; min-width: 0; }
-.ta-hands { flex: 0 1 380px; margin: 0; }
+.ta-hands { flex: 0 1 300px; max-width: 300px; margin: 0; }
 .ta-hands[hidden] { display: none; }
 .ta-hands-picture { position: relative; display: block; border-radius: 4px; background: #fff; box-shadow: var(--sheet-shadow); overflow: hidden; }
 .ta-hands img { display: block; width: 100%; height: auto; }
