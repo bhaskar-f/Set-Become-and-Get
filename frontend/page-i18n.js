@@ -167,6 +167,7 @@
 
   // Typing Academy.
   Object.assign(D.en, {
+    "typeOnPassage": "Type on the passage. The timer starts with your first key.",
     "tabTest": "Test",
     "tabLearn": "Learn",
     "tabRace": "Race",
@@ -393,6 +394,7 @@
     "startTypingButton": "Start typing →",
   });
   Object.assign(D.hi, {
+    "typeOnPassage": "अनुच्छेद पर ही टाइप करें। पहली कुंजी से टाइमर शुरू होगा।",
     "tabTest": "टेस्ट",
     "tabLearn": "सीखें",
     "tabRace": "रेस",
@@ -619,6 +621,7 @@
     "startTypingButton": "टाइप शुरू करें →",
   });
   Object.assign(D.bn, {
+    "typeOnPassage": "অনুচ্ছেদেই টাইপ করুন। প্রথম কী চাপলেই টাইমার শুরু হবে।",
     "tabTest": "টেস্ট",
     "tabLearn": "শিখুন",
     "tabRace": "রেস",

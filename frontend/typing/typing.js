@@ -575,7 +575,6 @@
     $("#typingWpm").textContent = wpm();
     $("#typingAcc").textContent = `${accuracy()}%`;
     $("#typingErrors").textContent = state.wrong;
-    $("#typingStart").hidden = Boolean(state.started);
   }
   function reset(focus = true) {
     clearInterval(timer);
@@ -801,9 +800,13 @@
     $("#typingRestart").addEventListener("click", () => reset());
     $("#typingAgain").addEventListener("click", () => reset());
     $("#typingWords").addEventListener("click", () => input.focus());
-    $("#typingStart").addEventListener("click", () => input.focus());
+    // With no box to click, typing anywhere on the arena goes to the passage.
+    document.addEventListener("keydown", (event) => {
+      if (!arenaShown() || state.over || event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) return;
+      if (event.target === document.body || event.target.tagName === "H1") input.focus({ preventScroll: true });
+    });
     // The paper can only be measured while the arena is on screen; leaving it abandons the test.
-    document.addEventListener("typing:enter", () => reset(false));
+    document.addEventListener("typing:enter", () => reset(window.matchMedia("(pointer: fine)").matches));
     document.addEventListener("typing:leave", () => reset(false));
     reset(false);
     const remeasure = () => { if (state && !state.over) renderWords(); };
