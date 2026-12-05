@@ -167,7 +167,11 @@
 
   // Typing Academy.
   Object.assign(D.en, {
-    "nav.typing": "Typing",
+    "learnLink": "New to typing? Learn it step by step →",
+    "handGuide": "Hand guide",
+    "handsAlt": "Two hands resting on the home row, with each finger labelled with the keys it types.",
+    "handsCredit": "Hand picture: Onlinetyping.in",
+    "nav.typing": "Typing Arena",
     "academy": "Typing Academy",
     "academyEyebrow": "TYPING ACADEMY",
     "heroTitle": "Learn to type.",
@@ -301,7 +305,11 @@
     "startTypingButton": "Start typing →",
   });
   Object.assign(D.hi, {
-    "nav.typing": "टाइपिंग",
+    "learnLink": "टाइपिंग नई है? कदम-दर-कदम सीखें →",
+    "handGuide": "हाथ गाइड",
+    "handsAlt": "होम रो पर रखे दो हाथ, हर उंगली पर उसकी कुंजियाँ लिखी हैं।",
+    "handsCredit": "हाथ का चित्र: Onlinetyping.in",
+    "nav.typing": "टाइपिंग एरीना",
     "academy": "टाइपिंग अकादमी",
     "academyEyebrow": "टाइपिंग अकादमी",
     "heroTitle": "टाइप करना सीखें।",
@@ -435,7 +443,11 @@
     "startTypingButton": "टाइप शुरू करें →",
   });
   Object.assign(D.bn, {
-    "nav.typing": "টাইপিং",
+    "learnLink": "টাইপিং নতুন? ধাপে ধাপে শিখুন →",
+    "handGuide": "হাতের গাইড",
+    "handsAlt": "হোম রোতে রাখা দুটি হাত, প্রতিটি আঙুলে তার কীগুলো লেখা।",
+    "handsCredit": "হাতের ছবি: Onlinetyping.in",
+    "nav.typing": "টাইপিং অ্যারেনা",
     "academy": "টাইপিং অ্যাকাডেমি",
     "academyEyebrow": "টাইপিং অ্যাকাডেমি",
     "heroTitle": "টাইপ করা শিখুন।",

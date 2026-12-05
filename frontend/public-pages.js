@@ -588,7 +588,7 @@
         ["Exam Preparation", "/services/preparation", "Syllabus, previous papers, mock tests and study material.", "document"],
       ]],
       ["Play", "Build speed while you take a break.", [
-        ["Typing Academy", "/typing/", "Typing lessons and a speed test.", "list"],
+        ["Typing Arena", "/typing/#arena", "Test your typing speed and accuracy.", "list"],
         [t("navigation.numberRush"), "/number-rush/", t("navigation.numberRushDescription"), "list"],
       ]],
       // Not offered to people who are already using the app.
@@ -631,7 +631,7 @@
     add(nav,"span","user-dashboard-nav-label","My workspace");
     items.forEach(([name,href])=>{const a=link(nav,href,name,activePath===href?"is-active":"");if(activePath===href)a.setAttribute("aria-current","page");a.addEventListener("click",()=>closeDrawer(false));});
     add(nav,"span","user-dashboard-nav-label is-section","Prepare");
-    [["Daily Learning","/daily-learning/"],["Mock Tests","/mock-tests/"],["My mock report","/mock-tests/report.html"],["Typing Academy","/typing/"],["File tools","/tools/"]].forEach(([name,href])=>link(nav,href,name));
+    [["Daily Learning","/daily-learning/"],["Mock Tests","/mock-tests/"],["My mock report","/mock-tests/report.html"],["Typing Arena","/typing/#arena"],["File tools","/tools/"]].forEach(([name,href])=>link(nav,href,name));
     const main=add(layout,"section","user-dashboard-main");
     const header=document.querySelector(".site-header")||add(main,"header","site-header");
     header.querySelectorAll(".user-workspace-menu-button,.user-workspace-actions").forEach(node=>node.remove());

@@ -173,6 +173,38 @@
   };
   const fingerFor = (key) => (key === " " ? "fingerThumb" : (FINGERS.find(([, keys]) => keys.includes(key)) || [])[0]);
 
+  // Where each fingertip sits on the hand picture, as percentages across and down.
+  const TIPS = {
+    fingerLeftLittle: [[19.7, 38.5]], fingerLeftRing: [[25.2, 30]], fingerLeftMiddle: [[30.3, 26.5]], fingerLeftIndex: [[36.2, 31.5]],
+    fingerRightIndex: [[55.9, 35.5]], fingerRightMiddle: [[61.2, 27.8]], fingerRightRing: [[66.6, 29.8]], fingerRightLittle: [[73.1, 36]],
+    fingerThumb: [[46.9, 68], [48.5, 73.5]],
+    shiftLeft: [[19.7, 38.5]], shiftRight: [[73.1, 36]],
+  };
+  const GUIDE_STORE = "setbget-typing-hands";
+  const guideWanted = () => { try { return localStorage.getItem(GUIDE_STORE) !== "off"; } catch { return true; } };
+  function handGuide() {
+    const figure = h("figure.ta-hands", { id: "taHands" },
+      h("span.ta-hands-picture", null,
+        h("img", { src: "/typing/hands.jpg", width: "1128", height: "635", alt: T("handsAlt") }),
+        h("span.ta-tip", { "data-tip": "0", hidden: true }),
+        h("span.ta-tip", { "data-tip": "1", hidden: true })),
+      h("figcaption", null,
+        h("a", { href: "https://commons.wikimedia.org/wiki/File:Hands_position_on_a_keyboard.jpg", target: "_blank", rel: "noopener" }, T("handsCredit")),
+        " · ",
+        h("a", { href: "https://creativecommons.org/licenses/by-sa/4.0/", target: "_blank", rel: "noopener" }, "CC BY-SA 4.0")));
+    figure.hidden = !guideWanted();
+    return figure;
+  }
+  // Rings the finger to use; capitals also ring the little finger that holds Shift on the other hand.
+  function showFinger(finger, shift) {
+    let places = (finger && TIPS[finger]) || [];
+    if (shift && finger) places = [places[0], TIPS[finger.startsWith("fingerLeft") ? "shiftRight" : "shiftLeft"][0]];
+    document.querySelectorAll(".ta-tip").forEach((dot, i) => {
+      dot.hidden = !places[i];
+      if (places[i]) { dot.style.left = `${places[i][0]}%`; dot.style.top = `${places[i][1]}%`; }
+    });
+  }
+
   let run = null; // the lesson being typed
   let ticker = null;
 
@@ -220,6 +252,7 @@
       cap.classList.toggle("is-next", Boolean(need) && (cap.dataset.key === need.key || (need.shift && cap.dataset.key === "shift")));
     });
     const finger = need && fingerFor(need.key);
+    showFinger(finger, Boolean(need?.shift));
     $("#taFinger").textContent = finger ? `${T(finger)}${need.shift ? ` + ${T("holdShift")}` : ""}` : "";
   }
   function paintStats() {
@@ -326,8 +359,16 @@
       h("div.ta-paper", { id: "taPaper", "data-paused": T("paused") },
         h("p", { id: "taText", lang: "en" }),
         input),
-      h("p.ta-finger", { id: "taFinger", "aria-live": "off" }),
-      keyboard(item, entry.parts),
+      h("div.ta-finger-row", null,
+        h("p.ta-finger", { id: "taFinger", "aria-live": "off" }),
+        h("button.tool-chip", { type: "button", "aria-pressed": String(guideWanted()), onclick: (event) => {
+          const on = $("#taHands").hidden;
+          $("#taHands").hidden = !on;
+          event.currentTarget.setAttribute("aria-pressed", String(on));
+          try { localStorage.setItem(GUIDE_STORE, on ? "on" : "off"); } catch { /* storage unavailable */ }
+          $("#taInput").focus({ preventScroll: true });
+        } }, T("handGuide"))),
+      h("div.ta-guides", null, handGuide(), keyboard(item, entry.parts)),
       h("div.ta-statbar", null,
         stat(T("time"), "00:00", "taTime"),
         stat(T("wpm"), "0", "taWpm"),
