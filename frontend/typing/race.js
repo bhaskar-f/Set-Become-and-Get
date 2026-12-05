@@ -424,16 +424,18 @@
     // A new race, or joining part-way, starts the car where it belongs.
     if (parts.round !== state.round) { parts.round = state.round; parts.shown = parts.target; parts.speed = 0; }
     // Your own car keeps close behind your fingers; others are smoothed over the gaps between updates.
-    parts.ease = mine ? 0.28 : 0.55;
+    parts.instant = mine;
+    parts.ease = mine ? 0.16 : 0.55;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) parts.shown = parts.target;
     parts.shown = Math.min(parts.shown, parts.target);
     draw(parts);
     animate();
   }
 
-  // Letters disappear as the front of the car passes over them.
+  // Your own letters go the instant you type them, with the car following close behind.
+  // For others, letters disappear as the front of their car passes over them.
   function draw(parts) {
-    const eaten = Math.floor(parts.shown + 0.001);
+    const eaten = parts.instant ? parts.target : Math.floor(parts.shown + 0.001);
     const piece = parts.pieces.find(([, end]) => eaten < end) || parts.pieces[parts.pieces.length - 1];
     const [first, end] = piece;
     // New words fade in as the car comes back to the start of the road.
@@ -445,8 +447,10 @@
       }
       parts.first = first;
     }
-    parts.car.style.left = `${Math.max(0, parts.shown - first) * parts.letter}px`;
-    const arrived = parts.shown >= parts.target;
+    // A car still finishing the last stretch starts the new one from its beginning.
+    if (parts.shown < first) { parts.shown = first; parts.speed = 0; }
+    parts.car.style.left = `${(parts.shown - first) * parts.letter}px`;
+    const arrived = parts.instant || parts.shown >= parts.target;
     const key = `${first}:${eaten}:${arrived ? parts.wrong : 0}:${parts.wordEnd}`;
     if (key === parts.drawn) return;
     parts.drawn = key;
