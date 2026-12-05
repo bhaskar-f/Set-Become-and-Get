@@ -503,6 +503,7 @@
     let match;
     if (hash === "arena") return { name: "arena" };
     if (hash === "progress") return { name: "progress" };
+    if (window.TypingRace?.available && (match = hash.match(/^race(?:-([A-HJ-NP-Z2-9]{5,6}))?$/i))) return { name: "race", code: (match[1] || "").toUpperCase() };
     if ((match = hash.match(/^stage-([1-9])$/))) {
       const s = Number(match[1]) - 1;
       if (STAGES[s] && stageOpen(s)) return { name: "stage", s };
@@ -522,9 +523,19 @@
     const arena = $("#typingArena");
     stopLesson();
     if (shown === "arena" && view.name !== "arena") document.dispatchEvent(new CustomEvent("typing:leave"));
+    if (shown === "race" && view.name !== "race") window.TypingRace.leave();
     shown = view.name;
+    const race = $("#typingRace");
+    race.hidden = view.name !== "race";
     arena.hidden = view.name !== "arena";
-    main.hidden = view.name === "arena";
+    main.hidden = view.name === "arena" || view.name === "race";
+    $("#raceEntry").hidden = !window.TypingRace?.available;
+    if (view.name === "race") {
+      main.replaceChildren();
+      window.TypingRace.enter(view.code);
+      if (moveFocus) race.querySelector("h1")?.focus({ preventScroll: true });
+      return;
+    }
     if (view.name === "arena") {
       main.replaceChildren();
       document.dispatchEvent(new CustomEvent("typing:enter"));
@@ -547,6 +558,6 @@
   window.addEventListener("storage", (event) => { if (event.key === STORE) data = load(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden && run && run.since) setPaused(true); });
   // A lesson in progress restarts when the language changes; its labels are built with the view.
-  document.addEventListener("setbget:localechange", () => { if (shown !== "arena") show(); });
+  document.addEventListener("setbget:localechange", () => { if (shown !== "arena" && shown !== "race") show(); });
   document.addEventListener("DOMContentLoaded", () => show());
 })();
