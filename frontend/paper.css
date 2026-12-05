@@ -2374,6 +2374,11 @@ span.social-icon { border-style: dashed; color: var(--pencil); border-color: var
 
 /* ---------- Inside the mobile app: no website footer ---------- */
 html.in-app body:not(#_) footer.site-footer, html.in-app body:not(#_) footer.paper-page-footer { display: none !important; }
+/* On pages where the footer also kept the last lines clear of the bottom bar, keep that space. */
+html.in-app body:not(#_):not(.public-mobile-shell):not(.user-workspace-route) footer:is(.site-footer, .paper-page-footer) {
+  display: block !important; visibility: hidden; overflow: hidden; box-sizing: border-box; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none;
+  min-height: 0 !important; height: calc(92px + env(safe-area-inset-bottom)) !important;
+}
 .app-info-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 10px; }
 .app-info-links a { min-height: 44px; display: inline-flex; align-items: center; color: var(--ink); font-weight: 600; }
 html.in-app .social-strip > p:last-child { max-width: 36ch; font-weight: 400; letter-spacing: 0; text-transform: none; }
