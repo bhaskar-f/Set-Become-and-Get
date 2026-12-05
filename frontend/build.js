@@ -50,7 +50,7 @@ esbuild.buildSync({
   format: 'iife',
   target: ['es2017'],
 });
-for (const name of ['index.html', 'typing.js', 'lessons.js', 'academy.js', 'academy.css', 'hands.jpg', 'race.js'])
+for (const name of ['index.html', 'typing.js', 'lessons.js', 'academy.js', 'academy.css', 'hands.jpg', 'race.js', 'race-sound.js'])
   fs.copyFileSync(path.join(root, 'typing', name), path.join(output, 'typing', name));
 // Computer-based mock tests.
 fs.mkdirSync(path.join(output, 'mock-tests'), { recursive: true });

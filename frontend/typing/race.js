@@ -8,7 +8,8 @@
   const BEST_STORE = "setbget-race-best";
   const ID_STORE = "setbget-race-id";
   const web = server.replace(/^ws/, "http").replace(/\/$/, "");
-  const BOTS = [25, 40, 55];
+  // The speed of the computer car at each level, in words a minute. Players see only the level.
+  const LEVELS = [20, 30, 40, 55, 70];
   // The same passages as the race server (a test keeps them in step), for racing on your own.
   const PASSAGES = [
     "The morning train was late, so the students sat on the long bench and revised their notes. One of them asked a hard question about rivers, and soon everyone had joined the talk. Nobody noticed when the train finally arrived.",
@@ -50,6 +51,7 @@
 
   function close() {
     if (!session) return;
+    window.RaceSound?.set(false);
     session.gone = true;
     clearTimeout(session.retry);
     clearTimeout(session.moveTimer);
@@ -120,7 +122,7 @@
         h("p.race-note", null, T("raceSoloLede")),
         h("div.race-share", null,
           best ? h("button.ta-outline", { type: "button", "data-solo": "best", onclick: () => enterSolo("best") }, T("raceBest", { w: best.wpm })) : null,
-          BOTS.map((speed) => h("button.ta-outline", { type: "button", "data-solo": String(speed), onclick: () => enterSolo(speed) }, T("raceBot", { w: speed }))))),
+          LEVELS.map((speed, i) => h("button.ta-outline", { type: "button", "data-solo": String(i + 1), onclick: () => enterSolo(i + 1) }, T("raceLevel", { n: i + 1 }))))),
       code ? null : h("section.ta-sheet", null, h("h2.ta-small-title", null, T("raceBoardTitle")), h("p.race-note", null, T("raceBoardLede")), board),
       h("p.tool-note", null, T("raceNote")),
     ].filter(Boolean));
@@ -136,6 +138,7 @@
 
   function enterRoom(code, name) {
     close();
+    window.RaceSound?.wake();
     // Public racers keep one id on this device, so the leaderboard lists them once.
     const store = code.length === 6 ? "localStorage" : "sessionStorage";
     const tokenKey = code.length === 6 ? ID_STORE : `setbget-race-${code}`;
@@ -147,6 +150,7 @@
   // ---------- On your own ----------
   function enterSolo(kind) {
     close();
+    window.RaceSound?.wake();
     address("");
     const solo = newSession("SOLO", read("localStorage", NAME_STORE) || T("raceYou"), "");
     solo.me = 1;
@@ -164,10 +168,10 @@
     const list = passage.split(" ");
     const ends = list.map((_, i) => list.slice(0, i + 1).join(" ").length);
     // When the other car finishes each word, in milliseconds from the start.
-    const times = ghost ? ghost.times : ends.map((letters) => (letters * 12000) / Number(current.solo));
+    const times = ghost ? ghost.times : ends.map((letters) => (letters * 12000) / LEVELS[current.solo - 1]);
     const racer = (id, name, device) => ({ id, name, device, away: false, words: 0, wpm: 0, accuracy: null, errors: null, finishedAt: 0, place: 0 });
     const me = racer(1, current.name, window.matchMedia("(pointer: coarse)").matches ? "phone" : "keyboard");
-    const other = racer(2, ghost ? T("raceGhost") : T("raceBotName", { w: current.solo }), "bot");
+    const other = racer(2, ghost ? T("raceGhost") : T("raceBotName", { n: current.solo }), "bot");
     const round = (current.state?.round || 0) + 1;
     const state = { phase: "countdown", round, passage, startsIn: 3000, host: 1, public: false, autoIn: 0, racers: [me, other] };
     current.local = { state, me, other, list, ends, times, began: performance.now() + 3000 };
@@ -280,6 +284,18 @@
       h("div.ta-row", null,
         h("div", null, h("h1", { tabindex: "-1" }, T("raceTitle")), h("p.paper-page-lede.ta-lede", { id: "raceStatus", "aria-live": "polite" }, T("raceConnecting"))),
         h("span.paper-stamp.ta-stamp.is-ink", null, session.code === "SOLO" ? T("racePracticeStamp") : session.code.length === 6 ? T("racePublicStamp") : `${T("raceRoom")} ${session.code}`)),
+      window.RaceSound ? h("div.tool-chips.race-sounds", { role: "group", "aria-label": T("raceSounds") },
+        ["music", "engine"].map((kind) => {
+          const label = () => T(`race_${kind}_${window.RaceSound.isOn(kind) ? "on" : "off"}`);
+          return h("button.tool-chip", { type: "button", "data-sound-kind": kind, "aria-pressed": String(window.RaceSound.isOn(kind)),
+            // Keeps the typing box focused, so a phone keyboard stays open.
+            onpointerdown: (event) => event.preventDefault(),
+            onclick: (event) => {
+              window.RaceSound.toggle(kind);
+              event.currentTarget.textContent = label();
+              event.currentTarget.setAttribute("aria-pressed", String(window.RaceSound.isOn(kind)));
+            } }, label());
+        })) : null,
       h("section.ta-sheet", { id: "raceShare", hidden: true },
         h("h2.ta-small-title", null, T("raceInviteTitle")),
         h("p.race-link", null, url),
@@ -376,7 +392,7 @@
     parts.name.textContent = racer.place ? `${racer.place}. ${racer.name}` : racer.name;
     parts.tags.textContent = [mine ? T("raceYou") : null, T(racer.device === "bot" ? "raceBotTag" : racer.device === "phone" ? "racePhone" : "raceKeyboard"), racer.away ? T("raceAway") : null].filter(Boolean).join(" · ");
     parts.score.textContent = state.phase === "lobby" ? ""
-      : [`${racer.wpm} ${T("wpm")}`, driving ? T("raceLeft", { n: list.length - index }) : null,
+      : [racer.device === "bot" ? null : `${racer.wpm} ${T("wpm")}`, driving ? T("raceLeft", { n: list.length - index }) : null,
         state.phase === "finished" ? (racer.finishedAt ? T("raceSeconds", { n: (racer.finishedAt / 1000).toFixed(1) }) : T("raceUnfinished")) : null].filter(Boolean).join(" · ");
     parts.road.classList.toggle("is-driving", driving);
 
@@ -502,7 +518,8 @@
     let kept = 0;
     while (kept < value.length && value[kept] === session.typed[kept]) kept += 1;
     for (let i = kept; i < value.length && i < wanted.length; i++) {
-      if (value[i] === wanted[i]) continue;
+      // Only correct letters rev the engine.
+      if (value[i] === wanted[i]) { window.RaceSound?.stroke(); continue; }
       session.errors += 1;
       const key = wanted[i] === " " ? "␣" : wanted[i].toUpperCase();
       session.missed[key] = (session.missed[key] || 0) + 1;
@@ -590,7 +607,7 @@
         h("table.race-table", null,
           h("thead", null, h("tr", null, ["#", T("raceRacer"), T("wpm"), T("accuracyLabel"), T("time")].map((label) => h("th", { scope: "col" }, label)))),
           h("tbody", null, ordered.map((racer) => h(`tr${racer.id === me.id ? ".is-me" : ""}`, null,
-            [racer.place || "…", racer.name, racer.wpm, percent(racer.accuracy), racer.finishedAt ? seconds(racer) : over ? T("raceUnfinished") : "…"].map((value) => h("td", null, String(value)))))))));
+            [racer.place || "…", racer.name, racer.device === "bot" ? "—" : racer.wpm, percent(racer.accuracy), racer.finishedAt ? seconds(racer) : over ? T("raceUnfinished") : "…"].map((value) => h("td", null, String(value)))))))));
   }
 
   function update(state) {
@@ -668,6 +685,7 @@
       : session.solo ? T("raceAgain")
         : !host ? T("raceHostStarts") : !enough ? T("raceNeedTwo") : T(state.phase === "finished" ? "raceAgain" : "raceStartButton");
     keepBest(state, me);
+    window.RaceSound?.set(racing && !me?.finishedAt);
     if (previous?.phase !== state.phase && state.phase === "finished") window.scrollTo({ top: 0 });
   }
 
