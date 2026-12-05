@@ -1,5 +1,5 @@
-/* Race sounds, all made in the browser (no audio files): an engine that revs with your typing
-   and a quiet looping tune. Each can be switched off, and the choice is remembered. */
+/* Race sounds: a V8 engine recording that revs with your typing, and a looping tune made
+   in the browser. Each can be switched off, and the choice is remembered. */
 (() => {
   const STORE = { engine: "setbget-race-engine", music: "setbget-race-music" };
   const isOn = (kind) => { try { return localStorage.getItem(STORE[kind]) !== "off"; } catch { return true; } };
@@ -7,8 +7,8 @@
   // How hard the engine is working, 0 to 1, from the letters typed in the last second or so.
   const WINDOW_MS = 1200;
   const FULL_SPEED = 7; // letters a second, about 85 words a minute
-  const IDLE_HZ = 110;
-  const REV_HZ = 260;
+  const IDLE_RATE = 0.7; // playback speed of the recording with no typing
+  const REV_RATE = 0.95; // how much faster at full revs
   const rev = (times, now) => Math.min(1, times.filter((time) => now - time < WINDOW_MS).length / ((FULL_SPEED * WINDOW_MS) / 1000));
 
   let audio = null;
@@ -27,72 +27,68 @@
     return audio;
   }
 
-  // Everything leaves through one limiter, so it can be loud on small speakers without crackling.
+  // Everything leaves through one limiter, so small speakers can play it without crackling.
   let master = null;
   function output(ctx) {
     if (!master) {
       master = ctx.createDynamicsCompressor();
-      master.threshold.value = -6;
-      master.ratio.value = 20;
-      // Rounds off the loudest peaks instead of letting them crackle.
-      const soft = ctx.createWaveShaper();
-      soft.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh(1.6 * (i / 512 - 1)));
-      master.connect(soft);
-      soft.connect(ctx.destination);
+      master.threshold.value = -10;
+      master.ratio.value = 8;
+      master.connect(ctx.destination);
     }
     return master;
   }
 
-  // ---------- Engine ----------
+  // ---------- Engine: a real V8, looped ----------
+  // engine.wav is a trimmed, looped cut of "Dodge Super Bee - engine and exhaust sound"
+  // by DREAMGOATINC, from Wikimedia Commons, CC BY 3.0. Playing it faster raises the revs.
+  let recording = null; // a promise of the decoded loop
+  const loadRecording = (ctx) => {
+    recording ||= fetch("/typing/engine.wav")
+      .then((response) => { if (!response.ok) throw new Error("missing"); return response.arrayBuffer(); })
+      .then((bytes) => new Promise((resolve, reject) => ctx.decodeAudioData(bytes, resolve, reject)))
+      .catch(() => { recording = null; return null; });
+    return recording;
+  };
   function startEngine() {
     const ctx = context();
     if (!ctx || engine) return;
-    const out = ctx.createGain();
-    out.gain.value = 0;
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = 1200;
-    filter.connect(out);
-    out.connect(output(ctx));
-    const voices = [["sawtooth", 1], ["sawtooth", 1.012], ["square", 0.5]].map(([type, ratio]) => {
-      const voice = ctx.createOscillator();
-      voice.type = type;
-      voice.frequency.value = IDLE_HZ * ratio;
-      voice.connect(filter);
-      voice.start();
-      return { voice, ratio };
+    const mine = { source: null, timer: null, out: ctx.createGain() };
+    engine = mine;
+    mine.out.gain.value = 0;
+    mine.out.connect(output(ctx));
+    loadRecording(ctx).then((buffer) => {
+      // The race may have ended, or the sound been switched off, while the file was loading.
+      if (!buffer || engine !== mine) return;
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.playbackRate.value = IDLE_RATE;
+      source.connect(mine.out);
+      source.start();
+      mine.source = source;
+      let rate = IDLE_RATE;
+      mine.timer = setInterval(() => {
+        const now = performance.now();
+        strokes = strokes.filter((time) => now - time < WINDOW_MS);
+        const power = rev(strokes, now);
+        const next = IDLE_RATE + REV_RATE * power;
+        // Revs climb quickly and fall away more slowly, like a real engine.
+        const settle = next > rate ? 0.15 : 0.4;
+        rate = next;
+        source.playbackRate.setTargetAtTime(next, ctx.currentTime, settle);
+        mine.out.gain.setTargetAtTime(0.35 + 0.3 * power, ctx.currentTime, 0.12);
+      }, 60);
     });
-    // A slow wobble in loudness gives the putter of cylinders firing.
-    const putter = ctx.createOscillator();
-    const depth = ctx.createGain();
-    putter.frequency.value = 14;
-    depth.gain.value = 0.14;
-    putter.connect(depth);
-    depth.connect(out.gain);
-    putter.start();
-    const timer = setInterval(() => {
-      const now = performance.now();
-      strokes = strokes.filter((time) => now - time < WINDOW_MS);
-      const power = rev(strokes, now);
-      const at = ctx.currentTime;
-      // Revs climb quickly and fall away more slowly, like a real engine.
-      const pitchNow = IDLE_HZ + REV_HZ * power;
-      const settle = pitchNow > voices[0].voice.frequency.value ? 0.12 : 0.35;
-      voices.forEach(({ voice, ratio }) => voice.frequency.setTargetAtTime(pitchNow * ratio, at, settle));
-      filter.frequency.setTargetAtTime(1200 + 3000 * power, at, settle);
-      putter.frequency.setTargetAtTime(14 + 34 * power, at, settle);
-      out.gain.setTargetAtTime(0.34 + 0.2 * power, at, 0.1);
-    }, 60);
-    engine = { out, timer, sources: [...voices.map((item) => item.voice), putter] };
   }
   function stopEngine() {
     if (!engine) return;
-    const { out, timer, sources } = engine;
+    const { out, timer, source } = engine;
     engine = null;
     clearInterval(timer);
     out.gain.cancelScheduledValues(audio.currentTime);
     out.gain.setTargetAtTime(0, audio.currentTime, 0.08);
-    sources.forEach((source) => source.stop(audio.currentTime + 0.4));
+    source?.stop(audio.currentTime + 0.4);
   }
 
   // ---------- Music: four bars that go round, A minor, F, C, G ----------
@@ -117,7 +113,7 @@
     const ctx = context();
     if (!ctx || music) return;
     const out = ctx.createGain();
-    out.gain.value = 3.2;
+    out.gain.value = 1.2;
     out.connect(output(ctx));
     let step = 0;
     let when = ctx.currentTime + 0.05;
