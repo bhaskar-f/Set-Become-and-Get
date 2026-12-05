@@ -42,6 +42,7 @@
   // purr, then 0.9 seconds of the high rev. Both loop, and typing speed blends from one to the other.
   const IDLE_END = 1;
   const HIGH_END = 1.9;
+  const ENGINE_VOLUME = 0.3; // how loud the engine sits beside the music
   let recording = null; // a promise of the decoded sound
   const loadRecording = (ctx) => {
     recording ||= fetch("/typing/engine.wav")
@@ -55,6 +56,7 @@
     if (!ctx || engine) return;
     const mine = { layers: [], timer: null, out: ctx.createGain() };
     engine = mine;
+    mine.out.gain.value = ENGINE_VOLUME;
     mine.out.connect(output(ctx));
     loadRecording(ctx).then((buffer) => {
       // The race may have ended, or the sound been switched off, while the file was loading.
