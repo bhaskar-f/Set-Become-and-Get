@@ -18,6 +18,7 @@
     <script defer src="/paper-ui.js"></script>
     <script defer src="/typing/lessons.js"></script>
     <script defer src="/typing/typing.js"></script>
+    <script defer src="/typing/race.js"></script>
     <script defer src="/typing/academy.js"></script>
   </head>
   <body class="paper-standalone">
@@ -41,6 +42,8 @@
     <main class="paper-page">
       <div id="typingAcademy"></div>
 
+      <div id="typingRace" hidden></div>
+
       <div id="typingArena" hidden>
       <a class="ta-back" href="#" data-t="learnLink">New to typing? Learn it step by step →</a>
       <div class="typing-top">
@@ -56,6 +59,8 @@
           <button type="button" class="tool-chip" data-length="300" aria-pressed="false" data-t="len300">5 min</button>
         </div>
       </div>
+
+      <a class="ta-strip race-entry" id="raceEntry" href="#race" hidden><span><strong data-t="raceEntry">Race your friends</strong><span data-t="raceEntryText">Create a room, share the link, type the same passage.</span></span><span class="tool-action ta-fire" data-t="raceEntryButton">Start a race →</span></a>
 
       <div class="tool-chips typing-levels" role="group" aria-label="Level">
         <span data-t="levelLabel">Level</span>

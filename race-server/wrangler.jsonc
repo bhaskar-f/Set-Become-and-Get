@@ -1,0 +1,8 @@
+{
+  "name": "setbget-race",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-06-01",
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "RaceRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RaceRoom"] }],
+  "vars": { "ALLOWED_ORIGINS": "https://www.setbget.in,https://setbget.in" }
+}

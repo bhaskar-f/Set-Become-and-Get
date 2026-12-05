@@ -50,7 +50,7 @@ esbuild.buildSync({
   format: 'iife',
   target: ['es2017'],
 });
-for (const name of ['index.html', 'typing.js', 'lessons.js', 'academy.js', 'academy.css', 'hands.jpg'])
+for (const name of ['index.html', 'typing.js', 'lessons.js', 'academy.js', 'academy.css', 'hands.jpg', 'race.js'])
   fs.copyFileSync(path.join(root, 'typing', name), path.join(output, 'typing', name));
 // Computer-based mock tests.
 fs.mkdirSync(path.join(output, 'mock-tests'), { recursive: true });
@@ -95,7 +95,10 @@ for (const page of ['index.html', path.join('tools', 'index.html'), path.join('t
   }
   fs.writeFileSync(workerPath, worker.replace('__BUILD_ID__', hash.digest('hex').slice(0, 12)));
 }
-fs.writeFileSync(path.join(output, 'api-config.js'), `window.JPEDIA_CONFIG = Object.freeze({ API_BASE_URL: ${JSON.stringify(apiBase.replace(/\/$/, ''))} });\n`);
+// The typing race stays hidden until its server address is set.
+const raceServer = (process.env.RACE_SERVER_URL || '').replace(/\/$/, '');
+if (raceServer && !/^wss?:\/\/[\w.-]+(:\d+)?$/.test(raceServer)) throw new Error('RACE_SERVER_URL must look like wss://host with no path.');
+fs.writeFileSync(path.join(output, 'api-config.js'), `window.JPEDIA_CONFIG = Object.freeze({ API_BASE_URL: ${JSON.stringify(apiBase.replace(/\/$/, ''))}, RACE_SERVER_URL: ${JSON.stringify(raceServer)} });\n`);
 const canonicalHost = 'https://www.setbget.in';
 const publicRoutes = ['/', '/jobs', '/communities', '/faqs', '/boards', '/services', '/services/preparation', '/services/eligibility', '/daily-learning/', '/mock-tests/', '/privacy', '/terms', '/about', '/contact', '/tools/', '/typing/', '/app/'];
 const escapeXml = value => String(value).replace(/[<>&'\"]/g, char => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '\"': '&quot;' })[char]);

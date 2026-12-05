@@ -1,0 +1,25 @@
+# Typing race server
+
+A Cloudflare Worker with one Durable Object per race room. The website's race screens
+(`frontend/typing/race.js`) connect to it over a WebSocket. It stores only the room: the
+names people choose, their progress and the passage. A room is deleted about ten minutes
+after the last person leaves.
+
+- `src/room.js` is the referee (rules, timing, finishing order), tested by `npm test`.
+- `src/worker.js` connects the referee to Cloudflare.
+
+## First deploy
+
+1. Create a free Cloudflare account.
+2. In this folder run `npx wrangler login`, then `npx wrangler deploy`.
+3. Copy the address it prints, change `https://` to `wss://`, and add it to the frontend
+   project on Vercel as `RACE_SERVER_URL`.
+4. Redeploy the frontend. The "Race your friends" entry appears only when this is set.
+
+Only the sites in `ALLOWED_ORIGINS` (see `wrangler.jsonc`) may connect.
+
+## Free plan
+
+100,000 requests and 13,000 GB-s a day, reset at 00:00 UTC. A racer sends one message per
+word, about 40 a race. Past the limit, requests fail until the reset.
+Check current limits: https://developers.cloudflare.com/durable-objects/platform/pricing/
