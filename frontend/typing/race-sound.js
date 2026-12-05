@@ -7,6 +7,8 @@
   // How hard the engine is working, 0 to 1, from the letters typed in the last second or so.
   const WINDOW_MS = 1200;
   const FULL_SPEED = 7; // letters a second, about 85 words a minute
+  const IDLE_HZ = 90;
+  const REV_HZ = 210;
   const rev = (times, now) => Math.min(1, times.filter((time) => now - time < WINDOW_MS).length / ((FULL_SPEED * WINDOW_MS) / 1000));
 
   let audio = null;
@@ -25,6 +27,18 @@
     return audio;
   }
 
+  // Everything leaves through one limiter, so it can be loud on small speakers without crackling.
+  let master = null;
+  function output(ctx) {
+    if (!master) {
+      master = ctx.createDynamicsCompressor();
+      master.threshold.value = -10;
+      master.ratio.value = 8;
+      master.connect(ctx.destination);
+    }
+    return master;
+  }
+
   // ---------- Engine ----------
   function startEngine() {
     const ctx = context();
@@ -33,13 +47,13 @@
     out.gain.value = 0;
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
-    filter.frequency.value = 280;
+    filter.frequency.value = 700;
     filter.connect(out);
-    out.connect(ctx.destination);
+    out.connect(output(ctx));
     const voices = [["sawtooth", 1], ["square", 0.5]].map(([type, ratio]) => {
       const voice = ctx.createOscillator();
       voice.type = type;
-      voice.frequency.value = 48 * ratio;
+      voice.frequency.value = IDLE_HZ * ratio;
       voice.connect(filter);
       voice.start();
       return { voice, ratio };
@@ -48,7 +62,7 @@
     const putter = ctx.createOscillator();
     const depth = ctx.createGain();
     putter.frequency.value = 14;
-    depth.gain.value = 0.008;
+    depth.gain.value = 0.05;
     putter.connect(depth);
     depth.connect(out.gain);
     putter.start();
@@ -58,11 +72,12 @@
       const power = rev(strokes, now);
       const at = ctx.currentTime;
       // Revs climb quickly and fall away more slowly, like a real engine.
-      const settle = power * 110 + 48 > voices[0].voice.frequency.value ? 0.12 : 0.35;
-      voices.forEach(({ voice, ratio }) => voice.frequency.setTargetAtTime((48 + 110 * power) * ratio, at, settle));
-      filter.frequency.setTargetAtTime(280 + 1100 * power, at, settle);
+      const pitchNow = IDLE_HZ + REV_HZ * power;
+      const settle = pitchNow > voices[0].voice.frequency.value ? 0.12 : 0.35;
+      voices.forEach(({ voice, ratio }) => voice.frequency.setTargetAtTime(pitchNow * ratio, at, settle));
+      filter.frequency.setTargetAtTime(700 + 2200 * power, at, settle);
       putter.frequency.setTargetAtTime(14 + 34 * power, at, settle);
-      out.gain.setTargetAtTime(0.025 + 0.035 * power, at, 0.1);
+      out.gain.setTargetAtTime(0.12 + 0.12 * power, at, 0.1);
     }, 60);
     engine = { out, timer, sources: [...voices.map((item) => item.voice), putter] };
   }
@@ -98,8 +113,8 @@
     const ctx = context();
     if (!ctx || music) return;
     const out = ctx.createGain();
-    out.gain.value = 0.6;
-    out.connect(ctx.destination);
+    out.gain.value = 1.7;
+    out.connect(output(ctx));
     let step = 0;
     let when = ctx.currentTime + 0.05;
     const fill = () => {
@@ -107,8 +122,8 @@
       // Notes are booked a little ahead, so a busy page does not upset the beat.
       while (when < ctx.currentTime + 0.4) {
         const chord = CHORDS[Math.floor(step / 8) % CHORDS.length];
-        note(ctx, out, chord[PATTERN[step % 8]] + 12, when, STEP * 1.6, "triangle", 0.045);
-        if (step % 4 === 0) note(ctx, out, chord[0] - 12, when, STEP * 3.5, "sine", 0.09);
+        note(ctx, out, chord[PATTERN[step % 8]] + 12, when, STEP * 1.6, "triangle", 0.16);
+        if (step % 4 === 0) note(ctx, out, chord[0] - 12, when, STEP * 3.5, "triangle", 0.22);
         when += STEP;
         step += 1;
       }
@@ -135,6 +150,11 @@
     if (document.hidden) audio.suspend().catch(() => { /* ignored */ });
     else audio.resume().catch(() => { /* ignored */ });
   });
+
+  // A browser may hold sound back until a tap or a key press; any one of them releases it.
+  const release = () => { if (racing && audio && audio.state !== "running") audio.resume().catch(() => { /* ignored */ }); };
+  document.addEventListener?.("keydown", release, true);
+  document.addEventListener?.("pointerdown", release, true);
 
   window.RaceSound = {
     rev, // exposed for the tests
