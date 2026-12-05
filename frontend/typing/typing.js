@@ -374,7 +374,7 @@
   }
   function words(next) {
     const list = [];
-    while (list.length < 300) {
+    while (list.length < 1500) {
       const word = next();
       if (word === list[list.length - 1]) continue;
       list.push(word);
@@ -393,7 +393,7 @@
     const list = [];
     let queue = [];
     let last = null;
-    while (list.length < 300) {
+    while (list.length < 1500) {
       if (!queue.length) {
         queue = shuffle(bank);
         if (queue.length > 1 && queue[queue.length - 1] === last) [queue[0], queue[queue.length - 1]] = [queue[queue.length - 1], queue[0]];
@@ -570,9 +570,12 @@
     }
   }
   function renderStats() {
-    $("#typingTime").textContent = Math.max(0, Math.ceil(length - state.elapsed));
+    const left = Math.max(0, Math.ceil(length - state.elapsed));
+    $("#typingTime").textContent = `${pad(Math.floor(left / 60))}:${pad(left % 60)}`;
     $("#typingWpm").textContent = wpm();
-    $("#typingAcc").textContent = accuracy();
+    $("#typingAcc").textContent = `${accuracy()}%`;
+    $("#typingErrors").textContent = state.wrong;
+    $("#typingStart").hidden = Boolean(state.started);
   }
   function reset(focus = true) {
     clearInterval(timer);
@@ -605,6 +608,7 @@
     }
     state.over = true;
     const score = wpm();
+    if (state.keys) document.dispatchEvent(new CustomEvent("typing:result", { detail: { wpm: score, acc: accuracy(), seconds: length, level } }));
     const best = readBest();
     const isBest = score > best && score > 0;
     if (isBest) saveBest(score);
@@ -733,6 +737,10 @@
     playUp(index);
   }
 
+  // Lessons in the academy use the same key sounds.
+  window.TypingKeys = { down: playDown, up: playUp, tap: playKey };
+  const arenaShown = () => !$("#typingArena").hidden;
+
   document.addEventListener("DOMContentLoaded", () => {
     $("#typingBest").textContent = readBest();
     document.querySelectorAll("[data-length]").forEach((chip) => chip.addEventListener("click", () => {
@@ -788,11 +796,15 @@
     });
     document.addEventListener("keydown", (event) => {
       if (event.key === "F2") { event.preventDefault(); cycleSound(); }
-      if (event.key === "Escape" && state.over) reset();
+      if (event.key === "Escape" && state.over && arenaShown()) reset();
     });
     $("#typingRestart").addEventListener("click", () => reset());
     $("#typingAgain").addEventListener("click", () => reset());
     $("#typingWords").addEventListener("click", () => input.focus());
+    $("#typingStart").addEventListener("click", () => input.focus());
+    // The paper can only be measured while the arena is on screen; leaving it abandons the test.
+    document.addEventListener("typing:enter", () => reset(false));
+    document.addEventListener("typing:leave", () => reset(false));
     reset(false);
     const remeasure = () => { if (state && !state.over) renderWords(); };
     window.addEventListener("resize", remeasure);
