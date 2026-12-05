@@ -22,6 +22,13 @@
     return node;
   }
 
+  // A little side-on car, facing the finish.
+  function car(percent) {
+    const holder = h("span.race-car", { style: `left:${percent}%;transform:translateX(-${percent}%)`, "aria-hidden": "true" });
+    holder.innerHTML = '<svg viewBox="0 0 48 24" width="44" height="22"><path class="race-body" d="M2 17v-5l7-2 6-7h15l8 7 7 2q2 1 2 3v2z"/><path class="race-glass" d="M16 5h6v5H12zM25 5h4l6 5H25z"/><circle cx="13" cy="18" r="4.5"/><circle cx="36" cy="18" r="4.5"/></svg>';
+    return holder;
+  }
+
   let session = null; // one visit to one room
   const root = () => document.querySelector("#typingRace");
   const link = (code) => `${location.origin}/typing/#race-${code}`;
@@ -192,13 +199,25 @@
     document.querySelector("#racePlay").hidden = !racing || Boolean(me?.finishedAt);
 
     const ordered = state.phase === "finished" ? [...state.racers].sort((a, b) => a.place - b.place) : state.racers;
-    document.querySelector("#raceTrack").replaceChildren(...ordered.map((racer) => h(`li${racer.id === session.me ? ".is-me" : ""}${racer.away ? ".is-away" : ""}`, null,
+    const track = document.querySelector("#raceTrack");
+    const before = new Map([...track.children].map((row) => [row.dataset.id, row.querySelector(".race-car").getAttribute("style")]));
+    track.replaceChildren(...ordered.map((racer) => h(`li${racer.id === session.me ? ".is-me" : ""}${racer.away ? ".is-away" : ""}`, { "data-id": String(racer.id) },
       h("span.race-who", null,
         h("strong", null, racer.place ? `${racer.place}. ${racer.name}` : racer.name),
         h("small", null, [racer.id === session.me ? T("raceYou") : null, T(racer.device === "phone" ? "racePhone" : "raceKeyboard"), racer.away ? T("raceAway") : null].filter(Boolean).join(" · "))),
-      h("span.race-lane", null, h("span.race-marker", { style: `left:${total ? (racer.words / total) * 100 : 0}%` })),
+      h("span.race-lane", null, car(total ? Math.round((racer.words / total) * 100) : 0), h("span.race-flag", { "aria-hidden": "true" })),
       h("span.race-speed", null, state.phase === "lobby" ? "" : `${racer.wpm} ${T("wpm")}`,
         state.phase === "finished" ? h("small", null, racer.finishedAt ? T("raceSeconds", { n: (racer.finishedAt / 1000).toFixed(1) }) : T("raceUnfinished")) : null))));
+
+    [...track.children].forEach((row) => {
+      const element = row.querySelector(".race-car");
+      const old = before.get(row.dataset.id);
+      const next = element.getAttribute("style");
+      if (!old || old === next || newRound) return;
+      element.setAttribute("style", old);
+      void element.offsetWidth;
+      element.setAttribute("style", next);
+    });
 
     if (racing) {
       if (newRound) {

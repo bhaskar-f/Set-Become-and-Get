@@ -187,9 +187,13 @@ body:not(.admin-shell) a.ta-outline { text-decoration: none; }
 .race-who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .race-who small, .race-speed small { color: var(--pencil); font-size: 11px; }
 .race-speed { text-align: right; font-weight: 700; font-size: 14px; }
-.race-lane { position: relative; height: 2px; margin-right: 16px; border-top: 2px dashed var(--rule); }
-.race-marker { position: absolute; top: -9px; width: 16px; height: 16px; border: 2px solid var(--ink); border-radius: 50%; background: var(--sheet); transition: left 300ms var(--ease); }
-.is-me .race-marker { background: var(--sindoor); }
+.race-lane { position: relative; height: 2px; margin: 8px 14px 0 0; border-top: 2px dashed var(--rule); }
+.race-car { position: absolute; bottom: -1px; line-height: 0; transition: left 350ms var(--ease), transform 350ms var(--ease); }
+.race-car svg { fill: var(--ink); }
+.race-body { fill: var(--sheet); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.is-me .race-body { fill: var(--sindoor); }
+.race-glass { fill: #cfe0ea; }
+.race-flag { position: absolute; right: -14px; bottom: -1px; width: 10px; height: 22px; border-left: 2px solid var(--ink); background: conic-gradient(var(--ink) 25%, var(--sheet) 0 50%, var(--ink) 0 75%, var(--sheet) 0) 0 0 / 8px 8px no-repeat; }
 .race-play { display: flex; flex-direction: column; gap: 14px; }
 .race-text { margin: 0; font-family: "Noto Sans Mono", ui-monospace, monospace; font-size: clamp(18px, 2.6vw, 24px); line-height: 1.8; color: #8d8577; user-select: none; }
 .race-text .is-done { color: var(--ink); }
@@ -198,9 +202,9 @@ body:not(.admin-shell) a.ta-outline { text-decoration: none; }
 @media (max-width: 600px) {
   .race-track { padding: 4px 14px; }
   .race-track li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 12px; }
-  .race-lane { grid-column: 1 / -1; grid-row: 2; margin-bottom: 8px; }
+  .race-lane { grid-column: 1 / -1; grid-row: 2; margin: 14px 14px 8px 0; }
 }
-@media (prefers-reduced-motion: reduce) { .race-marker { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .race-car { transition: none; } }
 body:not(.admin-shell) a.race-entry { padding: 12px 16px; flex-wrap: nowrap; }
 .race-entry strong { font-size: 18px; }
 .race-entry > span:first-child > span { color: var(--pencil); font-size: 13px; line-height: 1.4; }
