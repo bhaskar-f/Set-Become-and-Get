@@ -15,8 +15,8 @@ const stage = pageStage($("#redactStage"), {
     if (!showing) return;
     if (boxes.length) state.boxes.set(showing, boxes); else state.boxes.delete(showing);
     summarize();
-    resetResult();
   },
+  onDone() { if (showing) resetResult(); },
 });
 
 function summarize() {

@@ -150,8 +150,8 @@ function pageGrid(container, doc, count, { width = 130, cell = () => {}, rotatio
 /* A stage shows one page; boxes are kept as fractions of the page (u, v, w, h from the top left).
    mode "place": one movable, resizable box (for a signature or text picture, keeps its shape).
    mode "draw": drag to draw any number of boxes (for hiding parts of a page); tap a box to remove it. */
-function pageStage(host, { mode = "place", aspect = null, onChange = () => {} } = {}) {
-  const stage = make("div", { className: `page-stage page-stage-${mode}` });
+function pageStage(host, { mode = "place", aspect = null, single = false, className = "", boxLabel = "redactBoxAria", onChange = () => {}, onDone = () => {} } = {}) {
+  const stage = make("div", { className: `page-stage page-stage-${mode} ${className}`.trim() });
   const layer = make("div", { className: "page-stage-layer" });
   stage.append(layer);
   host.replaceChildren(stage);
@@ -174,7 +174,7 @@ function pageStage(host, { mode = "place", aspect = null, onChange = () => {} } 
         element.setAttribute("aria-label", T("placeAria"));
       } else {
         element.setAttribute("role", "button");
-        element.setAttribute("aria-label", T("redactBoxAria"));
+        element.setAttribute("aria-label", T(boxLabel));
       }
       layer.append(element);
     });
@@ -197,6 +197,7 @@ function pageStage(host, { mode = "place", aspect = null, onChange = () => {} } 
       boxes.splice(Number(element.dataset.index), 1);
     } else return;
     render();
+    onDone(boxes.slice());
     layer.querySelector(`.page-box[data-index="${element.dataset.index}"]`)?.focus();
   });
   function resizeTo(box, width) {
@@ -218,7 +219,13 @@ function pageStage(host, { mode = "place", aspect = null, onChange = () => {} } 
       if (!element) { box.u = clamp(at.u - box.w / 2, 0, 1 - box.w); box.v = clamp(at.v - box.h / 2, 0, 1 - box.h); drag.from = { ...box }; render(); }
     } else {
       if (element) { drag = { kind: "tap", index: Number(element.dataset.index), start: at }; }
-      else { boxes.push({ u: at.u, v: at.v, w: 0, h: 0 }); drag = { kind: "draw", index: boxes.length - 1, start: at }; render(); }
+      else {
+        // single: one box at a time (a crop); drawing again replaces it.
+        if (single) boxes = [];
+        boxes.push({ u: at.u, v: at.v, w: 0, h: 0 });
+        drag = { kind: "draw", index: boxes.length - 1, start: at };
+        render();
+      }
     }
     layer.setPointerCapture(event.pointerId);
     event.preventDefault();
@@ -246,6 +253,8 @@ function pageStage(host, { mode = "place", aspect = null, onChange = () => {} } 
     if (drag.kind === "draw") { const box = boxes[drag.index]; if (box.w < 0.01 || box.h < 0.005) boxes.splice(drag.index, 1); }
     drag = null;
     render();
+    // After the finger lifts: anything that changes the page layout (like clearing an old result) is safe now.
+    onDone(boxes.slice());
   };
   layer.addEventListener("pointerup", end);
   layer.addEventListener("pointercancel", end);
@@ -267,7 +276,7 @@ function pageStage(host, { mode = "place", aspect = null, onChange = () => {} } 
     },
     setBoxes(list) { boxes = list.map((box) => ({ ...box })); render(); },
     boxes: () => boxes.map((box) => ({ ...box })),
-    clear() { boxes = []; render(); },
+    clear() { boxes = []; render(); onDone([]); },
   };
 }
 

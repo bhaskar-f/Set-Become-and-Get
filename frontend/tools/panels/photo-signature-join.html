@@ -1,0 +1,33 @@
+      <section class="tool-panel" id="panel-photo-signature-join">
+        <div class="tool-work">
+          <div class="tool-drops">
+            <label class="tool-drop tool-drop-small">
+              <input id="joinPhoto" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
+              <span class="tool-drop-empty" id="joinPhotoEmpty"><strong data-t="choose_photo">Choose your photo</strong><span data-t="dropHint">JPG, PNG or WEBP. Tap to pick, or drop a file here.</span></span>
+              <img id="joinPhotoPreview" alt="" hidden />
+            </label>
+            <label class="tool-drop tool-drop-small">
+              <input id="joinSign" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
+              <span class="tool-drop-empty" id="joinSignEmpty"><strong data-t="choose_signature">Choose your signature</strong><span data-t="dropHint">JPG, PNG or WEBP. Tap to pick, or drop a file here.</span></span>
+              <img id="joinSignPreview" alt="" hidden />
+            </label>
+          </div>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="joinLayout">LAYOUT</span>
+            <div class="tool-chips" role="group" aria-label="Layout">
+              <button type="button" class="tool-chip" data-layout="stack" aria-pressed="true" data-t="joinStack">Signature below photo</button>
+              <button type="button" class="tool-chip" data-layout="side" aria-pressed="false" data-t="joinSide">Side by side</button>
+            </div>
+            <div class="tool-numbers">
+              <label class="tool-field"><span data-t="width">Width (px)</span><input id="joinW" type="number" min="50" max="3000" value="350" inputmode="numeric" /></label>
+              <label class="tool-field"><span data-t="height">Height (px)</span><input id="joinH" type="number" min="50" max="3000" value="500" inputmode="numeric" /></label>
+              <label class="tool-field"><span data-t="minKb">Min KB</span><input id="joinMin" type="number" min="1" max="5000" value="20" inputmode="numeric" /></label>
+              <label class="tool-field"><span data-t="maxKb">Max KB</span><input id="joinMax" type="number" min="1" max="5000" value="100" inputmode="numeric" /></label>
+            </div>
+            <button type="button" class="tool-action" id="joinRun" disabled data-t="joinRun">Join</button>
+            <p id="joinStatus"></p>
+            <a class="tool-download" id="joinDownload" download hidden data-t="downloadImage">Download picture</a>
+          </section>
+        </div>
+        <p class="tool-note" data-t="joinNote">The photo is cropped to fill its part and the signature is fitted whole on white. Copy the size and KB range from the official notice.</p>
+      </section>

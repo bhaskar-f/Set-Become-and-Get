@@ -2480,3 +2480,8 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 .page-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
 .page-cell-tools button { display: inline-flex; align-items: center; justify-content: center; padding: 0; }
 .page-cell-tools svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- File tools: images (crop frame, two pictures) ---------- */
+.tool-drops { display: grid; gap: 16px; }
+.page-stage-crop { overflow: hidden; }
+.page-stage-crop .page-box { background: transparent; border: 2px solid #fff; outline: 1px dashed #000; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45); cursor: pointer; }

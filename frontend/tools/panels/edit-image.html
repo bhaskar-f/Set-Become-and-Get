@@ -1,0 +1,34 @@
+      <section class="tool-panel" id="panel-edit-image">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="editorFile" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
+            <span class="tool-drop-empty" id="editorEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6v28h28M6 14h28v28"></path></svg>
+              <strong data-t="imagePick">Choose a picture</strong>
+              <span data-t="dropHint">JPG, PNG or WEBP. Tap to pick, or drop a file here.</span>
+            </span>
+            <span class="tool-drop-info" id="editorInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="editorChanges">CHANGES</span>
+            <div class="tool-chips">
+              <button type="button" class="tool-chip" id="editorLeft" disabled data-t="turnLeft">Turn left</button>
+              <button type="button" class="tool-chip" id="editorRight" disabled data-t="turnRight">Turn right</button>
+              <button type="button" class="tool-chip" id="editorFlipH" disabled data-t="flipSide">Flip sideways</button>
+              <button type="button" class="tool-chip" id="editorFlipV" disabled data-t="flipUp">Flip upside down</button>
+            </div>
+            <label class="tool-check"><input type="checkbox" id="editorGray" disabled /> <span data-t="grayscale">Black and white</span></label>
+            <p class="tool-waiting" id="editorCropHint" data-t="cropHow">Drag on the picture to choose the part to keep. Tap the frame to remove it.</p>
+            <div class="tool-chips" role="group" aria-label="Format">
+              <button type="button" class="tool-chip" data-editor-type="image/jpeg" aria-pressed="true">JPG</button>
+              <button type="button" class="tool-chip" data-editor-type="image/png" aria-pressed="false">PNG</button>
+            </div>
+            <button type="button" class="tool-action" id="editorRun" disabled data-t="saveImage">Save picture</button>
+            <p id="editorStatus"></p>
+            <a class="tool-download" id="editorDownload" download hidden data-t="downloadImage">Download picture</a>
+          </section>
+        </div>
+        <section class="page-editor" id="editorStageBox" hidden>
+          <div class="page-stage-host" id="editorStage"></div>
+        </section>
+      </section>

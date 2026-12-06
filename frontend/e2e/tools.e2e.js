@@ -302,6 +302,7 @@ test('hide parts: the hidden text is gone from the file', async () => {
   assert.ok(source.buffer.toString('latin1').includes(CANARY));
   await upload(page, '#redactFile', [source]);
   await page.waitForSelector('#redactStage canvas');
+  await page.locator('#redactStage .page-stage-layer').scrollIntoViewIfNeeded();
   const stage = await page.locator('#redactStage .page-stage-layer').boundingBox();
   await page.mouse.move(stage.x + 2, stage.y + 2);
   await page.mouse.down();
@@ -313,6 +314,110 @@ test('hide parts: the hidden text is gone from the file', async () => {
   assert.equal(hidden.name, 'canary-hidden.pdf');
   assert.deepEqual(await pageWidths(hidden.bytes), [300]);
   assert.ok(!hidden.bytes.toString('latin1').includes(CANARY), 'the text under the box must be removed from the file');
+  clean(page);
+  await context.close();
+});
+
+/* ---------- Image tools ---------- */
+const { setDpi, readDpi } = require('../tools/core/images.js');
+const jpegSize = (bytes) => {
+  // Width and height from the first SOF marker of a JPG.
+  for (let at = 2; at < bytes.length;) {
+    const marker = bytes[at + 1];
+    const length = bytes.readUInt16BE(at + 2);
+    if (marker >= 0xc0 && marker <= 0xc3) return [bytes.readUInt16BE(at + 7), bytes.readUInt16BE(at + 5)];
+    at += 2 + length;
+  }
+  return null;
+};
+
+test('thumb impression page: same resizer, opened on thumb impressions with their sizes, plus DPI', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/thumb-resize/?dpi=200`);
+  assert.equal(await page.getAttribute('[data-kind="thumb"]', 'aria-pressed'), 'true');
+  assert.equal(await page.inputValue('#resizeWidth'), '240');
+  await upload(page, '#resizeFile', [await canaryPng(page, 500, 500)]);
+  await page.waitForFunction(() => !document.querySelector('#resizeOutput').hidden);
+  const thumb = await downloaded(page, '#resizeDownload');
+  assert.equal(thumb.name, 'setbget-thumb-240x240.jpg');
+  assert.equal(readDpi(thumb.bytes), 200);
+  clean(page);
+  await context.close();
+});
+
+test('resize image: centimetres at a DPI become pixels, and the DPI is written', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/resize-image/?unit=cm&dpi=300`);
+  await upload(page, '#sizerFile', [await canaryPng(page, 700, 900)]);
+  await page.waitForFunction(() => !document.querySelector('#sizerRun').disabled);
+  await page.click('[data-sizer-type="image/jpeg"]');
+  await page.fill('#sizerWidth', '3.5');
+  assert.equal(await page.inputValue('#sizerHeight'), '4.5');
+  await page.click('#sizerRun');
+  const out = await downloaded(page, '#sizerDownload');
+  assert.deepEqual(jpegSize(out.bytes), [413, 531]);
+  assert.equal(readDpi(out.bytes), 300);
+  clean(page);
+  await context.close();
+});
+
+test('crop and rotate: turning swaps the sides, the crop keeps the chosen part', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/edit-image/`);
+  await upload(page, '#editorFile', [await canaryPng(page, 400, 200)]);
+  await page.waitForSelector('#editorStage canvas');
+  assert.equal(await page.getAttribute('[data-editor-type="image/png"]', 'aria-pressed'), 'true', 'a PNG stays PNG by default');
+  await page.click('[data-editor-type="image/jpeg"]');
+  await page.click('#editorRight');
+  await page.click('#editorRun');
+  const turned = await downloaded(page, '#editorDownload');
+  assert.deepEqual(jpegSize(turned.bytes), [200, 400]);
+  await page.locator('#editorStage .page-stage-layer').scrollIntoViewIfNeeded();
+  const layer = await page.locator('#editorStage .page-stage-layer').boundingBox();
+  await page.mouse.move(layer.x + 1, layer.y + 1);
+  await page.mouse.down();
+  await page.mouse.move(layer.x + layer.width / 2, layer.y + layer.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await page.click('#editorRun');
+  const cropped = await downloaded(page, '#editorDownload');
+  const [w, h] = jpegSize(cropped.bytes);
+  assert.ok(Math.abs(w - 100) <= 3 && Math.abs(h - 200) <= 3, `crop should be about 100 × 200, got ${w} × ${h}`);
+  clean(page);
+  await context.close();
+});
+
+test('set DPI: same pixels, new DPI', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/set-dpi/`);
+  const png = await canaryPng(page, 300, 200);
+  await upload(page, '#dpiFile', [png]);
+  await page.waitForFunction(() => !document.querySelector('#dpiRun').disabled);
+  await page.click('[data-dpi-value="300"]');
+  assert.match(await page.textContent('#dpiPrint'), /2\.5 × 1\.7 cm/);
+  await page.click('#dpiRun');
+  const out = await downloaded(page, '#dpiDownload');
+  assert.equal(readDpi(out.bytes), 300);
+  assert.deepEqual(out.bytes, Buffer.from(setDpi(png.buffer, 300)));
+  clean(page);
+  await context.close();
+});
+
+test('name and date on photo, and photo with signature, fit the size and KB range', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/photo-name-date/?date=2026-12-01`);
+  await upload(page, '#stripFile', [await canaryPng(page, 600, 800)]);
+  await page.fill('#stripName', 'आशा देवी');
+  await page.click('#stripRun');
+  const strip = await downloaded(page, '#stripDownload');
+  assert.deepEqual(jpegSize(strip.bytes), [200, 230]);
+  assert.ok(strip.bytes.length <= 50 * 1024 && strip.bytes.length >= 20 * 1024, `20–50 KB, got ${strip.bytes.length}`);
+  await page.goto(`${base}/tools/photo-signature-join/?layout=side&w=600&h=300&min=10&max=60`);
+  await upload(page, '#joinPhoto', [await canaryPng(page, 600, 800)]);
+  await upload(page, '#joinSign', [await canaryPng(page, 500, 200)]);
+  await page.click('#joinRun');
+  const joined = await downloaded(page, '#joinDownload');
+  assert.deepEqual(jpegSize(joined.bytes), [600, 300]);
+  assert.ok(joined.bytes.length <= 60 * 1024);
   clean(page);
   await context.close();
 });

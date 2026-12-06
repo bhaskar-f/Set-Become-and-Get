@@ -1,0 +1,30 @@
+      <section class="tool-panel" id="panel-photo-name-date">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="stripFile" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
+            <span class="tool-drop-empty" id="stripEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="6" width="28" height="36" rx="2"></rect><circle cx="24" cy="17" r="5"></circle><path d="M16 28c2-4 14-4 16 0M10 32h28M15 37h18"></path></svg>
+              <strong data-t="choose_photo">Choose your photo</strong>
+              <span data-t="dropHint">JPG, PNG or WEBP. Tap to pick, or drop a file here.</span>
+            </span>
+            <img id="stripSource" alt="" hidden />
+            <span class="tool-drop-info" id="stripInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="stripWhat">NAME AND DATE</span>
+            <label class="tool-field"><span data-t="signName">Your name</span><input id="stripName" type="text" autocomplete="name" /></label>
+            <label class="tool-field"><span data-t="stripDate">Date the photo was taken</span><input id="stripDate" type="date" /></label>
+            <label class="tool-field"><span data-t="sizeRule">Size rule</span><select id="stripPreset"></select></label>
+            <div class="tool-numbers">
+              <label class="tool-field"><span data-t="width">Width (px)</span><input id="stripW" type="number" min="50" max="3000" inputmode="numeric" /></label>
+              <label class="tool-field"><span data-t="height">Height (px)</span><input id="stripH" type="number" min="50" max="3000" inputmode="numeric" /></label>
+              <label class="tool-field"><span data-t="minKb">Min KB</span><input id="stripMin" type="number" min="1" max="5000" inputmode="numeric" /></label>
+              <label class="tool-field"><span data-t="maxKb">Max KB</span><input id="stripMax" type="number" min="1" max="5000" inputmode="numeric" /></label>
+            </div>
+            <button type="button" class="tool-action" id="stripRun" disabled data-t="stripRun">Make photo</button>
+            <p id="stripStatus"></p>
+            <a class="tool-download" id="stripDownload" download hidden data-t="download_photo">Download photo</a>
+          </section>
+        </div>
+        <p class="tool-note" data-t="stripNote">The photo fills the top and your name and date go in a white strip below it. Check the size and the date format in the official notice.</p>
+      </section>

@@ -1,0 +1,30 @@
+      <section class="tool-panel" id="panel-set-dpi">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="dpiFile" type="file" accept="image/jpeg,image/png" class="visually-hidden" />
+            <span class="tool-drop-empty" id="dpiEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="36" height="32" rx="3"></rect><path d="M14 30V18h3a6 6 0 0 1 0 12zM27 30V18M35 18v12"></path></svg>
+              <strong data-t="imagePick">Choose a picture</strong>
+              <span data-t="dpiPickHint">A JPG or PNG photo, signature or scan.</span>
+            </span>
+            <img id="dpiSource" alt="" hidden />
+            <span class="tool-drop-info" id="dpiInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="dpiNew">NEW DPI</span>
+            <div class="tool-chips" role="group" aria-label="DPI">
+              <button type="button" class="tool-chip" data-dpi-value="72" aria-pressed="false">72</button>
+              <button type="button" class="tool-chip" data-dpi-value="96" aria-pressed="false">96</button>
+              <button type="button" class="tool-chip" data-dpi-value="150" aria-pressed="false">150</button>
+              <button type="button" class="tool-chip" data-dpi-value="200" aria-pressed="true">200</button>
+              <button type="button" class="tool-chip" data-dpi-value="300" aria-pressed="false">300</button>
+            </div>
+            <label class="tool-field"><span data-t="dpiOther">Or type a DPI</span><input id="dpiValue" type="number" min="1" max="65535" value="200" inputmode="numeric" /></label>
+            <p class="tool-waiting" id="dpiPrint" data-t="dpiWaiting">Choose a picture to see its DPI and print size.</p>
+            <button type="button" class="tool-action" id="dpiRun" disabled data-t="dpiRun">Set DPI</button>
+            <p id="dpiStatus"></p>
+            <a class="tool-download" id="dpiDownload" download hidden data-t="downloadImage">Download picture</a>
+          </section>
+        </div>
+        <p class="tool-note" data-t="dpiNote">DPI only says how large the picture should print. The pixels, the quality and almost all of the file size stay the same.</p>
+      </section>
