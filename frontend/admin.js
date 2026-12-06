@@ -1459,8 +1459,35 @@
       ["Mock tests", "mockTestResources", "MOCK_TEST"],
       ["Study materials", "studyResources", "STUDY_MATERIAL"],
       ["Other resources", "otherResources", null],
-    ].map(([label, key, type]) => [key, multi(extrasForm, label, key, resources, job[key] || [], type)]);
-    if (!resources.length) extrasForm.prepend(el("p", "admin-muted", "No resources yet. Add them under Resources to link them here."));
+    ].map(([label, key, type]) => {
+      const select = multi(extrasForm, label, key, resources, job[key] || [], type);
+      // Add a link or file without leaving the job form; it is selected at once.
+      const add = button(`+ Add ${label.toLowerCase()} (link or file)`, () =>
+        openResourceDialog({}, {
+          type: type || "OTHER",
+          onSaved(resource) {
+            if (!resource?._id) return;
+            resources.push(resource);
+            // List it wherever its type fits; tick it in the clicked picker, or in
+            // the picker for its type if the type was changed in the dialog.
+            const fits = (picker) => !picker.dataset.type || picker.dataset.type === resource.type;
+            const target = fits(select) ? select : resourcePickers.map(([, p]) => p).find((p) => p.dataset.type === resource.type) || select;
+            for (const [, picker] of resourcePickers) {
+              if (!fits(picker) && picker !== target) continue;
+              const opt = new Option(`${resource.title} · ${resource.type}`, resource._id);
+              opt.selected = picker === target;
+              picker.append(opt);
+              picker.size = Math.min(5, Math.max(picker.options.length, 2));
+            }
+            extrasForm.querySelector(".admin-paste-no-resources")?.remove();
+          },
+        }), "is-secondary");
+      add.classList.add("admin-paste-add-resource");
+      select.dataset.type = type || "";
+      select.closest(".admin-field").after(add);
+      return [key, select];
+    });
+    if (!resources.length) extrasForm.prepend(el("p", "admin-muted admin-paste-no-resources", "No resources yet. Use the add buttons below to paste a link or upload a file."));
     extras.append(extrasForm);
     if (resourcePickers.some(([key]) => job[key]?.length)) extras.open = true;
     // When the recruiter has no board yet, admins can create it here.
@@ -1961,7 +1988,9 @@
       content.append(notice(error.message, "is-error"));
     }
   }
-  function openResourceDialog(item = {}) {
+  // options.type presets the resource type; options.onSaved(resource) replaces
+  // the list refresh, so other forms (the job form) can pick the new resource.
+  function openResourceDialog(item = {}, options = {}) {
     const dialog = el("dialog", "admin-dialog"),
       form = el("form", "admin-job-form");
     form.append(el("h2", "", item._id ? "Edit Resource" : "Add Resource"));
@@ -1980,7 +2009,7 @@
       ["Other", "OTHER"],
       ["How to Apply (legacy)", "HOW_TO_APPLY"],
     ].forEach(([label, value]) => type.append(new Option(label, value)));
-    type.value = item.type || "SYLLABUS";
+    type.value = item.type || options.type || "SYLLABUS";
     typeWrap.append(type);
     form.append(typeWrap);
     field(
@@ -2088,7 +2117,7 @@
       }
       save.disabled = true;
       save.textContent = isUpload ? "Uploading…" : "Saving…";
-      let cloudReceipt;
+      let cloudReceipt, saved;
       try {
         if (isUpload && selectedFile) {
           const metadata = {
@@ -2125,7 +2154,7 @@
             version: cloudResult.version,
             signature: cloudResult.signature,
           };
-          await api("/resources/upload", {
+          saved = await api("/resources/upload", {
             method: "POST",
             body: JSON.stringify({
               ...metadata,
@@ -2133,7 +2162,7 @@
             }),
           });
         } else if (isUpload && item._id) {
-          await api(`/resources/${item._id}`, {
+          saved = await api(`/resources/${item._id}`, {
             method: "PATCH",
             body: JSON.stringify({
               title: values.title,
@@ -2152,17 +2181,18 @@
             externalUrl: values.externalUrl,
             url: values.externalUrl,
           };
-          await api(item._id ? `/resources/${item._id}` : "/resources", {
+          saved = await api(item._id ? `/resources/${item._id}` : "/resources", {
             method: item._id ? "PATCH" : "POST",
             body: JSON.stringify(payload),
           });
         }
-        state.resourceMessage =
+        if (!options.onSaved) state.resourceMessage =
           isUpload && selectedFile
             ? "Resource uploaded successfully."
             : "Resource saved successfully.";
         dialog.close();
-        if (state.user.role === "AUTHOR") await renderAuthorResources();
+        if (options.onSaved) options.onSaved(saved?.data);
+        else if (state.user.role === "AUTHOR") await renderAuthorResources();
         else await renderResources();
       } catch (error) {
         if (cloudReceipt) {
@@ -2177,6 +2207,7 @@
         save.textContent = "Save Resource";
       }
     });
+    dialog.append(form);
     root.append(dialog);
     dialog.showModal();
     dialog.addEventListener("close", () => dialog.remove(), { once: true });
