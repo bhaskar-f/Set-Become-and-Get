@@ -1,0 +1,31 @@
+      <section class="tool-panel" id="panel-topic">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="topicFile" type="file" accept="application/pdf" class="visually-hidden" />
+            <span class="tool-drop-empty" id="topicEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><circle cx="20" cy="22" r="3"></circle><path d="M14 36l8-8 5 5 4-4 5 7"></path></svg>
+              <strong data-t="pdfPick">Choose a PDF</strong>
+              <span data-t="topicPickHint">Each page becomes a picture, for forms that accept only JPG.</span>
+            </span>
+            <span class="tool-drop-info" id="topicInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="topicFormat">PICTURE TYPE</span>
+            <div class="tool-chips" role="group" aria-label="Picture type">
+              <button type="button" class="tool-chip" data-format="jpeg" aria-pressed="true">JPG</button>
+              <button type="button" class="tool-chip" data-format="png" aria-pressed="false">PNG</button>
+            </div>
+            <span class="tool-result-label" data-t="topicQuality">SHARPNESS</span>
+            <div class="tool-chips" role="group" aria-label="Sharpness">
+              <button type="button" class="tool-chip" data-dpi="100" aria-pressed="false" data-t="dpiSmall">Small file</button>
+              <button type="button" class="tool-chip" data-dpi="150" aria-pressed="true" data-t="dpiNormal">Normal</button>
+              <button type="button" class="tool-chip" data-dpi="300" aria-pressed="false" data-t="dpiPrint">For printing</button>
+            </div>
+            <label class="tool-field"><span data-t="topicPages">Pages (empty means all)</span><input id="topicRange" type="text" inputmode="numeric" autocomplete="off" placeholder="1-3, 5" /></label>
+            <button type="button" class="tool-action" id="topicRun" disabled data-t="topicRun">Make pictures</button>
+            <p id="topicStatus"></p>
+            <a class="tool-download" id="topicDownload" download hidden data-t="downloadImage">Download picture</a>
+          </section>
+        </div>
+        <p class="tool-note" data-t="topicNote">Several pages come together in one ZIP file. To fit a size limit, open the picture in the Photo and signature tool afterwards.</p>
+      </section>

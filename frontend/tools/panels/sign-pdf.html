@@ -1,0 +1,52 @@
+      <section class="tool-panel" id="panel-sign">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="signFile" type="file" accept="application/pdf" class="visually-hidden" />
+            <span class="tool-drop-empty" id="signEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><path d="M15 34c3-6 5-6 6-2s3 4 5 0 3-3 7 0"></path></svg>
+              <strong data-t="pdfPick">Choose a PDF</strong>
+              <span data-t="signPickHint">An application form, an affidavit or a declaration.</span>
+            </span>
+            <span class="tool-drop-info" id="signInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="signYour">YOUR SIGNATURE</span>
+            <div class="tool-chips" role="group" aria-label="Signature">
+              <button type="button" class="tool-chip" data-sign="draw" aria-pressed="true" data-t="signDraw">Draw</button>
+              <button type="button" class="tool-chip" data-sign="image" aria-pressed="false" data-t="signImage">Photo of signature</button>
+              <button type="button" class="tool-chip" data-sign="type" aria-pressed="false" data-t="signType">Type name</button>
+            </div>
+            <div class="sign-source" data-source="draw">
+              <canvas class="sign-pad" id="signPad" width="600" height="200" aria-label="Signature pad" data-t-aria="signPadAria"></canvas>
+              <div class="tool-chips">
+                <button type="button" class="tool-chip" id="signClear" data-t="signClear">Clear</button>
+                <button type="button" class="tool-chip" data-ink="#111111" aria-pressed="true" data-t="inkBlack">Black</button>
+                <button type="button" class="tool-chip" data-ink="#1a3fa6" aria-pressed="false" data-t="inkBlue">Blue</button>
+              </div>
+            </div>
+            <div class="sign-source" data-source="image" hidden>
+              <label class="tool-drop tool-drop-small">
+                <input id="signImageFile" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
+                <span class="tool-drop-empty" id="signImageEmpty"><strong data-t="signImagePick">Choose a photo of your signature</strong><span data-t="signImageHint">Sign on white paper and take a clear photo.</span></span>
+                <img id="signImagePreview" alt="" hidden />
+              </label>
+              <label class="tool-check"><input type="checkbox" id="signWhite" checked /> <span data-t="signRemoveWhite">Make the white paper see-through</span></label>
+            </div>
+            <div class="sign-source" data-source="type" hidden>
+              <label class="tool-field"><span data-t="signName">Your name</span><input id="signName" type="text" autocomplete="name" /></label>
+            </div>
+            <button type="button" class="tool-action" id="signUse" disabled data-t="signUse">Place on the page</button>
+            <p id="signStatus"></p>
+            <a class="tool-download" id="signDownload" download hidden data-t="downloadPdf">Download PDF</a>
+          </section>
+        </div>
+        <section class="page-editor" id="signEditor" hidden>
+          <div class="page-nav" id="signNav"></div>
+          <div class="page-stage-host" id="signStage"></div>
+          <div class="page-actions">
+              <label class="tool-check" id="signAllField" hidden><input type="checkbox" id="signAll" /> <span data-t="signAll">Put it in the same place on every page</span></label>
+              <button type="button" class="tool-action" id="signRun" hidden data-t="signRun">Sign PDF</button>
+          </div>
+        </section>
+        <p class="tool-note" data-t="signNote">Drag the signature into place and use the corner to change its size. This adds a picture of your signature. It is not a digital (DSC) signature.</p>
+      </section>

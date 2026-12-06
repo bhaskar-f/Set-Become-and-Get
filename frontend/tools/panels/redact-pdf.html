@@ -1,0 +1,28 @@
+      <section class="tool-panel" id="panel-redact">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="redactFile" type="file" accept="application/pdf" class="visually-hidden" />
+            <span class="tool-drop-empty" id="redactEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><rect x="15" y="19" width="18" height="6" fill="currentColor"></rect><path d="M15 31h18M15 36h10"></path></svg>
+              <strong data-t="pdfPick">Choose a PDF</strong>
+              <span data-t="redactPickHint">For example an Aadhaar card, bank statement or marksheet.</span>
+            </span>
+            <span class="tool-drop-info" id="redactInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="redactLabel">HIDE PARTS</span>
+            <p class="tool-waiting" id="redactSummary" data-t="redactHow">Drag on the page to draw a black box over what you want to hide. Tap a box to remove it.</p>
+            <p id="redactStatus"></p>
+            <a class="tool-download" id="redactDownload" download hidden data-t="downloadPdf">Download PDF</a>
+          </section>
+        </div>
+        <section class="page-editor" id="redactEditor" hidden>
+          <div class="page-nav" id="redactNav"></div>
+          <div class="page-stage-host" id="redactStage"></div>
+          <div class="page-actions">
+              <button type="button" class="tool-chip" id="redactClear" disabled data-t="redactClear">Remove boxes on this page</button>
+              <button type="button" class="tool-action" id="redactRun" disabled data-t="redactRun">Hide and save PDF</button>
+          </div>
+        </section>
+        <p class="tool-note" data-t="redactNote">Pages with black boxes are saved as pictures, so the hidden text is really gone from the file and cannot be copied back. Text on those pages can no longer be selected.</p>
+      </section>

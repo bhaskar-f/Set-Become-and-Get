@@ -37,7 +37,7 @@ function buildToolPages({ root, output, canonicalHost }) {
   fs.mkdirSync(path.join(outDir, 'core'), { recursive: true });
   fs.mkdirSync(path.join(outDir, 'modules'), { recursive: true });
   for (const name of ['registry.js', 'hub.js']) fs.copyFileSync(path.join(toolsDir, name), path.join(outDir, name));
-  for (const name of ['kit.js', 'store.js']) fs.copyFileSync(path.join(toolsDir, 'core', name), path.join(outDir, 'core', name));
+  for (const name of ['kit.js', 'store.js', 'pages.js']) fs.copyFileSync(path.join(toolsDir, 'core', name), path.join(outDir, 'core', name));
 
   const pages = [];
   const hub = registry.url('');
@@ -70,6 +70,8 @@ ${tools.map((tool) => cardHtml(tool, en)).join('\n')}
     const html = fill(template, {
       SLUG: tool.slug, TITLE: escapeHtml(tool.title), DESCRIPTION: escapeHtml(tool.description), CANONICAL: canonical, JSONLD: jsonLd, HUB: hub,
       NAME_KEY: tool.nameKey, NAME: escapeHtml(en(tool.nameKey)), BLURB_KEY: tool.blurbKey, BLURB: escapeHtml(en(tool.blurbKey)), PANEL: panel.trimEnd(),
+      // PDF tools also get the page helpers (background PDF jobs, page pictures, page ranges).
+      PAGES: tool.category === 'pdf' ? '\n    <script defer src="/tools/core/pages.js"></script>' : '',
     });
     fs.mkdirSync(path.join(outDir, tool.slug), { recursive: true });
     fs.writeFileSync(path.join(outDir, tool.slug, 'index.html'), html);

@@ -168,6 +168,155 @@ test('My documents: a saved result appears on the hub and can be reused in anoth
   await context.close();
 });
 
+/* ---------- PDF page tools ---------- */
+const { PDFDocument, StandardFonts } = require('pdf-lib');
+// A PDF of `count` pages, each with its number and the canary marker; optionally with form fields.
+async function pagesPdf(count, { form = false, name = 'canary-pages.pdf' } = {}) {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  for (let index = 0; index < count; index++) doc.addPage([300 + index * 10, 400]).drawText(`${CANARY} page ${index + 1}`, { x: 20, y: 360, size: 14, font });
+  if (form) {
+    doc.getForm().createTextField('applicant.name').addToPage(doc.getPage(0), { x: 20, y: 200, width: 200, height: 24 });
+    doc.getForm().createCheckBox('agree').addToPage(doc.getPage(0), { x: 20, y: 160, width: 16, height: 16 });
+  }
+  return { name, mimeType: 'application/pdf', buffer: Buffer.from(await doc.save({ useObjectStreams: false })) };
+}
+async function downloaded(page, selector) {
+  await page.waitForSelector(`${selector}:not([hidden])`);
+  const download = page.waitForEvent('download');
+  await page.click(selector);
+  const file = await download;
+  return { name: file.suggestedFilename(), bytes: fs.readFileSync(await file.path()) };
+}
+const pageWidths = async (bytes) => (await PDFDocument.load(bytes)).getPages().map((item) => Math.round(item.getWidth()));
+const clean = (page) => { assert.deepEqual(page.violations, []); assert.deepEqual(offSite(page), []); };
+
+test('split PDF: chosen pages, then every page as a ZIP', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/split-pdf/`);
+  await upload(page, '#splitFile', [await pagesPdf(4)]);
+  await page.waitForSelector('#splitPages .page-cell >> nth=3');
+  await page.fill('#splitRange', '2-3');
+  await page.click('#splitRun');
+  const one = await downloaded(page, '#splitDownload');
+  assert.equal(one.name, 'canary-pages-pages.pdf');
+  assert.deepEqual(await pageWidths(one.bytes), [310, 320]);
+  await page.click('[data-split="each"]');
+  await page.click('#splitRun');
+  const zip = await downloaded(page, '#splitDownload');
+  assert.equal(zip.name, 'canary-pages-split.zip');
+  assert.equal(Object.keys(require('fflate').unzipSync(zip.bytes)).length, 4);
+  clean(page);
+  await context.close();
+});
+
+test('organize PDF: remove, move and turn pages', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/organize-pdf/`);
+  await upload(page, '#organizeFile', [await pagesPdf(3)]);
+  await page.waitForSelector('#organizePages .page-cell >> nth=2');
+  await page.click('#organizePages .page-cell >> nth=0 >> button[title="Remove"]');
+  await page.click('#organizePages .page-cell >> nth=2 >> button[title="Move earlier"]');
+  await page.click('#organizePages .page-cell >> nth=1 >> button[title="Turn right"]');
+  await page.click('#organizeRun');
+  const result = await downloaded(page, '#organizeDownload');
+  const doc = await PDFDocument.load(result.bytes);
+  assert.deepEqual(doc.getPages().map((item) => [Math.round(item.getWidth()), item.getRotation().angle]), [[320, 90], [310, 0]]);
+  clean(page);
+  await context.close();
+});
+
+test('PDF to JPG: a page becomes a picture', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/pdf-to-jpg/`);
+  await upload(page, '#topicFile', [await pagesPdf(2)]);
+  await page.waitForFunction(() => !document.querySelector('#topicRun').disabled);
+  await page.fill('#topicRange', '2');
+  await page.click('#topicRun');
+  const picture = await downloaded(page, '#topicDownload');
+  assert.equal(picture.name, 'canary-pages-page-2.jpg');
+  assert.equal(picture.bytes[0], 0xff);
+  assert.equal(picture.bytes[1], 0xd8);
+  clean(page);
+  await context.close();
+});
+
+test('sign PDF: draw a signature and place it on the page', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/sign-pdf/`);
+  await upload(page, '#signFile', [await pagesPdf(1)]);
+  await page.waitForSelector('#signStage canvas');
+  const pad = await page.locator('#signPad').boundingBox();
+  await page.mouse.move(pad.x + 30, pad.y + 60);
+  await page.mouse.down();
+  for (let step = 1; step <= 10; step++) await page.mouse.move(pad.x + 30 + step * 25, pad.y + 60 + (step % 2) * 30);
+  await page.mouse.up();
+  await page.click('#signUse');
+  await page.waitForSelector('#signStage .page-box img');
+  await page.click('#signRun');
+  const signed = await downloaded(page, '#signDownload');
+  assert.equal(signed.name, 'canary-pages-signed.pdf');
+  const doc = await PDFDocument.load(signed.bytes);
+  assert.ok(doc.getPage(0).node.Resources().lookup(require('pdf-lib').PDFName.of('XObject')), 'the signature picture is on the page');
+  clean(page);
+  await context.close();
+});
+
+test('fill PDF: type into the form and save', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/fill-pdf/`);
+  await upload(page, '#fillFile', [await pagesPdf(1, { form: true })]);
+  await page.waitForSelector('#fillFields:not([hidden])');
+  await page.fill('#fillField0', 'Asha Devi');
+  await page.check('#fillField1');
+  await page.click('#fillRun');
+  const filled = await downloaded(page, '#fillDownload');
+  const form = (await PDFDocument.load(filled.bytes)).getForm();
+  assert.equal(form.getTextField('applicant.name').getText(), 'Asha Devi');
+  assert.equal(form.getCheckBox('agree').isChecked(), true);
+  clean(page);
+  await context.close();
+});
+
+test('edit PDF: page numbers and a watermark', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/edit-pdf/?mode=numbers`);
+  await upload(page, '#editFile', [await pagesPdf(2)]);
+  await page.waitForSelector('#editStage canvas');
+  await page.click('#editAddNumbers');
+  await page.waitForSelector('#editDownload:not([hidden])');
+  await page.click('[data-edit="watermark"]');
+  await page.fill('#editWatermark', 'Copy for verification only');
+  await page.click('#editAddWatermark');
+  await page.waitForFunction(() => /Watermark/.test(document.querySelector('#editStatus').textContent));
+  const edited = await downloaded(page, '#editDownload');
+  assert.deepEqual(await pageWidths(edited.bytes), [300, 310]);
+  clean(page);
+  await context.close();
+});
+
+test('hide parts: the hidden text is gone from the file', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/redact-pdf/`);
+  const source = canaryPdf();
+  assert.ok(source.buffer.toString('latin1').includes(CANARY));
+  await upload(page, '#redactFile', [source]);
+  await page.waitForSelector('#redactStage canvas');
+  const stage = await page.locator('#redactStage .page-stage-layer').boundingBox();
+  await page.mouse.move(stage.x + 2, stage.y + 2);
+  await page.mouse.down();
+  await page.mouse.move(stage.x + stage.width * 0.95, stage.y + stage.height * 0.9, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForFunction(() => !document.querySelector('#redactRun').disabled);
+  await page.click('#redactRun');
+  const hidden = await downloaded(page, '#redactDownload');
+  assert.equal(hidden.name, 'canary-hidden.pdf');
+  assert.deepEqual(await pageWidths(hidden.bytes), [300]);
+  assert.ok(!hidden.bytes.toString('latin1').includes(CANARY), 'the text under the box must be removed from the file');
+  clean(page);
+  await context.close();
+});
+
 test('old /tools/#tab links open the tool page', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/#compress`);

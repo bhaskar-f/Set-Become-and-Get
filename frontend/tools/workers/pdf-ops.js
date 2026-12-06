@@ -1,0 +1,173 @@
+/* PDF operations for the file tools. Bundled by build.js into /tools/workers/pdf.worker.js and run in a
+   background thread, so a large PDF never freezes the page. Plain functions on bytes, so tests can run
+   them in Node. Nothing here touches the network. */
+const { PDFDocument, PDFName, PDFBool, degrees, PDFTextField, PDFCheckBox, PDFDropdown, PDFRadioGroup, PDFOptionList } = require('pdf-lib');
+const { zipSync } = require('fflate');
+
+class ToolError extends Error {
+  constructor(code, message) { super(message || code); this.code = code; }
+}
+
+async function load(bytes) {
+  try {
+    return await PDFDocument.load(bytes, { updateMetadata: false });
+  } catch (error) {
+    if (/encrypt/i.test(`${error.name} ${error.message}`)) throw new ToolError('locked');
+    throw new ToolError('unreadable', error.message);
+  }
+}
+const save = (doc) => doc.save({ useObjectStreams: true });
+
+// What a page looks like on screen: the crop box, turned by the page's rotation.
+function pageView(page) {
+  const box = page.getCropBox();
+  const rotation = ((page.getRotation().angle % 360) + 360) % 360;
+  const turned = rotation === 90 || rotation === 270;
+  return { box, rotation, width: turned ? box.height : box.width, height: turned ? box.width : box.height };
+}
+
+/* A rectangle given on the page as the reader sees it (0–1 from the top left: u, v, w, h) becomes the
+   place to draw an upright picture in the page's own coordinates, whatever the page's rotation. */
+function placeOnPage(page, rect) {
+  const { box, rotation, width: DW, height: DH } = pageView(page);
+  const dx = rect.u * DW, dy = rect.v * DH, dw = rect.w * DW, dh = rect.h * DH;
+  const { x: x0, y: y0, width: W, height: H } = box;
+  switch (rotation) {
+    case 90: return { x: x0 + dy + dh, y: y0 + dx, width: dw, height: dh, rotate: degrees(90) };
+    case 180: return { x: x0 + W - dx, y: y0 + dy + dh, width: dw, height: dh, rotate: degrees(180) };
+    case 270: return { x: x0 + W - dy - dh, y: y0 + H - dx, width: dw, height: dh, rotate: degrees(270) };
+    default: return { x: x0 + dx, y: y0 + H - dy - dh, width: dw, height: dh, rotate: degrees(0) };
+  }
+}
+
+const isPng = (bytes) => bytes[0] === 0x89 && bytes[1] === 0x50;
+
+function describeField(field) {
+  const name = field.getName();
+  if (field instanceof PDFTextField) return { name, type: 'text', value: field.getText() || '', multiline: field.isMultiline(), maxLength: field.getMaxLength() ?? null };
+  if (field instanceof PDFCheckBox) return { name, type: 'checkbox', value: field.isChecked() };
+  if (field instanceof PDFDropdown) return { name, type: 'dropdown', value: field.getSelected()[0] || '', options: field.getOptions() };
+  if (field instanceof PDFOptionList) return { name, type: 'dropdown', value: field.getSelected()[0] || '', options: field.getOptions() };
+  if (field instanceof PDFRadioGroup) return { name, type: 'radio', value: field.getSelected() || '', options: field.getOptions() };
+  return { name, type: 'other' };
+}
+
+const ops = {
+  async info(bytes) {
+    const doc = await load(bytes);
+    let fields = [];
+    try { fields = doc.getForm().getFields().map(describeField).filter((field) => field.type !== 'other'); } catch { /* no form */ }
+    return {
+      pages: doc.getPages().map((page) => { const view = pageView(page); return { width: view.width, height: view.height, rotation: view.rotation }; }),
+      fields,
+      signed: new TextDecoder('latin1').decode(bytes).includes('/ByteRange'),
+    };
+  },
+
+  // groups: lists of 0-based page numbers. One group gives one PDF; several give a zip of PDFs.
+  async split(bytes, { groups, baseName = 'document' }) {
+    const source = await load(bytes);
+    const count = source.getPageCount();
+    if (!groups.length || groups.some((group) => !group.length || group.some((index) => !Number.isInteger(index) || index < 0 || index >= count))) throw new ToolError('pages');
+    const outputs = [];
+    for (const group of groups) {
+      const doc = await PDFDocument.create();
+      (await doc.copyPages(source, group)).forEach((page) => doc.addPage(page));
+      outputs.push(await save(doc));
+    }
+    if (outputs.length === 1) return { kind: 'pdf', bytes: outputs[0], pages: groups[0].length };
+    const label = (group) => (group.length === 1 ? `${group[0] + 1}` : `${group[0] + 1}-${group[group.length - 1] + 1}`);
+    const files = {};
+    groups.forEach((group, index) => { files[`${baseName}-page-${label(group)}.pdf`] = [outputs[index], { level: 0 }]; });
+    return { kind: 'zip', bytes: zipSync(files), files: outputs.length };
+  },
+
+  // order: [{ index, rotate }] in the new order; rotate is added to the page's own rotation.
+  async organize(bytes, { order }) {
+    const source = await load(bytes);
+    const count = source.getPageCount();
+    if (!order.length || order.some(({ index, rotate }) => !Number.isInteger(index) || index < 0 || index >= count || rotate % 90 !== 0)) throw new ToolError('pages');
+    const doc = await PDFDocument.create();
+    const pages = await doc.copyPages(source, order.map(({ index }) => index));
+    pages.forEach((page, position) => {
+      const turn = order[position].rotate || 0;
+      if (turn) page.setRotation(degrees((((page.getRotation().angle + turn) % 360) + 360) % 360));
+      doc.addPage(page);
+    });
+    return { kind: 'pdf', bytes: await save(doc), pages: pages.length };
+  },
+
+  // stamps: [{ page (0-based), image (PNG or JPG bytes), rect: { u, v, w, h }, opacity }]
+  async stamp(bytes, { stamps }) {
+    const doc = await load(bytes);
+    const pages = doc.getPages();
+    const embedded = new Map();
+    for (const stamp of stamps) {
+      const page = pages[stamp.page];
+      if (!page) throw new ToolError('pages');
+      let image = embedded.get(stamp.image);
+      if (!image) {
+        image = isPng(stamp.image) ? await doc.embedPng(stamp.image) : await doc.embedJpg(stamp.image);
+        embedded.set(stamp.image, image);
+      }
+      page.drawImage(image, { ...placeOnPage(page, stamp.rect), opacity: stamp.opacity ?? 1 });
+    }
+    return { kind: 'pdf', bytes: await save(doc), pages: pages.length };
+  },
+
+  // values: { fieldName: string | boolean }. Text the standard PDF fonts cannot show (Hindi, Bengali) is
+  // kept and left for the PDF reader to draw; flattening such a form is not possible here.
+  async fill(bytes, { values, flatten }) {
+    const doc = await load(bytes);
+    const form = doc.getForm();
+    for (const field of form.getFields()) {
+      const name = field.getName();
+      if (!(name in values)) continue;
+      const value = values[name];
+      if (field instanceof PDFTextField) field.setText(String(value ?? ''));
+      else if (field instanceof PDFCheckBox) (value ? field.check() : field.uncheck());
+      else if ((field instanceof PDFDropdown || field instanceof PDFOptionList) && value) field.select(String(value));
+      else if (field instanceof PDFRadioGroup && value) field.select(String(value));
+    }
+    try {
+      if (flatten) form.flatten();
+      return { kind: 'pdf', bytes: await doc.save({ useObjectStreams: true }), flattened: Boolean(flatten) };
+    } catch (error) {
+      if (!/WinAnsi|cannot encode/i.test(error.message)) throw error;
+      if (flatten) throw new ToolError('flattenScript');
+      form.acroForm.dict.set(PDFName.of('NeedAppearances'), PDFBool.True);
+      return { kind: 'pdf', bytes: await doc.save({ useObjectStreams: true, updateFieldAppearances: false }), flattened: false, readerDraws: true };
+    }
+  },
+
+  /* Hidden parts: each listed page is replaced by a picture of itself with the boxes painted over (made by
+     the page), so the hidden text is gone from the file, not just covered. Other pages are copied as they are. */
+  async replacePages(bytes, { pages: replaced }) {
+    const source = await load(bytes);
+    const count = source.getPageCount();
+    const byIndex = new Map(replaced.map((item) => [item.index, item]));
+    if ([...byIndex.keys()].some((index) => !Number.isInteger(index) || index < 0 || index >= count)) throw new ToolError('pages');
+    const doc = await PDFDocument.create();
+    // Copy only the pages that stay. A copied page is written into the file even if it is never added,
+    // so copying a hidden page would leave its text in the result.
+    const keptIndices = source.getPageIndices().filter((index) => !byIndex.has(index));
+    const copies = await doc.copyPages(source, keptIndices);
+    const kept = new Map(keptIndices.map((index, position) => [index, copies[position]]));
+    for (let index = 0; index < count; index++) {
+      const item = byIndex.get(index);
+      if (!item) { doc.addPage(kept.get(index)); continue; }
+      const { width, height } = pageView(source.getPage(index));
+      const image = isPng(item.image) ? await doc.embedPng(item.image) : await doc.embedJpg(item.image);
+      doc.addPage([width, height]).drawImage(image, { x: 0, y: 0, width, height });
+    }
+    return { kind: 'pdf', bytes: await save(doc), pages: count };
+  },
+
+  async zip(_, { files }) {
+    const entries = {};
+    for (const { name, bytes } of files) entries[name] = [bytes, { level: 0 }];
+    return { kind: 'zip', bytes: zipSync(entries), files: files.length };
+  },
+};
+
+module.exports = { ops, placeOnPage, pageView, ToolError };

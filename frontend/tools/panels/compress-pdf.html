@@ -17,6 +17,12 @@
               <button type="button" class="tool-chip" data-level="strong" aria-pressed="false" data-t="levelStrong">Strong</button>
             </div>
             <label class="tool-field"><span data-t="keepUnder">Keep under (KB, optional)</span><input id="compressTarget" type="number" min="20" max="20000" inputmode="numeric" placeholder="300" /></label>
+            <div class="tool-chips" role="group" aria-label="Common upload limits">
+              <button type="button" class="tool-chip" data-target-kb="100" aria-pressed="false">100 KB</button>
+              <button type="button" class="tool-chip" data-target-kb="200" aria-pressed="false">200 KB</button>
+              <button type="button" class="tool-chip" data-target-kb="500" aria-pressed="false">500 KB</button>
+              <button type="button" class="tool-chip" data-target-kb="1000" aria-pressed="false">1 MB</button>
+            </div>
             <button type="button" class="tool-action" id="compressRun" disabled data-t="compressRun">Compress PDF</button>
             <p id="compressStatus"></p>
             <div class="compress-ask" id="compressAsk" role="alert" hidden>
