@@ -34,12 +34,14 @@ test('every tool in the registry has a panel, a module and a built page', () => 
     assert.ok(registry.CATEGORIES.some((category) => category.id === tool.category), `${tool.slug} has an unknown category`);
     assert.ok(tool.title.length <= 70, `${tool.slug} title is long for search results`);
     assert.ok(tool.description.length >= 70 && tool.description.length <= 170, `${tool.slug} description should be 70–170 characters`);
-    for (const file of [path.join('tools', 'panels', `${tool.slug}.html`), path.join('tools', 'modules', `${tool.slug}.js`)])
+    const source = tool.base || tool.slug;
+    if (tool.base) assert.ok(registry.find(tool.base) && !registry.find(tool.base).base, `${tool.slug} must reuse a tool that has its own panel`);
+    for (const file of [path.join('tools', 'panels', `${source}.html`), path.join('tools', 'modules', `${source}.js`)])
       assert.ok(fs.existsSync(path.join(root, file)), `${file} is missing`);
     const html = fs.readFileSync(path.join(publicDir, 'tools', tool.slug, 'index.html'), 'utf8');
     assert.doesNotMatch(html, /\{\{\w+\}\}/, `${tool.slug} page has an unfilled template value`);
     assert.match(html, new RegExp(`<link rel="canonical" href="https://www\\.setbget\\.in/tools/${tool.slug}/" />`));
-    assert.match(html, new RegExp(`src="/tools/modules/${tool.slug}\\.js\\?v=[0-9a-f]{10}"`), 'tool script must carry a content version');
+    assert.match(html, new RegExp(`src="/tools/modules/${source}\\.js\\?v=[0-9a-f]{10}"`), 'tool script must carry a content version');
     assert.match(html, /data-local-only/);
     assert.doesNotMatch(html, /rel="preconnect"/, 'tools pages must not open connections to other hosts');
     assert.ok(JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]).name);
@@ -53,14 +55,14 @@ test('every tool in the registry has a panel, a module and a built page', () => 
 test('every tool text key exists in English, Hindi and Bengali', () => {
   const keys = new Set(registry.CATEGORIES.map((category) => category.nameKey));
   for (const tool of registry.TOOLS) { keys.add(tool.nameKey); keys.add(tool.blurbKey); }
-  const markup = [path.join('tools', 'index.html'), path.join('tools', 'tool.html'), ...registry.TOOLS.map((tool) => path.join('tools', 'panels', `${tool.slug}.html`))]
+  const markup = [path.join('tools', 'index.html'), path.join('tools', 'tool.html'), ...registry.TOOLS.filter((tool) => !tool.base).map((tool) => path.join('tools', 'panels', `${tool.slug}.html`))]
     .map((file) => fs.readFileSync(path.join(root, file), 'utf8')).join('\n');
   for (const [, key] of markup.matchAll(/data-t(?:-placeholder|-aria)?="([^"{]+)"/g)) keys.add(key);
-  const scripts = ['kit.js', 'store.js', 'pages.js'].map((name) => path.join('tools', 'core', name)).concat(['hub.js', ...registry.TOOLS.map((tool) => path.join('modules', `${tool.slug}.js`))].map((name) => path.join('tools', name)))
+  const scripts = ['kit.js', 'store.js', 'pages.js', 'images.js'].map((name) => path.join('tools', 'core', name)).concat(['hub.js', ...registry.TOOLS.filter((tool) => !tool.base).map((tool) => path.join('modules', `${tool.slug}.js`))].map((name) => path.join('tools', name)))
     .map((file) => fs.readFileSync(path.join(root, file), 'utf8')).join('\n');
   for (const [, key] of scripts.matchAll(/\bT\("([\w.]+)"/g)) keys.add(key);
   for (const [, key] of scripts.matchAll(/dataset\.t = "([\w.]+)"/g)) keys.add(key);
-  for (const kind of ['photo', 'signature', 'document']) keys.add(`docKind_${kind}`);
+  for (const kind of ['photo', 'signature', 'thumb', 'document']) keys.add(`docKind_${kind}`);
   assert.ok(keys.size > 60);
   for (const locale of ['en', 'hi', 'bn']) {
     const i18n = textFor(locale);

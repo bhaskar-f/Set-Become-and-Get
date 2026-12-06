@@ -37,7 +37,7 @@ function buildToolPages({ root, output, canonicalHost }) {
   fs.mkdirSync(path.join(outDir, 'core'), { recursive: true });
   fs.mkdirSync(path.join(outDir, 'modules'), { recursive: true });
   for (const name of ['registry.js', 'hub.js']) fs.copyFileSync(path.join(toolsDir, name), path.join(outDir, name));
-  for (const name of ['kit.js', 'store.js', 'pages.js']) fs.copyFileSync(path.join(toolsDir, 'core', name), path.join(outDir, 'core', name));
+  for (const name of ['kit.js', 'store.js', 'pages.js', 'images.js']) fs.copyFileSync(path.join(toolsDir, 'core', name), path.join(outDir, 'core', name));
 
   const pages = [];
   const hub = registry.url('');
@@ -58,8 +58,10 @@ ${tools.map((tool) => cardHtml(tool, en)).join('\n')}
   const template = fs.readFileSync(path.join(toolsDir, 'tool.html'), 'utf8');
   for (const tool of registry.TOOLS) {
     if (!/^[a-z0-9-]+$/.test(tool.slug)) throw new Error(`Tool slug "${tool.slug}" must use only a-z, 0-9 and -.`);
-    const panel = fs.readFileSync(path.join(toolsDir, 'panels', `${tool.slug}.html`), 'utf8');
-    fs.copyFileSync(path.join(toolsDir, 'modules', `${tool.slug}.js`), path.join(outDir, 'modules', `${tool.slug}.js`));
+    // A tool can reuse another tool's panel and script (base), with its own page, name and presets.
+    const source = tool.base || tool.slug;
+    const panel = fs.readFileSync(path.join(toolsDir, 'panels', `${source}.html`), 'utf8');
+    fs.copyFileSync(path.join(toolsDir, 'modules', `${source}.js`), path.join(outDir, 'modules', `${source}.js`));
     const canonical = `${canonicalHost}${registry.url(tool.slug)}`;
     const jsonLd = JSON.stringify({
       '@context': 'https://schema.org', '@type': 'WebApplication', name: tool.title, url: canonical,
@@ -71,7 +73,10 @@ ${tools.map((tool) => cardHtml(tool, en)).join('\n')}
       SLUG: tool.slug, TITLE: escapeHtml(tool.title), DESCRIPTION: escapeHtml(tool.description), CANONICAL: canonical, JSONLD: jsonLd, HUB: hub,
       NAME_KEY: tool.nameKey, NAME: escapeHtml(en(tool.nameKey)), BLURB_KEY: tool.blurbKey, BLURB: escapeHtml(en(tool.blurbKey)), PANEL: panel.trimEnd(),
       // PDF tools also get the page helpers (background PDF jobs, page pictures, page ranges).
-      PAGES: tool.category === 'pdf' ? '\n    <script defer src="/tools/core/pages.js"></script>' : '',
+      // Helpers by kind of tool: page tools for PDFs (and any tool that asks for them), picture helpers for images.
+      HELPERS: [...new Set([...(tool.category === 'pdf' ? ['pages'] : []), ...(tool.category === 'image' ? ['images'] : []), ...(tool.uses || [])])]
+        .map((name) => `\n    <script defer src="/tools/core/${name}.js"></script>`).join(''),
+      MODULE: source,
     });
     fs.mkdirSync(path.join(outDir, tool.slug), { recursive: true });
     fs.writeFileSync(path.join(outDir, tool.slug, 'index.html'), html);

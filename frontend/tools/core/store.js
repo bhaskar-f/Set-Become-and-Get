@@ -5,7 +5,7 @@
 (() => {
   const NAME = "setbget-tools";
   const STORE = "documents";
-  const KINDS = ["photo", "signature", "document"];
+  const KINDS = ["photo", "signature", "thumb", "document"];
   let opening = null;
 
   function open() {

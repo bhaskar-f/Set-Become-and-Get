@@ -1,6 +1,9 @@
 // Photo and signature resizer. Runs in this browser; the picture is never uploaded.
 (() => {
 const { T, $, $$, kb, toBlob, debounce, setUrl, loadImage, loadPdfLibrary, loadPdfJs, clearPreview, showImagePreview, showPdfPreview, dropTarget, offerSave, param, textParam, dateParam } = window.SetBGetToolKit;
+const { withDpi } = window.SetBGetImages;
+// The thumb impression page uses this same tool, opened on thumb impressions.
+const onThumbPage = document.body.dataset.tool === "thumb-resize";
 
 const PRESETS = {
   photo: [
@@ -13,8 +16,12 @@ const PRESETS = {
     { id: "s-b", tag: "presetCommon", w: 350, h: 150, min: 10, max: 20 },
     { id: "s-c", tag: "presetLarger", w: 500, h: 200, min: 10, max: 40 },
   ],
+  thumb: [
+    { id: "t-a", tag: "presetCommon", w: 240, h: 240, min: 20, max: 50 },
+    { id: "t-b", tag: "presetCommon", w: 200, h: 230, min: 10, max: 20 },
+  ],
 };
-const resize = { kind: "photo", fit: "fill", image: null, posX: 0.5, posY: 0.5 };
+const resize = { kind: onThumbPage ? "thumb" : "photo", fit: "fill", image: null, posX: 0.5, posY: 0.5 };
 const presetSelect = $("#resizePreset");
 const fields = { w: $("#resizeWidth"), h: $("#resizeHeight"), min: $("#resizeMin"), max: $("#resizeMax") };
 const presetLabel = (preset) => `${T(preset.tag)}: ${preset.w} × ${preset.h} px, ${preset.min}–${preset.max} KB`;
@@ -110,11 +117,12 @@ async function runResize() {
     const sharpest = await toBlob(canvas, "image/jpeg", 1);
     if (sharpest.size <= r.max * 1024) best = sharpest;
   }
+  best = await withDpi(best, Number($("#resizeDpi").value) || 0);
   const size = kb(best.size);
   const fits = size >= r.min && size <= r.max;
   const url = setUrl("resize", best);
   $("#resizeKb").textContent = size;
-  $("#resizeDims").textContent = `${r.w} × ${r.h} px · JPG`;
+  $("#resizeDims").textContent = `${r.w} × ${r.h} px · JPG${$("#resizeDpi").value ? ` · ${$("#resizeDpi").value} DPI` : ""}`;
   const scaleMax = Math.max(r.max * 1.6, size * 1.1);
   $("#resizeBand").style.cssText = `left:${(r.min / scaleMax) * 100}%;width:${((r.max - r.min) / scaleMax) * 100}%`;
   $("#resizeNeedle").style.left = `${Math.min(100, (size / scaleMax) * 100)}%`;
@@ -191,6 +199,7 @@ $$("[data-fit]").forEach((chip) => chip.addEventListener("click", () => {
   runResize();
 }));
 $("#resizeZoom").addEventListener("input", () => { layoutCrop(); rerun(); });
+$("#resizeDpi").addEventListener("change", () => runResize());
 dropTarget($("#resizeDrop"), $("#resizeFile"), async ([file]) => {
   try {
     const { image, url } = await loadImage(file);
@@ -217,12 +226,15 @@ dropTarget($("#resizeDrop"), $("#resizeFile"), async ([file]) => {
 });
 // Settings from a job page link, e.g. ?kind=signature&w=140&h=60&min=10&max=20
 {
-  const kind = textParam("kind", ["photo", "signature"]);
+  const kind = textParam("kind", ["photo", "signature", "thumb"]);
   if (kind) {
     resize.kind = kind;
     $$("[data-kind]").forEach((item) => item.setAttribute("aria-pressed", String(item.dataset.kind === kind)));
   }
+  $$("[data-kind]").forEach((item) => item.setAttribute("aria-pressed", String(item.dataset.kind === resize.kind)));
   fillPresets();
+  const dpi = param("dpi", { min: 50, max: 1200 });
+  if ([100, 200, 300].includes(dpi)) $("#resizeDpi").value = String(dpi);
   const asked = { w: param("w", { min: 20, max: 4000 }), h: param("h", { min: 20, max: 4000 }), min: param("min", { min: 1, max: 5000 }), max: param("max", { min: 1, max: 5000 }) };
   if (Object.values(asked).some((value) => value !== null)) {
     for (const [name, value] of Object.entries(asked)) if (value !== null) fields[name].value = Math.round(value);

@@ -3,6 +3,7 @@
           <div class="tool-chips" role="group" aria-label="What are you resizing">
             <button type="button" class="tool-chip" data-kind="photo" aria-pressed="true" data-t="kindPhoto">Photo</button>
             <button type="button" class="tool-chip" data-kind="signature" aria-pressed="false" data-t="kindSignature">Signature</button>
+            <button type="button" class="tool-chip" data-kind="thumb" aria-pressed="false" data-t="kindThumb">Thumb impression</button>
           </div>
           <label class="tool-field"><span data-t="sizeRule">Size rule</span>
             <select id="resizePreset"></select>
@@ -12,6 +13,7 @@
             <label class="tool-field"><span data-t="height">Height (px)</span><input id="resizeHeight" type="number" min="20" max="4000" inputmode="numeric" /></label>
             <label class="tool-field"><span data-t="minKb">Min KB</span><input id="resizeMin" type="number" min="1" max="5000" inputmode="numeric" /></label>
             <label class="tool-field"><span data-t="maxKb">Max KB</span><input id="resizeMax" type="number" min="1" max="5000" inputmode="numeric" /></label>
+            <label class="tool-field"><span data-t="dpiField">DPI (only if the form asks)</span><select id="resizeDpi"><option value="" data-t="dpiAny">Not asked</option><option value="100">100</option><option value="200">200</option><option value="300">300</option></select></label>
           </div>
           <p class="tool-note" data-t="sizeNote">Sizes vary by exam. Always copy the size from the official notice.</p>
         </div>

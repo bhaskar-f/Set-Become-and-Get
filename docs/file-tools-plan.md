@@ -1,6 +1,24 @@
 # File tools — Phase 1 build plan
 
-Status: **Batch A shipped** (PR #42), **Batch B built** (7 Dec 2026, branch `tools-batch-b`). Batches C–D not started.
+Status: **Batch A shipped** (PR #42), **Batch B shipped** (PR #43), **Batch C built** (7 Dec 2026, branch `tools-batch-c`). Batch D not started.
+
+## Batch C: what shipped, and where it differs from the plan below
+
+- New pages: `resize-image` (pixels or cm at a DPI, keep shape, optional KB limit, JPG/PNG/WEBP),
+  `edit-image` (crop, turn, flip, black and white), `set-dpi`, `photo-name-date`, `photo-signature-join`
+  and `thumb-resize`.
+- `thumb-resize` is not a new tool: a registry entry can name a `base` tool and reuse its panel and script.
+  It opens the photo and signature resizer on a new "Thumb impression" kind with its own sizes, at its own
+  address and name for search. My documents has a matching "Thumb impression" kind.
+- Photo and signature resizer: a DPI choice (100 / 200 / 300, or `?dpi=`), written into the JPG.
+- `tools/core/images.js` (loaded on image tool pages): DPI written into the JPG JFIF header or a PNG pHYs
+  chunk without touching the pixels (tested in `frontend/image-tools.test.js`), KB fitting for JPG and
+  WEBP, and text that shrinks to fit (Hindi and Bengali names work).
+- Registry entries can ask for helper scripts with `uses` (crop uses the page stage from `pages.js`).
+- Found in testing: drawing a crop or a hide box cleared the old result first, which moved the page
+  under the finger mid-drag. The page stage now reports when a drag ends, and old results are cleared then.
+- Address-bar presets: resize-image `?unit=cm&dpi=&max=`, set-dpi `?dpi=`, photo-name-date
+  `?w=&h=&min=&max=&date=`, photo-signature-join `?layout=side&w=&h=&min=&max=`.
 
 ## Batch B: what shipped, and where it differs from the plan below
 

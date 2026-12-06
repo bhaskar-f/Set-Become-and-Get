@@ -1,0 +1,47 @@
+/* Image tools: writing and reading DPI in JPG and PNG files without touching the pixels. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const zlib = require('node:zlib');
+const { setDpi, readDpi, crc32 } = require('./tools/core/images.js');
+
+// A 1 × 1 PNG, and a tiny JPG start (SOI + JFIF APP0 + EOI) like the ones browsers write.
+const PNG = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64'));
+const JFIF = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0xff, 0xd9]);
+const NO_JFIF = Uint8Array.from([0xff, 0xd8, 0xff, 0xdb, 0x00, 0x02, 0xff, 0xd9]);
+
+test('crc32 matches zlib', () => {
+  const bytes = Buffer.from('pHYs set become get');
+  assert.equal(crc32(bytes), zlib.crc32(bytes));
+});
+
+test('JPG: DPI written into the JFIF header, nothing else changes', () => {
+  assert.equal(readDpi(JFIF), null);
+  const out = setDpi(JFIF, 300);
+  assert.equal(out.length, JFIF.length);
+  assert.equal(readDpi(out), 300);
+  assert.deepEqual([...out.subarray(18)], [...JFIF.subarray(18)]);
+});
+
+test('JPG without a JFIF header gets one', () => {
+  const out = setDpi(NO_JFIF, 200);
+  assert.equal(out.length, NO_JFIF.length + 18);
+  assert.equal(readDpi(out), 200);
+  assert.deepEqual([...out.subarray(20)], [...NO_JFIF.subarray(2)]);
+});
+
+test('PNG: a valid pHYs chunk after IHDR, replaced on a second write', () => {
+  const once = setDpi(PNG, 300);
+  assert.equal(once.length, PNG.length + 21);
+  assert.equal(readDpi(once), 300);
+  // The chunk sits right after IHDR (8 signature + 25 IHDR bytes) and its CRC is right.
+  assert.equal(Buffer.from(once.subarray(37, 41)).toString('latin1'), 'pHYs');
+  assert.equal(Buffer.from(once).readUInt32BE(50), crc32(once.subarray(37, 50)));
+  const twice = setDpi(once, 200);
+  assert.equal(twice.length, once.length);
+  assert.equal(readDpi(twice), 200);
+});
+
+test('other files are left alone', () => {
+  assert.equal(setDpi(Uint8Array.from([1, 2, 3, 4]), 300), null);
+  assert.equal(readDpi(Uint8Array.from([1, 2, 3, 4])), null);
+});
