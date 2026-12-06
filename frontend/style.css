@@ -4137,3 +4137,4 @@ body.board-details-shell .back-top-wrap { display: none !important; }
 .admin-daily-image img { max-height: 90px; max-width: 160px; object-fit: contain; }
 .admin-daily-image input[type="url"] { flex: 1 1 200px; min-width: 0; padding: 6px; border: 1px solid #bbb; }
 .admin-question-image { display: block; max-width: 100%; max-height: 220px; margin: 6px 0; }
+.admin-paste-add-resource { justify-self: start; margin-top: -4px; font-size: 13px; }
