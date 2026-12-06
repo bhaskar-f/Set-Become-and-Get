@@ -1,0 +1,23 @@
+      <section class="tool-panel" id="panel-excel-viewer">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="viewerFile" type="file" accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="visually-hidden" />
+            <span class="tool-drop-empty" id="viewerEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="36" height="32" rx="2"></rect><path d="M6 18h36M6 28h36M18 8v32M30 8v32"></path></svg>
+              <strong data-t="sheetPick">Choose an Excel or CSV file</strong>
+              <span data-t="sheetPickHint">A .xlsx or .csv file, for example a merit list or result.</span>
+            </span>
+            <span class="tool-drop-info" id="viewerInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="viewerFind">FIND</span>
+            <label class="tool-field" id="viewerSheetField" hidden><span data-t="sheetChoose">Sheet</span><select id="viewerSheet"></select></label>
+            <label class="tool-field"><span data-t="viewerSearch">Name, roll number or any text</span><input id="viewerSearch" type="search" autocomplete="off" disabled /></label>
+            <label class="tool-check"><input type="checkbox" id="viewerHeader" checked /> <span data-t="sheetHeader">The first row is a header</span></label>
+            <p class="tool-waiting" id="viewerSummary" data-t="sheetWaiting">Choose a file to see its rows.</p>
+          </section>
+        </div>
+        <div class="office-table-wrap" id="viewerTable" hidden></div>
+        <button type="button" class="tool-chip" id="viewerMore" hidden data-t="viewerMore">Show more rows</button>
+        <p class="tool-note" data-t="viewerNote">The numbers on the left are the row numbers in the file. Old .xls files cannot be opened here; save them as .xlsx first.</p>
+      </section>

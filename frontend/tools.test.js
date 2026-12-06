@@ -58,7 +58,7 @@ test('every tool text key exists in English, Hindi and Bengali', () => {
   const markup = [path.join('tools', 'index.html'), path.join('tools', 'tool.html'), ...registry.TOOLS.filter((tool) => !tool.base).map((tool) => path.join('tools', 'panels', `${tool.slug}.html`))]
     .map((file) => fs.readFileSync(path.join(root, file), 'utf8')).join('\n');
   for (const [, key] of markup.matchAll(/data-t(?:-placeholder|-aria)?="([^"{]+)"/g)) keys.add(key);
-  const scripts = ['kit.js', 'store.js', 'pages.js', 'images.js'].map((name) => path.join('tools', 'core', name)).concat(['hub.js', ...registry.TOOLS.filter((tool) => !tool.base).map((tool) => path.join('modules', `${tool.slug}.js`))].map((name) => path.join('tools', name)))
+  const scripts = ['kit.js', 'store.js', 'pages.js', 'images.js', 'office.js'].map((name) => path.join('tools', 'core', name)).concat(['hub.js', ...registry.TOOLS.filter((tool) => !tool.base).map((tool) => path.join('modules', `${tool.slug}.js`))].map((name) => path.join('tools', name)))
     .map((file) => fs.readFileSync(path.join(root, file), 'utf8')).join('\n');
   for (const [, key] of scripts.matchAll(/\bT\("([\w.]+)"/g)) keys.add(key);
   for (const [, key] of scripts.matchAll(/dataset\.t = "([\w.]+)"/g)) keys.add(key);

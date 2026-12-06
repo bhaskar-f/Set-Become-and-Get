@@ -61,16 +61,18 @@ esbuild.buildSync({
   format: 'iife',
   target: ['es2017'],
 });
-// The background worker for PDF jobs (split, reorder, sign, fill, hide parts), with pdf-lib and fflate inside.
-esbuild.buildSync({
-  entryPoints: [path.join(root, 'tools', 'workers', 'pdf-worker-entry.js')],
-  outfile: path.join(output, 'tools', 'workers', 'pdf.worker.js'),
-  bundle: true,
-  minify: true,
-  platform: 'browser',
-  format: 'iife',
-  target: ['es2017'],
-});
+// Background workers: PDF jobs (pdf-lib and fflate inside) and Word / Excel jobs (fflate and small XML readers).
+for (const name of ['pdf', 'office']) {
+  esbuild.buildSync({
+    entryPoints: [path.join(root, 'tools', 'workers', `${name}-worker-entry.js`)],
+    outfile: path.join(output, 'tools', 'workers', `${name}.worker.js`),
+    bundle: true,
+    minify: true,
+    platform: 'browser',
+    format: 'iife',
+    target: ['es2018'],
+  });
+}
 for (const name of ['index.html', 'typing.js', 'lessons.js', 'academy.js', 'academy.css', 'hands.jpg', 'race.js', 'race-sound.js', 'engine.wav'])
   fs.copyFileSync(path.join(root, 'typing', name), path.join(output, 'typing', name));
 // Computer-based mock tests.

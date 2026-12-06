@@ -1,6 +1,25 @@
 # File tools — Phase 1 build plan
 
-Status: **Batch A shipped** (PR #42), **Batch B shipped** (PR #43), **Batch C built** (7 Dec 2026, branch `tools-batch-c`). Batch D not started.
+Status: **Batch A shipped** (PR #42), **Batch B shipped** (PR #43), **Batch C shipped** (PR #44), **Batch D built** (7 Dec 2026, branch `tools-batch-d`).
+
+## Batch D: what shipped, and where it differs from the plan below
+
+- New category "Word and Excel" with four pages: `word-to-text` (text, word / character / paragraph
+  counts, copy, .txt download), `excel-viewer` (open .xlsx or CSV, pick a sheet, search all columns; the
+  file's own row numbers stay on the left; 500 rows at a time), `excel-csv` (a sheet to CSV, or CSV to
+  .xlsx) and `excel-to-pdf` (A4 portrait or landscape, columns fitted to the width, header row repeated).
+- **No mammoth, no ExcelJS.** mammoth pulls in bluebird, which builds functions at run time and is blocked
+  by our CSP (no `unsafe-eval`); ExcelJS is about 1 MB. Instead `tools/workers/office-ops.js` reads the
+  zip with fflate (already shipped for PDF) and parses the few XML parts we need: document text, shared
+  strings, cells, dates by number format. The worker is about 40 KB. Unit tests in
+  `frontend/office-tools.test.js`.
+- Roll numbers survive: leading zeros and long digit runs are written to .xlsx as text, and CSV is
+  written with a byte-order mark so Excel opens Hindi and Bengali correctly.
+- Old .doc and .xls files are not read; they get a clear message to save as .docx / .xlsx first.
+- Excel to PDF draws the pages on canvas (so Hindi and Bengali render with our fonts) and joins them with
+  a new `imagesToPdf` op in the PDF worker. The PDF text is therefore not selectable; the page says so.
+- `tools/core/office.js` (loaded on office pages): worker jobs, table display (text only, never HTML from
+  the file) and drawing a table onto pages. `excel-viewer` accepts `?q=` and `excel-to-pdf` `?orient=`.
 
 ## Batch C: what shipped, and where it differs from the plan below
 

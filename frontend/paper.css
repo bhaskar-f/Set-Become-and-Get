@@ -2485,3 +2485,21 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 .tool-drops { display: grid; gap: 16px; }
 .page-stage-crop { overflow: hidden; }
 .page-stage-crop .page-box { background: transparent; border: 2px solid #fff; outline: 1px dashed #000; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45); cursor: pointer; }
+
+/* ---------- File tools: Word and Excel ---------- */
+.office-table-wrap { max-width: 100%; max-height: 70vh; overflow: auto; margin-top: 16px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; -webkit-overflow-scrolling: touch; }
+.office-table-wrap[hidden] { display: none; }
+.office-table { border-collapse: collapse; min-width: 100%; font-size: 14px; line-height: 1.35; }
+.office-table th, .office-table td { padding: 6px 10px; border-bottom: 1px solid var(--rule-soft); border-right: 1px solid var(--rule-soft); text-align: left; vertical-align: top; white-space: pre-wrap; max-width: 320px; overflow-wrap: anywhere; }
+.office-table thead th { position: sticky; top: 0; z-index: 1; background: var(--desk); font-weight: 700; }
+.office-table th:first-child, .office-row-number { position: sticky; left: 0; background: var(--desk); color: var(--pencil); font-size: 12px; text-align: right; white-space: nowrap; }
+.office-table thead th:first-child { z-index: 2; }
+.office-counts { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 15px; }
+.office-counts[hidden] { display: none; }
+.office-counts strong { font: 700 22px var(--font-heading); }
+.office-text-field { margin-top: 16px; }
+.office-text-field[hidden] { display: none; }
+.office-text { width: 100%; min-height: 240px; font: 400 15px/1.5 var(--font-body); }
+#viewerMore { margin-top: 12px; }
+#viewerMore[hidden] { display: none; }
+.tool-result > .office-counts:not([hidden]) { flex-direction: row; gap: 8px 20px; }

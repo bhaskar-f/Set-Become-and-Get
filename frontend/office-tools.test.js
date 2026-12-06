@@ -1,0 +1,71 @@
+/* Word and Excel tools: reading .docx text, reading and writing .xlsx and CSV. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { zipSync, strToU8 } = require('fflate');
+const { docxText, readXlsx, writeXlsx, readCsv, writeCsv, serialToDate, columnName } = require('./tools/workers/office-ops.js');
+
+const zip = (files) => zipSync(Object.fromEntries(Object.entries(files).map(([name, text]) => [name, strToU8(text)])));
+
+test('docx: paragraphs, tabs, breaks, tables, entities; deleted text left out', () => {
+  const body = `<w:document><w:body>
+    <w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t>Notice &amp; </w:t></w:r><w:r><w:t xml:space="preserve">dates</w:t></w:r></w:p>
+    <w:p><w:r><w:t>Name</w:t><w:tab/><w:t>आशा</w:t><w:br/><w:t>Line two</w:t></w:r></w:p>
+    <w:p/>
+    <w:p><w:del><w:r><w:delText>removed</w:delText></w:r></w:del><w:r><w:t>kept</w:t></w:r></w:p>
+    <w:tbl><w:tr><w:tc><w:p><w:r><w:t>Roll</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>0071</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+  </w:body></w:document>`;
+  const result = docxText(zip({ 'word/document.xml': body }));
+  assert.equal(result.text, 'Notice & dates\nName\tआशा\nLine two\n\nkept\nRoll\t0071');
+  assert.equal(result.words, 9);
+  assert.equal(result.paragraphs, 4);
+  assert.throws(() => docxText(zip({ 'xl/workbook.xml': '<workbook/>' })), { code: 'notWord' });
+  assert.throws(() => docxText(new Uint8Array([1, 2, 3])), { code: 'unreadable' });
+});
+
+test('xlsx: shared and inline strings, numbers, booleans, dates, gaps and two sheets', () => {
+  const files = {
+    'xl/workbook.xml': '<workbook><sheets><sheet name="Merit &amp; list" sheetId="1" r:id="rId1"/><sheet name="Two" sheetId="2" r:id="rId2"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="/xl/worksheets/other.xml"/></Relationships>',
+    'xl/sharedStrings.xml': '<sst><si><t>Name</t></si><si><r><t>Ra</t></r><r><t>vi</t></r></si><si><t>आशा</t><rPh><t>x</t></rPh></si></sst>',
+    'xl/styles.xml': '<styleSheet><numFmts><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="164"/><xf numFmtId="14"/></cellXfs></styleSheet>',
+    'xl/worksheets/sheet1.xml': `<worksheet><sheetData>
+      <row r="1"><c r="A1" t="s"><v>0</v></c><c r="C1" t="inlineStr"><is><t>Marks</t></is></c></row>
+      <row r="3"><c r="A3" t="s"><v>1</v></c><c r="B3" s="1"><v>45292</v></c><c r="C3"><v>0.30000000000000004</v></c><c r="D3" t="b"><v>1</v></c></row>
+      <row r="4"><c r="A4" t="s"><v>2</v></c><c r="C4"><f>C3*2</f><v>0.6</v></c><c r="E4" t="str"><v>x&lt;y</v></c></row>
+      <row r="5"/>
+    </sheetData></worksheet>`,
+    'xl/worksheets/other.xml': '<worksheet><sheetData><row r="1"><c r="B1"><v>7</v></c></row></sheetData></worksheet>',
+  };
+  const { sheets } = readXlsx(zip(files));
+  assert.deepEqual(sheets.map((sheet) => sheet.name), ['Merit & list', 'Two']);
+  assert.deepEqual(sheets[0].rows, [['Name', '', 'Marks'], [], ['Ravi', '01-01-2024', '0.3', 'TRUE'], ['आशा', '', '0.6', '', 'x<y']]);
+  assert.equal(sheets[0].columns, 5);
+  assert.deepEqual(sheets[1].rows, [['', '7']]);
+  assert.throws(() => readXlsx(zip({ 'word/document.xml': '<w:document/>' })), { code: 'notExcel' });
+});
+
+test('xlsx written here reads back the same, keeping roll numbers and long digit runs as text', () => {
+  const rows = [['Roll', 'Name', 'Marks', 'Aadhaar'], ['0071', 'আশা <দেবী> & co', '88.5', '123456789012345678'], ['', 'Ravi', '-3', '']];
+  const bytes = writeXlsx([{ name: 'Result/2026', rows }, { name: 'result/2026', rows: [['a']] }]);
+  const { sheets } = readXlsx(bytes);
+  assert.deepEqual(sheets[0].rows, rows.map((row) => { const copy = [...row]; while (copy.length && copy[copy.length - 1] === '') copy.pop(); return copy; }));
+  assert.equal(sheets[0].name, 'Result 2026');
+  assert.notEqual(sheets[1].name.toLowerCase(), sheets[0].name.toLowerCase());
+  const xml = Buffer.from(bytes).toString('latin1');
+  assert.ok(xml.length > 0);
+});
+
+test('CSV: quotes, separators, new lines inside quotes, byte-order mark', () => {
+  assert.deepEqual(readCsv('﻿a,b\r\n"x, y","he said ""hi"""\n"two\nlines",3').rows, [['a', 'b'], ['x, y', 'he said "hi"'], ['two\nlines', '3']]);
+  assert.deepEqual(readCsv('a;b;c\n1;2;3\n').rows, [['a', 'b', 'c'], ['1', '2', '3']]);
+  assert.equal(readCsv('a\tb\n1\t2').separator, '\t');
+  const text = writeCsv([['Name', 'Note'], ['आशा', 'a, "b"'], ['0071', ' x']]);
+  assert.ok(text.startsWith('﻿'));
+  assert.deepEqual(readCsv(text).rows, [['Name', 'Note'], ['आशा', 'a, "b"'], ['0071', ' x']]);
+});
+
+test('dates and column names', () => {
+  assert.equal(serialToDate(45292), '01-01-2024');
+  assert.equal(serialToDate(45292.5), '01-01-2024 12:00');
+  assert.deepEqual([0, 25, 26, 701, 702].map(columnName), ['A', 'Z', 'AA', 'ZZ', 'AAA']);
+});

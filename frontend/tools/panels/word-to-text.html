@@ -1,0 +1,27 @@
+      <section class="tool-panel" id="panel-word-to-text">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="wordFile" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden" />
+            <span class="tool-drop-empty" id="wordEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><path d="M15 20l3 12 3-9 3 9 3-12"></path></svg>
+              <strong data-t="wordPick">Choose a Word file</strong>
+              <span data-t="wordPickHint">A .docx file, for example a notice, a form or your bio-data.</span>
+            </span>
+            <span class="tool-drop-info" id="wordInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="wordCounts">COUNT</span>
+            <p class="tool-waiting" id="wordSummary" data-t="wordWaiting">Choose a Word file to see its text.</p>
+            <div class="office-counts" id="wordCounts" hidden>
+              <span><strong id="wordWords">0</strong> <span data-t="wordWords">words</span></span>
+              <span><strong id="wordChars">0</strong> <span data-t="wordChars">characters (no spaces)</span></span>
+              <span><strong id="wordParas">0</strong> <span data-t="wordParas">paragraphs</span></span>
+            </div>
+            <button type="button" class="tool-action" id="wordCopy" disabled data-t="wordCopy">Copy text</button>
+            <p id="wordStatus"></p>
+            <a class="tool-download" id="wordDownload" download hidden data-t="wordDownload">Download as .txt</a>
+          </section>
+        </div>
+        <label class="tool-field office-text-field" id="wordTextField" hidden><span data-t="wordText">Text</span><textarea id="wordText" class="office-text" rows="16" readonly></textarea></label>
+        <p class="tool-note" data-t="wordNote">Only the text is kept: pictures, colours and layout are left out. Old .doc files cannot be opened here; save them as .docx first.</p>
+      </section>

@@ -9,6 +9,7 @@
   const CATEGORIES = [
     { id: "image", nameKey: "catImage" },
     { id: "pdf", nameKey: "catPdf" },
+    { id: "office", nameKey: "catOffice" },
     { id: "other", nameKey: "catOther" },
   ];
   // icon: the inside of a 48 × 48 line drawing.
@@ -148,6 +149,38 @@
       description: "Black out your Aadhaar number, phone or address on a PDF. The hidden text is removed from the file, not just covered. Free and private.",
       keywords: "redact pdf hide aadhaar number black out text mask pdf",
       icon: '<path d="M10 6h20l8 8v28H10z"></path><rect x="15" y="19" width="18" height="6" fill="currentColor"></rect><path d="M15 31h18M15 36h10"></path>',
+    },
+    {
+      slug: "word-to-text", category: "office",
+      nameKey: "toolWordToText", blurbKey: "toolWordToTextBlurb",
+      title: "Word to text: copy the text out of a .docx file",
+      description: "Open a Word (.docx) file in your browser, copy its text and count its words and characters. Free, and the file is never uploaded.",
+      keywords: "word to text docx to text word count open docx without word",
+      icon: '<path d="M10 6h20l8 8v28H10z"></path><path d="M15 20l3 12 3-9 3 9 3-12"></path>',
+    },
+    {
+      slug: "excel-viewer", category: "office",
+      nameKey: "toolExcelViewer", blurbKey: "toolExcelViewerBlurb",
+      title: "Open an Excel or CSV file and search it",
+      description: "Open a merit list, result or seat matrix in Excel or CSV and find your name or roll number in it. No Excel needed. Free and private.",
+      keywords: "excel viewer open xlsx online search merit list roll number csv viewer",
+      icon: '<rect x="6" y="8" width="36" height="32" rx="2"></rect><path d="M6 18h36M6 28h36M18 8v32M30 8v32"></path>',
+    },
+    {
+      slug: "excel-csv", category: "office",
+      nameKey: "toolExcelCsv", blurbKey: "toolExcelCsvBlurb",
+      title: "Convert Excel to CSV and CSV to Excel",
+      description: "Turn an Excel sheet into a CSV file or a CSV file into Excel, keeping Hindi and Bengali text and roll numbers with leading zeros. Free and private.",
+      keywords: "excel to csv csv to excel xlsx to csv convert",
+      icon: '<rect x="6" y="8" width="16" height="32" rx="2"></rect><path d="M6 18h16M6 28h16"></path><path d="M26 20h14l-5-5M40 30H26l5 5"></path>',
+    },
+    {
+      slug: "excel-to-pdf", category: "office", uses: ["pages"],
+      nameKey: "toolExcelToPdf", blurbKey: "toolExcelToPdfBlurb",
+      title: "Excel to PDF: print a sheet that fits the page",
+      description: "Turn an Excel or CSV sheet into a PDF with columns fitted to the page and the header row on every page. Free, and nothing is uploaded.",
+      keywords: "excel to pdf xlsx to pdf csv to pdf print excel fit to page",
+      icon: '<path d="M10 6h20l8 8v28H10z"></path><path d="M15 20h18M15 26h18M15 32h18M22 20v12"></path>',
     },
     {
       slug: "age-calculator", category: "other", legacyHash: "age",

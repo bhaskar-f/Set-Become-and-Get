@@ -1,0 +1,23 @@
+      <section class="tool-panel" id="panel-excel-csv">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="csvFile" type="file" accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="visually-hidden" />
+            <span class="tool-drop-empty" id="csvEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="16" height="32" rx="2"></rect><path d="M6 18h16M6 28h16"></path><path d="M26 20h14l-5-5M40 30H26l5 5"></path></svg>
+              <strong data-t="sheetPick">Choose an Excel or CSV file</strong>
+              <span data-t="csvPickHint">An Excel file becomes CSV; a CSV file becomes Excel.</span>
+            </span>
+            <span class="tool-drop-info" id="csvInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="csvResult">RESULT</span>
+            <label class="tool-field" id="csvSheetField" hidden><span data-t="sheetChoose">Sheet</span><select id="csvSheet"></select></label>
+            <p class="tool-waiting" id="csvSummary" data-t="sheetWaiting">Choose a file to see its rows.</p>
+            <button type="button" class="tool-action" id="csvRun" disabled data-t="csvRun">Convert</button>
+            <p id="csvStatus"></p>
+            <a class="tool-download" id="csvDownload" download hidden data-t="downloadFile">Download file</a>
+          </section>
+        </div>
+        <div class="office-table-wrap" id="csvPreview" hidden></div>
+        <p class="tool-note" data-t="csvNote">CSV keeps only the text of one sheet: no formulas, colours or merged cells. Roll numbers with leading zeros stay as they are.</p>
+      </section>

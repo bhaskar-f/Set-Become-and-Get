@@ -163,6 +163,17 @@ const ops = {
     return { kind: 'pdf', bytes: await save(doc), pages: count };
   },
 
+  // Pictures (PNG or JPG) as pages of a new PDF; width and height are the page size in points.
+  async imagesToPdf(_, { pages }) {
+    if (!pages.length) throw new ToolError('pages');
+    const doc = await PDFDocument.create();
+    for (const { image, width, height } of pages) {
+      const embedded = isPng(image) ? await doc.embedPng(image) : await doc.embedJpg(image);
+      doc.addPage([width, height]).drawImage(embedded, { x: 0, y: 0, width, height });
+    }
+    return { kind: 'pdf', bytes: await save(doc), pages: pages.length };
+  },
+
   async zip(_, { files }) {
     const entries = {};
     for (const { name, bytes } of files) entries[name] = [bytes, { level: 0 }];
