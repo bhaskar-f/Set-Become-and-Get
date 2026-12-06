@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.setbget.app",
+      "sha256_cert_fingerprints": ["E4:96:69:E2:0B:5A:DA:19:47:F2:3A:C6:A6:B6:F5:EF:3D:82:D5:73:99:7E:E8:9E:AB:E4:FC:83:9D:22:E7:2D"]
+    }
+  }
+]

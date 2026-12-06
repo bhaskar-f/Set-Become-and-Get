@@ -18,13 +18,26 @@ public class MainActivity extends BridgeActivity {
                 else finish();
             }
         });
-        finishSignIn(getIntent());
+        openIntent(getIntent());
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        openIntent(intent);
+    }
+
+    private void openIntent(Intent intent) {
         finishSignIn(intent);
+        openSiteLink(intent);
+    }
+
+    // A www.setbget.in link opened from another app (a typing room shared on WhatsApp): show that page here.
+    private void openSiteLink(Intent intent) {
+        Uri data = intent == null ? null : intent.getData();
+        if (data == null || !"https".equals(data.getScheme()) || !"www.setbget.in".equals(data.getHost())) return;
+        getBridge().getWebView().loadUrl(data.toString());
+        intent.setData(null);
     }
 
     // Back from signing in with the browser: hand the one-time code to the website.

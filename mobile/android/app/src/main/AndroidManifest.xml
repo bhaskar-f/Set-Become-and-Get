@@ -30,6 +30,16 @@
                 <data android:scheme="setbget" android:host="signin" />
             </intent-filter>
 
+            <!-- www.setbget.in links (a typing room shared on WhatsApp, a job) open here when the app is
+                 installed. Android checks https://www.setbget.in/.well-known/assetlinks.json.
+                 setbget.in itself only redirects to www, so it is not claimed. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="www.setbget.in" />
+            </intent-filter>
+
         </activity>
 
         <provider

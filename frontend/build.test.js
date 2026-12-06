@@ -43,6 +43,16 @@ test('Vercel builds require an explicit public API URL and embed only that URL',
   assert.doesNotMatch(worker, /__BUILD_ID__/);
   assert.doesNotMatch(worker.match(/const ASSETS = \[(.*?)\];/)?.[1] || '', /connectivity-check\.txt/);
   assert.match(worker, /pathname === '\/connectivity-check\.txt'\) return;/, 'the probe must never be intercepted');
+  assert.match(worker.match(/const ASSETS = \[(.*?)\];/)[1], /'\/offline-tools\.js'/, 'the offline tools list must work offline');
+  for (const page of ['offline.html', 'number-rush/index.html'])
+    for (const part of [/id="offlineTools"/, /src="\/offline-tools\.js"/])
+      assert.match(fs.readFileSync(path.join(root, 'public', page), 'utf8'), part, `${page} lists the tools kept for offline use`);
+  // Android App Links: the app (in.setbget.app, signed with the release key) may open www.setbget.in links.
+  const links = JSON.parse(fs.readFileSync(path.join(root, 'public', '.well-known', 'assetlinks.json'), 'utf8'));
+  assert.equal(links[0].target.package_name, 'in.setbget.app');
+  assert.match(links[0].target.sha256_cert_fingerprints[0], /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  const manifest = fs.readFileSync(path.join(root, '..', 'mobile', 'android', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
+  assert.match(manifest, /android:autoVerify="true"[\s\S]*?android:scheme="https" android:host="www\.setbget\.in"/);
   assert.doesNotMatch(worker, /status < 500|status >= 500/, 'HTTP errors must not be converted into the offline page');
   const builtHtml = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
   assert.match(builtHtml, /<img src="\/logo\.png" alt="Set Become Get"/);

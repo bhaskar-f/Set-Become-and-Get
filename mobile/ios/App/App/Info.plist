@@ -75,6 +75,18 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>WKAppBoundDomains</key>
+	<array>
+		<string>www.setbget.in</string>
+		<string>setbget.in</string>
+		<string>api.setbget.in</string>
+		<string>setbget-race.setbget.workers.dev</string>
+		<string>fonts.googleapis.com</string>
+		<string>fonts.gstatic.com</string>
+		<string>www.gstatic.com</string>
+		<string>www.youtube-nocookie.com</string>
+		<string>www.youtube.com</string>
+	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 </dict>

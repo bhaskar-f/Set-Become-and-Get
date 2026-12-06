@@ -7,7 +7,13 @@
   "server": {
     "url": "https://www.setbget.in",
     "errorPath": "offline.html",
-    "allowNavigation": ["www.setbget.in", "setbget.in"]
+    "allowNavigation": [
+      "www.setbget.in",
+      "setbget.in"
+    ]
   },
-  "ios": { "contentInset": "never" }
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": true
+  }
 }

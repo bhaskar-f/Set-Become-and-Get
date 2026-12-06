@@ -11,7 +11,7 @@
  *    new worker, a fresh cache and removal of the old one.
  */
 const CACHE = 'setbget-number-rush-__BUILD_ID__';
-const ASSETS = ['/offline.html','/offline.css','/offline.js','/offline-connectivity.js','/logo.png','/number-rush/','/number-rush/index.html','/number-rush/game.css','/number-rush/game.js','/number-rush/questions.js','/number-rush/storage.js'];
+const ASSETS = ['/offline.html','/offline.css','/offline.js','/offline-tools.js','/offline-connectivity.js','/logo.png','/number-rush/','/number-rush/index.html','/number-rush/game.css','/number-rush/game.js','/number-rush/questions.js','/number-rush/storage.js'];
 const isGamePath = pathname => pathname === '/number-rush' || pathname.startsWith('/number-rush/');
 const SCRIPT_TIMEOUT_MS = 3000;
 const SHELL_TIMEOUT_MS = 3000;
@@ -71,7 +71,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  if (isGamePath(url.pathname) || ['/offline.html', '/offline.css', '/offline.js', '/logo.png'].includes(url.pathname)) {
+  if (isGamePath(url.pathname) || ['/offline.html', '/offline.css', '/offline.js', '/offline-tools.js', '/logo.png'].includes(url.pathname)) {
     event.respondWith(staleWhileRevalidate(event));
   }
 });

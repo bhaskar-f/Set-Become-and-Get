@@ -44,9 +44,12 @@ for (const name of ['qualification-taxonomy.json', 'india-locations.json', 'job-
   fs.copyFileSync(path.join(root, 'data', name), path.join(output, 'data', name));
 for (const name of ['index.html', 'game.css', 'game.js', 'questions.js', 'storage.js'])
   fs.copyFileSync(path.join(root, 'number-rush', name), path.join(output, 'number-rush', name));
-for (const name of ['offline.html', 'offline.css', 'offline.js', 'service-worker.js'])
+for (const name of ['offline.html', 'offline.css', 'offline.js', 'offline-tools.js', 'service-worker.js'])
   fs.copyFileSync(path.join(root, name), path.join(output, name));
 fs.copyFileSync(path.join(root, 'connectivity-check.txt'), path.join(output, 'connectivity-check.txt'));
+// Lets the Android app open www.setbget.in links (Android App Links).
+fs.mkdirSync(path.join(output, '.well-known'), { recursive: true });
+fs.copyFileSync(path.join(root, '.well-known', 'assetlinks.json'), path.join(output, '.well-known', 'assetlinks.json'));
 // Fonts, served from this site (see build-tools.js).
 buildFonts({ root, output });
 // File tools: the hub, one page per tool (tools/registry.js), and pdf-lib bundled for them. Then the Typing Arena.
