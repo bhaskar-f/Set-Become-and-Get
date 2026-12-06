@@ -1,6 +1,30 @@
 # File tools — Phase 1 build plan
 
-Status: **Batch A built** (7 Dec 2026, branch `tools-batch-a`). Batches B–D not started.
+Status: **Batch A shipped** (PR #42), **Batch B built** (7 Dec 2026, branch `tools-batch-b`). Batches C–D not started.
+
+## Batch B: what shipped, and where it differs from the plan below
+
+- Seven new PDF tools: `split-pdf`, `organize-pdf`, `pdf-to-jpg`, `sign-pdf`, `fill-pdf`, `edit-pdf`,
+  `redact-pdf`. Compress PDF gained 100 KB / 200 KB / 500 KB / 1 MB chips.
+- `tools/workers/pdf-ops.js` holds every PDF change (info, split, organize, stamp, fill, replacePages, zip)
+  as plain functions on bytes, so `frontend/pdf-tools.test.js` runs them in Node. `build.js` bundles it with
+  pdf-lib and fflate into `/tools/workers/pdf.worker.js`, which runs off the main thread.
+- `tools/core/pages.js` (loaded on PDF tool pages only): worker jobs, page pictures with pdf.js, page
+  ranges, a page grid, and a "page stage" for placing a picture (signature, text) or drawing boxes (hiding).
+  Boxes are stored as fractions of the page as the reader sees it, and `placeOnPage` maps them onto the
+  page's own coordinates for every /Rotate value.
+- Text (typed signatures, added text, page numbers, watermarks) is drawn on a canvas with our own Noto
+  fonts and placed as a picture, so Hindi and Bengali work. The standard PDF fonts cannot show them.
+- Fill PDF: Hindi or Bengali answers are kept and drawn by the reader (NeedAppearances); locking
+  (flattening) such answers is refused with a clear message.
+- Hide parts: each page with boxes is redrawn at 200 DPI with the boxes painted in. Only kept pages are
+  copied into the new file. The e2e test caught a first version that copied every page, which left the
+  hidden text inside the file as an unused object.
+- Organize uses buttons (turn, earlier, later, remove), not drag-and-drop; buttons work the same with touch,
+  mouse and keyboard.
+- Address-bar presets: split-pdf `?mode=each|every`, pdf-to-jpg `?format=png&dpi=300`,
+  edit-pdf `?mode=numbers|watermark`.
+- Any tool that changes a digitally signed PDF warns that the signature will show as invalid.
 
 ## Batch A: what shipped, and where it differs from the plan below
 

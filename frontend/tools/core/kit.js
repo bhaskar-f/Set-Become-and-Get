@@ -3,7 +3,13 @@
    browser and never uploaded; tools pages are served with connect-src 'self', so the browser itself
    refuses to send a file anywhere. */
 (() => {
-const T = (key, values) => (window.SetBGetPageI18n ? window.SetBGetPageI18n.t(key, values) : key);
+// With a count of 1 (values.n or values.pages), a "<key>One" text is used where the language has one ("1 page", not "1 pages").
+const T = (key, values) => {
+  const i18n = window.SetBGetPageI18n;
+  if (!i18n) return key;
+  const one = values && (values.n === 1 || values.pages === 1) && i18n.has?.(`${key}One`);
+  return i18n.t(one ? `${key}One` : key, values);
+};
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const kb = (bytes) => Math.round(bytes / 102.4) / 10;

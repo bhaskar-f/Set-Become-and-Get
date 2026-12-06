@@ -1,0 +1,53 @@
+      <section class="tool-panel" id="panel-edit">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="editFile" type="file" accept="application/pdf" class="visually-hidden" />
+            <span class="tool-drop-empty" id="editEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><path d="M17 22h14M24 22v14"></path></svg>
+              <strong data-t="pdfPick">Choose a PDF</strong>
+              <span data-t="editPickHint">Add your name, a date, page numbers or a watermark.</span>
+            </span>
+            <span class="tool-drop-info" id="editInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="editWhat">WHAT TO ADD</span>
+            <div class="tool-chips" role="group" aria-label="What to add">
+              <button type="button" class="tool-chip" data-edit="text" aria-pressed="true" data-t="editModeText">Text</button>
+              <button type="button" class="tool-chip" data-edit="numbers" aria-pressed="false" data-t="editModeNumbers">Page numbers</button>
+              <button type="button" class="tool-chip" data-edit="watermark" aria-pressed="false" data-t="editModeWatermark">Watermark</button>
+            </div>
+            <div class="edit-group" data-group="text">
+              <label class="tool-field"><span data-t="editText">Text</span><textarea id="editText" rows="2"></textarea></label>
+              <div class="tool-numbers">
+                <label class="tool-field"><span data-t="editSize">Size</span><select id="editSize"><option value="10" data-t="sizeSmall">Small</option><option value="14" selected data-t="sizeMedium">Medium</option><option value="22" data-t="sizeLarge">Large</option></select></label>
+                <label class="tool-field"><span data-t="editColor">Colour</span><select id="editColor"><option value="#111111" data-t="inkBlack">Black</option><option value="#1a3fa6" data-t="inkBlue">Blue</option><option value="#b3261e" data-t="inkRed">Red</option></select></label>
+              </div>
+              <button type="button" class="tool-chip" id="editPlace" disabled data-t="editPlace">Show on the page</button>
+            </div>
+            <div class="edit-group" data-group="numbers" hidden>
+              <div class="tool-numbers">
+                <label class="tool-field"><span data-t="editWhere">Where</span><select id="editNumberPlace"><option value="bc" data-t="placeBottomCenter">Bottom centre</option><option value="br" data-t="placeBottomRight">Bottom right</option><option value="tr" data-t="placeTopRight">Top right</option></select></label>
+                <label class="tool-field"><span data-t="editStyle">Style</span><select id="editNumberStyle"><option value="n">1, 2, 3</option><option value="of" data-t="styleOf">Page 1 of 9</option><option value="slash">1 / 9</option></select></label>
+                <label class="tool-field"><span data-t="editStart">First number</span><input id="editNumberStart" type="number" min="0" max="9999" value="1" inputmode="numeric" /></label>
+              </div>
+              <button type="button" class="tool-action" id="editAddNumbers" disabled data-t="editAddNumbers">Add page numbers</button>
+            </div>
+            <div class="edit-group" data-group="watermark" hidden>
+              <label class="tool-field"><span data-t="editWatermarkText">Watermark text</span><input id="editWatermark" type="text" data-t-placeholder="editWatermarkPlaceholder" placeholder="Copy for verification only" /></label>
+              <label class="tool-field"><span data-t="editStrength">How strong</span><input id="editOpacity" type="range" min="0.1" max="0.6" step="0.05" value="0.25" /></label>
+              <label class="tool-check"><input type="checkbox" id="editDiagonal" checked /> <span data-t="editDiagonal">Across the page (slanted)</span></label>
+              <button type="button" class="tool-action" id="editAddWatermark" disabled data-t="editAddWatermark">Add watermark</button>
+            </div>
+            <p id="editStatus"></p>
+            <a class="tool-download" id="editDownload" download hidden data-t="downloadPdf">Download PDF</a>
+          </section>
+        </div>
+        <section class="page-editor" id="editEditor" hidden>
+          <div class="page-nav" id="editNav"></div>
+          <div class="page-stage-host" id="editStage"></div>
+          <div class="page-actions">
+            <button type="button" class="tool-action" id="editAddText" hidden data-t="editAddText">Add text here</button>
+          </div>
+        </section>
+        <p class="tool-note" data-t="editNote">Each change is added on top of the page and you can keep adding more. Download when you are done. The original text of the PDF is not changed.</p>
+      </section>

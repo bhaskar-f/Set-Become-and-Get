@@ -123,10 +123,19 @@ $("#compressGo").addEventListener("click", () => compressWork(async (file, bytes
   if (blob.size >= file.size) { status.textContent = T("compressAlready", { before }); return; }
   showCompressed(blob, file, T("compressResult", { before, after, pct: Math.round((1 - blob.size / file.size) * 100) }) + (target && after > target ? T("compressStill", { target }) : ""));
 }));
+// Common upload limits in one tap; a chip stays lit while the box holds its number.
+const syncTargetChips = () => $$("[data-target-kb]").forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.targetKb === $("#compressTarget").value)));
+$$("[data-target-kb]").forEach((chip) => chip.addEventListener("click", () => {
+  $("#compressTarget").value = chip.dataset.targetKb;
+  syncTargetChips();
+  resetCompressResult();
+}));
+$("#compressTarget").addEventListener("input", syncTargetChips);
 // ?max=200 from a job page fills in the upload limit.
 {
   const max = param("max", { min: 20, max: 20000 });
   if (max !== null) $("#compressTarget").value = Math.round(max);
+  syncTargetChips();
 }
 offerSave($("#compressDownload"), "compress");
 })();

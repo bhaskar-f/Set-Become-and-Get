@@ -1,0 +1,26 @@
+      <section class="tool-panel" id="panel-organize">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="organizeFile" type="file" accept="application/pdf" class="visually-hidden" />
+            <span class="tool-drop-empty" id="organizeEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="14" height="18" rx="2"></rect><rect x="28" y="22" width="14" height="18" rx="2"></rect><path d="M24 12h10l-4-4M24 36H14l4 4"></path></svg>
+              <strong data-t="pdfPick">Choose a PDF</strong>
+              <span data-t="organizePickHint">Turn sideways pages, change the order or remove pages.</span>
+            </span>
+            <span class="tool-drop-info" id="organizeInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="organizeLabel">YOUR PAGES</span>
+            <p class="tool-waiting" id="organizeSummary" data-t="pdfWaiting">Choose a PDF to see its pages.</p>
+            <div class="tool-chips">
+              <button type="button" class="tool-chip" id="organizeTurnAll" disabled data-t="organizeTurnAll">Turn all pages</button>
+              <button type="button" class="tool-chip" id="organizeReset" disabled data-t="organizeReset">Start again</button>
+            </div>
+            <button type="button" class="tool-action" id="organizeRun" disabled data-t="organizeRun">Save PDF</button>
+            <p id="organizeStatus"></p>
+            <a class="tool-download" id="organizeDownload" download hidden data-t="downloadPdf">Download PDF</a>
+          </section>
+        </div>
+        <div class="page-grid page-grid-tools" id="organizePages" hidden></div>
+        <p class="tool-note" data-t="organizeNote">Use the buttons under each page to turn it, move it or remove it. The text in your PDF stays as it is.</p>
+      </section>

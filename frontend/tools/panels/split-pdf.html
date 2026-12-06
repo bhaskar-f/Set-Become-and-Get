@@ -1,0 +1,29 @@
+      <section class="tool-panel" id="panel-split">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="splitFile" type="file" accept="application/pdf" class="visually-hidden" />
+            <span class="tool-drop-empty" id="splitEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 6h14l6 6v12H8zM20 24h14l6 6v12H20z"></path></svg>
+              <strong data-t="pdfPick">Choose a PDF</strong>
+              <span data-t="splitPickHint">For example a long scanned file where you need only a few pages.</span>
+            </span>
+            <span class="tool-drop-info" id="splitInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="splitHow">HOW TO SPLIT</span>
+            <div class="tool-chips" role="group" data-t-aria="splitHowAria" aria-label="How to split">
+              <button type="button" class="tool-chip" data-split="pick" aria-pressed="true" data-t="splitModePick">Choose pages</button>
+              <button type="button" class="tool-chip" data-split="each" aria-pressed="false" data-t="splitModeEach">Every page separately</button>
+              <button type="button" class="tool-chip" data-split="every" aria-pressed="false" data-t="splitModeEvery">Every few pages</button>
+            </div>
+            <label class="tool-field" id="splitPickField"><span data-t="splitPages">Pages to keep (for example 1-3, 5)</span><input id="splitRange" type="text" inputmode="numeric" autocomplete="off" placeholder="1-3, 5" /></label>
+            <label class="tool-field" id="splitEveryField" hidden><span data-t="splitEvery">Pages in each file</span><input id="splitSize" type="number" min="1" max="500" value="2" inputmode="numeric" /></label>
+            <p class="tool-waiting" id="splitSummary" data-t="pdfWaiting">Choose a PDF to see its pages.</p>
+            <button type="button" class="tool-action" id="splitRun" disabled data-t="splitRun">Split PDF</button>
+            <p id="splitStatus"></p>
+            <a class="tool-download" id="splitDownload" download hidden data-t="downloadPdf">Download PDF</a>
+          </section>
+        </div>
+        <div class="page-grid" id="splitPages" hidden></div>
+        <p class="tool-note" data-t="splitNote">Tap pages to choose them, or type page numbers. Several files come together in one ZIP file.</p>
+      </section>
