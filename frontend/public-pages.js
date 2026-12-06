@@ -132,6 +132,21 @@
           ]
         ],
         [
+          "Files you use in our tools",
+          [
+            "The file tools (photo and signature resizer, PDF tools, image converter and others under /tools) work entirely inside your browser. Your files are read on your device and the result is made on your device. They are never uploaded to us or to anyone else, and we cannot see them.",
+            "The tools pages are served with a security rule (Content-Security-Policy) that tells your browser to refuse any connection to another address, so the pages cannot send your files anywhere even by mistake. The only requests they make are for the pages' own code, fonts and styles from www.setbget.in.",
+            "If you press \"Save to My documents\", that file is kept in your browser's own storage (IndexedDB) on that device, so you can reuse it later. It is not uploaded or synced. You can delete files one by one or erase them all on the tools page, or by clearing your browser's site data. The tools also remember which tools you opened recently, in the same browser.",
+            "After you open a tool once, your browser keeps a copy of the page so it works without internet."
+          ]
+        ],
+        [
+          "Counting visits",
+          [
+            "We count page visits with Vercel Web Analytics, which does not use cookies. It records the page address, the referring site, the country, and the browser and device type. It never sees your files or anything you type into a tool."
+          ]
+        ],
+        [
           "Services we rely on",
           [
             "We use hosting and database providers to run the site, Google for sign-in, Cloudinary for uploaded files, an email provider for messages and, where enabled, an SMS provider."

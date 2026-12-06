@@ -1,5 +1,5 @@
 /*
- * Number Rush shell cache and offline fallback.
+ * Number Rush shell cache, offline fallback, and offline copies of the file tools you have opened.
  *
  * Design rules:
  *  - The service worker never decides that the user is "offline". It only serves the cached
@@ -16,6 +16,15 @@ const isGamePath = pathname => pathname === '/number-rush' || pathname.startsWit
 const SCRIPT_TIMEOUT_MS = 3000;
 const SHELL_TIMEOUT_MS = 3000;
 const SHELL_KEY = '/__app-shell';
+// File tools: every tools page you open, and the files it needs, are kept so the tool works offline.
+// Addresses with ?v= change with their contents, so a kept copy of one is never out of date. Files
+// without it (pdf.js, pdf-lib, api-config.js) go to the network first, so a release never pairs new
+// code with an old library; the kept copy is used only when the network fails.
+const TOOLS_CACHE = 'setbget-tools-v1';
+const TOOLS_PAGE_TIMEOUT_MS = 4000;
+const isToolsPage = pathname => pathname === '/tools' || pathname.startsWith('/tools/');
+const TOOLS_SHARED = ['/paper.css', '/page-i18n.js', '/paper-ui.js', '/api-config.js', '/analytics.js', '/logo.png', '/favicon.ico', '/site-links.json'];
+const isToolsFile = pathname => (isToolsPage(pathname) && /\.[a-z0-9]+$/i.test(pathname)) || pathname.startsWith('/fonts/') || TOOLS_SHARED.includes(pathname);
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -34,7 +43,7 @@ self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     // Only this app's own shell caches; never anything else (and localStorage is not touched).
-    await Promise.all(keys.filter(key => key.startsWith('setbget-number-rush-') && key !== CACHE).map(key => caches.delete(key)));
+    await Promise.all(keys.filter(key => (key.startsWith('setbget-number-rush-') && key !== CACHE) || (key.startsWith('setbget-tools-') && key !== TOOLS_CACHE)).map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });
@@ -48,7 +57,12 @@ self.addEventListener('fetch', event => {
   if (url.pathname === '/connectivity-check.txt') return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(isGamePath(url.pathname) ? gameNavigation(event) : siteNavigation(event));
+    event.respondWith(isGamePath(url.pathname) ? gameNavigation(event) : isToolsPage(url.pathname) ? toolsNavigation(event) : siteNavigation(event));
+    return;
+  }
+
+  if (isToolsFile(url.pathname)) {
+    event.respondWith(url.searchParams.has('v') || url.pathname.startsWith('/fonts/') ? toolsCacheFirst(event) : toolsNetworkFirst(event));
     return;
   }
 
@@ -128,4 +142,47 @@ async function staleWhileRevalidate(event) {
   });
   if (cached) { event.waitUntil(update.catch(() => {})); return cached; }
   return update;
+}
+
+// A tools page: the network first, so a release shows at once. If the network fails (or stalls), the
+// copy kept from the last visit; only a page never opened before falls back to the offline page.
+async function toolsNavigation(event) {
+  const cache = await caches.open(TOOLS_CACHE);
+  const key = new URL(event.request.url);
+  key.search = '';
+  key.hash = '';
+  const network = fetch(event.request).then(response => {
+    if (response.ok && (response.headers.get('content-type') || '').includes('text/html'))
+      event.waitUntil(cache.put(key.href, response.clone()).catch(() => {}));
+    return response;
+  });
+  const kept = await cache.match(key.href);
+  if (!kept) {
+    try { return await network; } catch (_) { return (await (await caches.open(CACHE)).match('/offline.html')) || Response.error(); }
+  }
+  let timer;
+  const slow = new Promise(resolve => { timer = setTimeout(() => resolve(kept), TOOLS_PAGE_TIMEOUT_MS); });
+  try { return await Promise.race([network.catch(() => kept), slow]); } finally { clearTimeout(timer); }
+}
+
+async function toolsCacheFirst(event) {
+  const cache = await caches.open(TOOLS_CACHE);
+  const kept = await cache.match(event.request);
+  if (kept) return kept;
+  const response = await fetch(event.request);
+  if (response.ok) event.waitUntil(cache.put(event.request, response.clone()).catch(() => {}));
+  return response;
+}
+
+async function toolsNetworkFirst(event) {
+  const cache = await caches.open(TOOLS_CACHE);
+  try {
+    const response = await fetch(event.request);
+    if (response.ok) event.waitUntil(cache.put(event.request, response.clone()).catch(() => {}));
+    return response;
+  } catch (error) {
+    const kept = await cache.match(event.request);
+    if (kept) return kept;
+    throw error;
+  }
 }

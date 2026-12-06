@@ -281,6 +281,14 @@
       strip.append(links, note);
     }
     footer.before(strip);
+    // Pages marked data-local-only (the file tools) never contact the API: they use the copy made at build time.
+    if (document.body.hasAttribute("data-local-only")) {
+      fetch("/site-links.json")
+        .then((response) => response.json())
+        .then((links) => draw(links))
+        .catch(() => {});
+      return;
+    }
     fetch(`${window.JPEDIA_CONFIG?.API_BASE_URL || "/api"}/site-links`)
       .then((response) => response.json())
       .then((result) => { if (result.success) draw(result.data); })

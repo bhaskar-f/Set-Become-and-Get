@@ -1,0 +1,36 @@
+      <section class="tool-panel" id="panel-compress">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="compressFile" type="file" accept="application/pdf" class="visually-hidden" />
+            <span class="tool-drop-empty" id="compressEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><path d="M24 18v14M18 26l6 6 6-6"></path></svg>
+              <strong data-t="compressPick">Choose a PDF</strong>
+              <span data-t="compressPickHint">For example a certificate that is over the upload limit.</span>
+            </span>
+            <span class="tool-drop-info" id="compressSourceInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="howSmall">HOW SMALL</span>
+            <div class="tool-chips" role="group" aria-label="Compression strength">
+              <button type="button" class="tool-chip" data-level="light" aria-pressed="false" data-t="levelLight">Light</button>
+              <button type="button" class="tool-chip" data-level="balanced" aria-pressed="true" data-t="levelBalanced">Balanced</button>
+              <button type="button" class="tool-chip" data-level="strong" aria-pressed="false" data-t="levelStrong">Strong</button>
+            </div>
+            <label class="tool-field"><span data-t="keepUnder">Keep under (KB, optional)</span><input id="compressTarget" type="number" min="20" max="20000" inputmode="numeric" placeholder="300" /></label>
+            <button type="button" class="tool-action" id="compressRun" disabled data-t="compressRun">Compress PDF</button>
+            <p id="compressStatus"></p>
+            <div class="compress-ask" id="compressAsk" role="alert" hidden>
+              <strong data-t="compressAsk">Compress further?</strong>
+              <p data-t="compressAskText">You will still get a PDF. To make it smaller, each page will be saved like a scanned copy.
+• You will not be able to select or search the text.
+• Links and fillable fields will stop working.
+• Small text may look blurry, so check it before you upload.</p>
+              <button type="button" class="tool-action" id="compressGo" data-t="compressGo">Compress further</button>
+              <button type="button" class="tool-chip" id="compressCancel" data-t="compressCancel">Keep my original</button>
+            </div>
+            <a class="tool-download" id="compressDownload" download hidden data-t="downloadPdf">Download PDF</a>
+            <span class="paper-stamp tool-stamp" id="compressStamp" hidden data-t="smaller">SMALLER</span>
+          </section>
+        </div>
+        <p class="tool-note" data-t="compressNote">Your file stays a PDF. The tool first tries to keep text and links as they are, and asks before going further. Check the result before you upload it.</p>
+      </section>
