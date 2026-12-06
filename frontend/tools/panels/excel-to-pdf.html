@@ -1,0 +1,27 @@
+      <section class="tool-panel" id="panel-excel-to-pdf">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="sheetPdfFile" type="file" accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="visually-hidden" />
+            <span class="tool-drop-empty" id="sheetPdfEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><path d="M15 20h18M15 26h18M15 32h18M22 20v12"></path></svg>
+              <strong data-t="sheetPick">Choose an Excel or CSV file</strong>
+              <span data-t="sheetPdfPickHint">For example a list you need to print or attach.</span>
+            </span>
+            <span class="tool-drop-info" id="sheetPdfInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="sheetPdfPage">PAGE</span>
+            <label class="tool-field" id="sheetPdfSheetField" hidden><span data-t="sheetChoose">Sheet</span><select id="sheetPdfSheet"></select></label>
+            <div class="tool-chips" role="group" data-t-aria="sheetPdfOrientAria" aria-label="Page shape">
+              <button type="button" class="tool-chip" data-orient="portrait" aria-pressed="true" data-t="orientPortrait">Standing (portrait)</button>
+              <button type="button" class="tool-chip" data-orient="landscape" aria-pressed="false" data-t="orientLandscape">Sideways (landscape)</button>
+            </div>
+            <label class="tool-check"><input type="checkbox" id="sheetPdfHeader" checked /> <span data-t="sheetHeaderRepeat">Repeat the first row on every page</span></label>
+            <p class="tool-waiting" id="sheetPdfSummary" data-t="sheetWaiting">Choose a file to see its rows.</p>
+            <button type="button" class="tool-action" id="sheetPdfRun" disabled data-t="sheetPdfRun">Make PDF</button>
+            <p id="sheetPdfStatus"></p>
+            <a class="tool-download" id="sheetPdfDownload" download hidden data-t="downloadPdf">Download PDF</a>
+          </section>
+        </div>
+        <p class="tool-note" data-t="sheetPdfNote">Columns are fitted to the page width; for many columns choose sideways. The PDF holds pictures of the pages, so its text cannot be selected.</p>
+      </section>

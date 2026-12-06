@@ -422,6 +422,91 @@ test('name and date on photo, and photo with signature, fit the size and KB rang
   await context.close();
 });
 
+/* ---------- Word and Excel tools ---------- */
+const { writeXlsx, readXlsx, readCsv } = require('../tools/workers/office-ops.js');
+const zipText = (files) => Buffer.from(require('fflate').zipSync(Object.fromEntries(Object.entries(files).map(([name, text]) => [name, require('fflate').strToU8(text)]))));
+function canaryDocx() {
+  const body = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Notice ${CANARY}</w:t></w:r></w:p><w:p><w:r><w:t>Last date 15 March</w:t></w:r></w:p></w:body></w:document>`;
+  return { name: 'canary-notice.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: zipText({ '[Content_Types].xml': '<Types/>', 'word/document.xml': body }) };
+}
+function canaryXlsx() {
+  const rows = [['Roll', 'Name', 'Marks'], ['00712', 'Asha Devi', '91'], ['00713', CANARY, '78'], ['00714', 'Ravi Kumar', '65']];
+  return { name: 'canary-merit.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(writeXlsx([{ name: 'Merit', rows }, { name: 'Waiting', rows: [['Roll'], ['00801']] }])) };
+}
+
+test('Word to text: the text and its counts, downloaded as .txt', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/word-to-text/`);
+  await upload(page, '#wordFile', [canaryDocx()]);
+  await page.waitForSelector('#wordCounts:not([hidden])');
+  assert.equal(await page.inputValue('#wordText'), `Notice ${CANARY}\nLast date 15 March`);
+  assert.equal(await page.textContent('#wordWords'), '6');
+  assert.equal(await page.textContent('#wordParas'), '2');
+  const text = await downloaded(page, '#wordDownload');
+  assert.equal(text.name, 'canary-notice.txt');
+  assert.match(text.bytes.toString('utf8'), new RegExp(CANARY));
+  await upload(page, '#wordFile', [{ name: 'old.doc', mimeType: 'application/msword', buffer: Buffer.from('old') }]);
+  assert.match(await page.textContent('#wordStatus'), /\.docx/);
+  clean(page);
+  await context.close();
+});
+
+test('Excel viewer: sheets, search keeps the row numbers, old .xls gets a clear message', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/excel-viewer/`);
+  await upload(page, '#viewerFile', [canaryXlsx()]);
+  await page.waitForSelector('#viewerTable .office-table');
+  assert.equal(await page.locator('#viewerTable tbody tr').count(), 3);
+  assert.equal(await page.isVisible('#viewerSheetField'), true);
+  await page.fill('#viewerSearch', 'ravi');
+  await page.waitForFunction(() => document.querySelectorAll('#viewerTable tbody tr').length === 1);
+  assert.deepEqual(await page.locator('#viewerTable tbody tr td').allTextContents(), ['4', '00714', 'Ravi Kumar', '65']);
+  assert.match(await page.textContent('#viewerSummary'), /1 row found/);
+  await page.selectOption('#viewerSheet', '1');
+  await page.fill('#viewerSearch', '');
+  await page.waitForFunction(() => document.querySelector('#viewerTable tbody td:nth-child(2)')?.textContent === '00801');
+  await upload(page, '#viewerFile', [{ name: 'old.xls', mimeType: 'application/vnd.ms-excel', buffer: Buffer.from('old') }]);
+  await page.waitForFunction(() => /\.xlsx/.test(document.querySelector('#viewerSummary').textContent));
+  clean(page);
+  await context.close();
+});
+
+test('Excel and CSV: a sheet becomes CSV, and the CSV becomes Excel again with roll numbers kept', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/excel-csv/`);
+  await upload(page, '#csvFile', [canaryXlsx()]);
+  await page.waitForSelector('#csvRun:not([disabled])');
+  await page.click('#csvRun');
+  const csv = await downloaded(page, '#csvDownload');
+  assert.equal(csv.name, 'canary-merit-Merit.csv');
+  const text = csv.bytes.toString('utf8');
+  assert.equal(text.charCodeAt(0), 0xfeff);
+  assert.deepEqual(readCsv(text).rows[2], ['00713', CANARY, '78']);
+  await upload(page, '#csvFile', [{ name: 'merit.csv', mimeType: 'text/csv', buffer: csv.bytes }]);
+  await page.waitForFunction(() => document.querySelector('#csvRun').dataset.t === 'csvMakeExcel' && !document.querySelector('#csvRun').disabled);
+  await page.click('#csvRun');
+  const xlsx = await downloaded(page, '#csvDownload');
+  assert.equal(xlsx.name, 'merit.xlsx');
+  assert.deepEqual(readXlsx(new Uint8Array(xlsx.bytes)).sheets[0].rows[1], ['00712', 'Asha Devi', '91']);
+  clean(page);
+  await context.close();
+});
+
+test('Excel to PDF: the sheet becomes a printable PDF', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/excel-to-pdf/?orient=landscape`);
+  await upload(page, '#sheetPdfFile', [canaryXlsx()]);
+  await page.waitForSelector('#sheetPdfRun:not([disabled])');
+  await page.click('[data-orient="landscape"]');
+  await page.click('#sheetPdfRun');
+  const pdf = await downloaded(page, '#sheetPdfDownload');
+  assert.equal(pdf.name, 'canary-merit.pdf');
+  assert.deepEqual(await pageWidths(pdf.bytes), [842]);
+  assert.match(await page.textContent('#sheetPdfStatus'), /1 page/);
+  clean(page);
+  await context.close();
+});
+
 test('old /tools/#tab links open the tool page', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/#compress`);
