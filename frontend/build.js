@@ -1,8 +1,19 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const esbuild = require('esbuild');
+const { buildToolPages, buildFonts } = require('./build-tools.js');
+const canonicalHost = 'https://www.setbget.in';
 const root = __dirname;
-const output = path.join(root, 'public');
+// Tests that run side by side can build into their own temporary folder (never anywhere else).
+const output = (() => {
+  const asked = process.env.SETBGET_BUILD_OUTPUT;
+  if (!asked) return path.join(root, 'public');
+  const resolved = path.resolve(asked);
+  const temp = fs.realpathSync(require('node:os').tmpdir());
+  if (!fs.realpathSync(path.dirname(resolved)).startsWith(temp + path.sep) && fs.realpathSync(path.dirname(resolved)) !== temp)
+    throw new Error('SETBGET_BUILD_OUTPUT must be a folder inside the system temporary folder.');
+  return resolved;
+})();
 if (process.env.VERCEL === '1' && !process.env.PUBLIC_API_BASE_URL)
   throw new Error('Set PUBLIC_API_BASE_URL separately in the Vercel Production and Preview environments.');
 const apiBase = process.env.PUBLIC_API_BASE_URL || 'http://localhost:3000/api';
@@ -36,11 +47,11 @@ for (const name of ['index.html', 'game.css', 'game.js', 'questions.js', 'storag
 for (const name of ['offline.html', 'offline.css', 'offline.js', 'service-worker.js'])
   fs.copyFileSync(path.join(root, name), path.join(output, name));
 fs.copyFileSync(path.join(root, 'connectivity-check.txt'), path.join(output, 'connectivity-check.txt'));
-// File tools (bundled with pdf-lib) and the Typing Arena.
-fs.mkdirSync(path.join(output, 'tools'), { recursive: true });
+// Fonts, served from this site (see build-tools.js).
+buildFonts({ root, output });
+// File tools: the hub, one page per tool (tools/registry.js), and pdf-lib bundled for them. Then the Typing Arena.
 fs.mkdirSync(path.join(output, 'typing'), { recursive: true });
-fs.copyFileSync(path.join(root, 'tools', 'index.html'), path.join(output, 'tools', 'index.html'));
-fs.copyFileSync(path.join(root, 'tools', 'tools.js'), path.join(output, 'tools', 'tools.js'));
+const toolPages = buildToolPages({ root, output, canonicalHost });
 esbuild.buildSync({
   entryPoints: [path.join(root, 'tools', 'pdf-entry.js')],
   outfile: path.join(output, 'tools', 'pdf.js'),
@@ -73,7 +84,7 @@ for (const name of ['pdf.min.mjs', 'pdf.worker.min.mjs'])
 // it for a year without asking again, and every release is still picked up at once.
 const versionedAsset = new Map();
 const keepAddress = new Set(['/analytics.js', '/offline-connectivity.js', '/api-config.js']);
-for (const page of ['index.html', path.join('tools', 'index.html'), path.join('typing', 'index.html')]) {
+for (const page of ['index.html', ...toolPages, path.join('typing', 'index.html')]) {
   const pagePath = path.join(output, page);
   const html = fs.readFileSync(pagePath, 'utf8').replace(/(href|src)="(\/[\w./-]+\.(?:css|js))"/g, (match, attribute, asset) => {
     if (keepAddress.has(asset) || !fs.existsSync(path.join(output, asset))) return match;
@@ -81,8 +92,8 @@ for (const page of ['index.html', path.join('tools', 'index.html'), path.join('t
       versionedAsset.set(asset, require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(output, asset))).digest('hex').slice(0, 10));
     return `${attribute}="${asset}?v=${versionedAsset.get(asset)}"`;
   });
-  // Open the connection to the API while the page is still loading.
-  fs.writeFileSync(pagePath, html.replace('<head>', `<head>\n    <link rel="preconnect" href="${parsed.origin}" crossorigin="use-credentials" />`));
+  // Open the connection to the API while the page is still loading. Tools pages never talk to the API.
+  fs.writeFileSync(pagePath, html.includes('data-local-only') ? html : html.replace('<head>', `<head>\n    <link rel="preconnect" href="${parsed.origin}" crossorigin="use-credentials" />`));
 }
 // Stamp the service worker cache name with a hash of every precached asset, so changing any of
 // them ships a new worker, a fresh cache and removal of the old cache (no manual version bumps).
@@ -101,8 +112,7 @@ for (const page of ['index.html', path.join('tools', 'index.html'), path.join('t
 const raceServer = (process.env.RACE_SERVER_URL || '').replace(/\/$/, '');
 if (raceServer && !/^wss?:\/\/[\w.-]+(:\d+)?$/.test(raceServer)) throw new Error('RACE_SERVER_URL must look like wss://host with no path.');
 fs.writeFileSync(path.join(output, 'api-config.js'), `window.JPEDIA_CONFIG = Object.freeze({ API_BASE_URL: ${JSON.stringify(apiBase.replace(/\/$/, ''))}, RACE_SERVER_URL: ${JSON.stringify(raceServer)} });\n`);
-const canonicalHost = 'https://www.setbget.in';
-const publicRoutes = ['/', '/jobs', '/communities', '/faqs', '/boards', '/services', '/services/preparation', '/services/eligibility', '/daily-learning/', '/mock-tests/', '/privacy', '/terms', '/about', '/contact', '/tools/', '/typing/', '/app/'];
+const publicRoutes = ['/', '/jobs', '/communities', '/faqs', '/boards', '/services', '/services/preparation', '/services/eligibility', '/daily-learning/', '/mock-tests/', '/privacy', '/terms', '/about', '/contact', '/tools/', ...require('./tools/registry.js').TOOLS.map(tool => require('./tools/registry.js').url(tool.slug)), '/typing/', '/app/'];
 const escapeXml = value => String(value).replace(/[<>&'\"]/g, char => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '\"': '&quot;' })[char]);
 async function writeSitemap() {
   const urls = new Set(publicRoutes.map(route => `${canonicalHost}${route}`));
@@ -135,4 +145,20 @@ async function writeSitemap() {
   fs.writeFileSync(path.join(output, 'sitemap.xml'), xml);
 }
 fs.writeFileSync(path.join(output, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /dashboard\nDisallow: /profile\nDisallow: /settings\nDisallow: /services/tracker\n\nSitemap: ${canonicalHost}/sitemap.xml\n`);
-writeSitemap().then(() => console.info('Built static Set Become Get frontend with public API origin:', parsed.origin)).catch(error => { console.error(error); process.exitCode = 1; });
+// Social links for pages that never call the API (tools pages). A copy taken at build time; it refreshes on
+// every deploy. Without the API (local builds, or the API down) the icons show as "coming soon".
+async function writeSiteLinks() {
+  let links = {};
+  if (process.env.VERCEL === '1') {
+    try {
+      const response = await fetch(`${apiBase.replace(/\/$/, '')}/site-links`, { signal: AbortSignal.timeout(8000) });
+      const result = await response.json();
+      if (response.ok && result.success && result.data && typeof result.data === 'object') links = result.data;
+    } catch (error) {
+      console.warn('Could not copy the social links for tools pages:', error.message);
+    }
+  }
+  const safe = Object.fromEntries(Object.entries(links).filter(([key, value]) => /^[a-z]+$/.test(key) && typeof value === 'string' && value.startsWith('https://')));
+  fs.writeFileSync(path.join(output, 'site-links.json'), `${JSON.stringify(safe)}\n`);
+}
+Promise.all([writeSitemap(), writeSiteLinks()]).then(() => console.info('Built static Set Become Get frontend with public API origin:', parsed.origin)).catch(error => { console.error(error); process.exitCode = 1; });

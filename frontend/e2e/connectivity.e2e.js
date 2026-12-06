@@ -2,7 +2,8 @@
  * Real-browser tests: production build + real service worker + real navigation, driven with
  * Playwright against a local server whose failure modes the tests control.
  *
- *   npm run test:e2e        (needs Chrome or Edge; override with E2E_CHANNEL=msedge)
+ *   npm run test:e2e        (needs Chrome or Edge; override with E2E_CHANNEL=msedge, or
+ *                            E2E_EXECUTABLE=/path/to/chromium for any Chromium-based browser)
  *
  * Network faults are produced two ways, both of which are what the page can observe:
  *   - server side: the origin / the "wider internet" endpoint drop connections or answer 503;
@@ -50,7 +51,7 @@ test.before(async () => {
   await new Promise(resolve => originServer.listen(0, 'localhost', resolve));
   await new Promise(resolve => internetServer.listen(0, '127.0.0.1', resolve));
   base = `http://localhost:${originServer.address().port}`;
-  browser = await chromium.launch({ channel: process.env.E2E_CHANNEL || 'chrome', headless: true });
+  browser = await chromium.launch(process.env.E2E_EXECUTABLE ? { executablePath: process.env.E2E_EXECUTABLE, headless: true } : { channel: process.env.E2E_CHANNEL || 'chrome', headless: true });
 });
 test.after(async () => {
   await browser?.close();

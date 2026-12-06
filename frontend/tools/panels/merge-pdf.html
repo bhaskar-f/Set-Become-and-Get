@@ -1,0 +1,21 @@
+      <section class="tool-panel" id="panel-pdf">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="pdfFiles" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp" class="visually-hidden" />
+            <span class="tool-drop-empty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><path d="M16 24h16M16 31h16M24 19v17"></path></svg>
+              <strong data-t="addFiles">Add PDFs or photos</strong>
+              <span data-t="addFilesHint">Certificates, marksheets or scanned pages. Add as many as you need.</span>
+            </span>
+          </label>
+          <section class="tool-result">
+            <span class="tool-result-label" data-t="pagesOrder">PAGES IN ORDER</span>
+            <p class="tool-waiting" id="pdfEmpty" data-t="pdfEmpty">Added files appear here. Use the arrows to change the order.</p>
+            <ol class="tool-list" id="pdfList"></ol>
+            <button type="button" class="tool-action" id="pdfMake" disabled data-t="makePdf">Make one PDF</button>
+            <p id="pdfStatus" aria-live="polite"></p>
+            <a class="tool-download" id="pdfDownload" download="setbget-documents.pdf" hidden data-t="downloadPdf">Download PDF</a>
+          </section>
+        </div>
+        <p class="tool-note" data-t="pdfNote">Photos are placed one per A4 page. Password-protected PDFs cannot be joined.</p>
+      </section>

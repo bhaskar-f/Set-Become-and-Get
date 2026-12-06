@@ -1,0 +1,18 @@
+      <section class="tool-panel" id="panel-age">
+        <form class="tool-age" id="ageForm">
+          <label class="tool-field"><span data-t="dob">Your date of birth</span><input id="ageDob" type="date" required /></label>
+          <label class="tool-field"><span data-t="cutoff">Cut-off date from the notice</span><input id="ageCutoff" type="date" required /></label>
+          <label class="tool-field"><span data-t="minAge">Minimum age (optional)</span><input id="ageMin" type="number" min="0" max="80" inputmode="numeric" /></label>
+          <label class="tool-field"><span data-t="maxAge">Maximum age (optional)</span><input id="ageMax" type="number" min="0" max="80" inputmode="numeric" /></label>
+          <button type="submit" class="tool-action" data-t="calculate">Calculate</button>
+        </form>
+        <section class="tool-result tool-age-result" aria-live="polite">
+          <p class="tool-waiting" id="ageEmpty" data-t="ageEmpty">Your exact age on the cut-off date appears here.</p>
+          <div id="ageOutput" hidden>
+            <p class="tool-age-years"><strong id="ageYears"></strong> <span data-t="years">years</span></p>
+            <p id="ageDetail"></p>
+            <span class="paper-stamp" id="ageStamp" hidden></span>
+          </div>
+          <p class="tool-note" data-t="relaxNote">Category relaxations (for example SC, ST, OBC, PwBD) are not added. Check them in the notice.</p>
+        </section>
+      </section>

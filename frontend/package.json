@@ -8,6 +8,13 @@
     "test:e2e": "node --test --test-concurrency=1 e2e/*.e2e.js"
   },
   "dependencies": {
+    "@fontsource-variable/anek-bangla": "^5.3.1",
+    "@fontsource-variable/anek-devanagari": "^5.3.1",
+    "@fontsource-variable/anek-latin": "^5.3.1",
+    "@fontsource-variable/noto-sans": "^5.3.1",
+    "@fontsource-variable/noto-sans-bengali": "^5.3.1",
+    "@fontsource-variable/noto-sans-devanagari": "^5.3.2",
+    "@fontsource-variable/noto-sans-mono": "^5.3.1",
     "@vercel/analytics": "^2.0.1",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438"

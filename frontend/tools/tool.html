@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="{{DESCRIPTION}}" />
+    <link rel="canonical" href="{{CANONICAL}}" />
+    <title>{{TITLE}} | Set Become Get</title>
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="/paper.css" />
+    <script type="application/ld+json">{{JSONLD}}</script>
+    <script defer src="/analytics.js"></script>
+    <script defer src="/page-i18n.js"></script>
+    <script src="/api-config.js"></script>
+    <script defer src="/paper-ui.js"></script>
+    <script defer src="/tools/registry.js"></script>
+    <script defer src="/tools/core/store.js"></script>
+    <script defer src="/tools/core/kit.js"></script>
+    <script defer src="/tools/modules/{{SLUG}}.js"></script>
+  </head>
+  <body class="paper-standalone" data-local-only data-tool="{{SLUG}}">
+    <header class="paper-page-header">
+      <a class="paper-brand" href="/" aria-label="Set Become Get home"><img src="/logo.png" alt="Set Become Get" /></a>
+      <nav class="paper-page-nav" aria-label="Main navigation">
+        <a href="/jobs" data-t="nav.jobs">Jobs</a>
+        <a href="{{HUB}}" aria-current="page" data-t="nav.tools">Tools</a>
+        <a href="/typing/#arena" data-t="nav.typing">Typing Arena</a>
+        <a href="/communities" data-t="nav.communities">Communities</a>
+      </nav>
+      <label class="locale-selector-label">
+        <select id="localeSelector" aria-label="Language">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
+          <option value="bn">বাংলা</option>
+        </select>
+      </label>
+    </header>
+
+    <main class="paper-page tool-page">
+      <nav class="tool-crumbs" aria-label="Breadcrumb"><a href="{{HUB}}" data-t="allTools">All tools</a><span aria-hidden="true">/</span></nav>
+      <h1 data-t="{{NAME_KEY}}">{{NAME}}</h1>
+      <p class="paper-page-lede"><span data-t="{{BLURB_KEY}}">{{BLURB}}</span>
+        <span class="paper-privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg><span data-t="privacy">Files stay on your device</span></span></p>
+
+{{PANEL}}
+
+      <section class="tool-related" aria-labelledby="relatedTitle" hidden>
+        <h2 id="relatedTitle" data-t="relatedTools">More tools</h2>
+        <div class="tool-related-list"></div>
+      </section>
+    </main>
+
+    <footer class="paper-page-footer">
+      <a href="/" data-t="foot.home">Home</a><a href="{{HUB}}" data-t="allTools">All tools</a><a href="/jobs" data-t="nav.jobs">Jobs</a><a href="/typing/#arena" data-t="nav.typing">Typing Arena</a><a href="/faqs" data-t="foot.faqs">FAQs</a><a href="/privacy" data-t="foot.privacy">Privacy</a><a href="/terms" data-t="foot.terms">Terms</a>
+    </footer>
+  </body>
+</html>

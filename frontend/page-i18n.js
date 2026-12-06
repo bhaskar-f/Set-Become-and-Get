@@ -847,6 +847,85 @@
     "len300": "৫ মিনিট",
     "startTypingButton": "টাইপ শুরু করুন →",
   });
+  // File tools: one page per tool, the hub and My documents.
+  Object.assign(D.en, {
+    allTools: "All tools", relatedTools: "More tools",
+    catImage: "Photos and images", catPdf: "PDF", catOther: "Dates and checks",
+    toolPhotoResize: "Photo and signature", toolPhotoResizeBlurb: "Resize to the exam's exact size and KB range",
+    toolConvertImage: "Convert images", toolConvertImageBlurb: "Change between JPG, PNG and WEBP",
+    toolMergePdf: "Merge PDFs and photos", toolMergePdfBlurb: "Join files or turn photos into one PDF",
+    toolCompressPdf: "Compress PDF", toolCompressPdfBlurb: "Make a PDF small enough for the upload limit",
+    toolAge: "Age on cut-off date", toolAgeBlurb: "Exact age on the notice's date, checked against the limit",
+    searchTools: "Search tools", noToolFound: "No tool matches that. Try another word.",
+    recentTools: "Recently opened", worksOffline: "Works offline",
+    myDocs: "My documents",
+    myDocsLede: "Keep your photo, signature and certificates here to reuse them in any tool. They are stored only in this browser on this device. They are not uploaded and not synced.",
+    myDocsEmpty: "Nothing kept yet. Add files here, or press \"Save to My documents\" after using a tool.",
+    myDocsEmptyHere: "No kept files that this tool can open.",
+    docsUsage: "{n} files · {size} on this device", docsUsageOne: "1 file · {size} on this device", eraseAll: "Erase everything",
+    eraseConfirm: "Delete every file in My documents from this browser? This cannot be undone.",
+    docDownload: "Download", docDelete: "Delete",
+    docKind_photo: "Photo", docKind_signature: "Signature", docKind_document: "Document",
+    addToDocs: "Add files", addAs: "Save as",
+    fromDocs: "Use a file from My documents", chooseDocs: "Choose from My documents", addSelected: "Add selected", cancel: "Cancel",
+    saveToDocs: "Save to My documents", savedToDocs: "Saved to My documents ✓",
+    docsUnavailable: "This browser cannot keep files (for example in a private window). The tools still work.",
+    hubPrivacyTitle: "How your files are handled",
+    hubPrivacyText: "Every tool runs inside your browser. Your files are read on your device, the result is made on your device, and nothing is sent to our servers or anyone else. These pages are set up so the browser itself blocks uploads. Tools you have opened once also work without internet.",
+    privacyLink: "Read the privacy page",
+  });
+  Object.assign(D.hi, {
+    allTools: "सभी टूल्स", relatedTools: "और टूल्स",
+    catImage: "फ़ोटो और इमेज", catPdf: "PDF", catOther: "तारीख और जाँच",
+    toolPhotoResize: "फ़ोटो और हस्ताक्षर", toolPhotoResizeBlurb: "परीक्षा के सही साइज़ और KB सीमा में बदलें",
+    toolConvertImage: "इमेज बदलें", toolConvertImageBlurb: "JPG, PNG और WEBP के बीच बदलें",
+    toolMergePdf: "PDF और फ़ोटो जोड़ें", toolMergePdfBlurb: "फ़ाइलें जोड़ें या फ़ोटो से एक PDF बनाएँ",
+    toolCompressPdf: "PDF छोटा करें", toolCompressPdfBlurb: "अपलोड सीमा के लायक PDF छोटा करें",
+    toolAge: "कट-ऑफ़ तारीख पर उम्र", toolAgeBlurb: "नोटिस की तारीख पर सही उम्र, सीमा से मिलाकर",
+    searchTools: "टूल खोजें", noToolFound: "इससे कोई टूल नहीं मिला। कोई दूसरा शब्द आज़माएँ।",
+    recentTools: "हाल में खोले गए", worksOffline: "बिना इंटरनेट चलता है",
+    myDocs: "मेरे दस्तावेज़",
+    myDocsLede: "अपनी फ़ोटो, हस्ताक्षर और प्रमाणपत्र यहाँ रखें और किसी भी टूल में दोबारा इस्तेमाल करें। ये सिर्फ़ इसी डिवाइस के इसी ब्राउज़र में रहते हैं। न अपलोड होते हैं, न सिंक।",
+    myDocsEmpty: "अभी कुछ नहीं रखा गया। यहाँ फ़ाइलें जोड़ें, या किसी टूल के बाद \"मेरे दस्तावेज़ में रखें\" दबाएँ।",
+    myDocsEmptyHere: "रखी गई कोई फ़ाइल यह टूल नहीं खोल सकता।",
+    docsUsage: "{n} फ़ाइलें · इस डिवाइस पर {size}", docsUsageOne: "1 फ़ाइल · इस डिवाइस पर {size}", eraseAll: "सब मिटाएँ",
+    eraseConfirm: "मेरे दस्तावेज़ की हर फ़ाइल इस ब्राउज़र से मिटा दें? यह वापस नहीं होगा।",
+    docDownload: "डाउनलोड", docDelete: "मिटाएँ",
+    docKind_photo: "फ़ोटो", docKind_signature: "हस्ताक्षर", docKind_document: "दस्तावेज़",
+    addToDocs: "फ़ाइलें जोड़ें", addAs: "इस रूप में रखें",
+    fromDocs: "मेरे दस्तावेज़ से फ़ाइल लें", chooseDocs: "मेरे दस्तावेज़ से चुनें", addSelected: "चुनी हुई जोड़ें", cancel: "रद्द करें",
+    saveToDocs: "मेरे दस्तावेज़ में रखें", savedToDocs: "मेरे दस्तावेज़ में रख दिया ✓",
+    docsUnavailable: "यह ब्राउज़र फ़ाइलें नहीं रख सकता (जैसे प्राइवेट विंडो में)। टूल्स फिर भी चलते हैं।",
+    hubPrivacyTitle: "आपकी फ़ाइलों के साथ क्या होता है",
+    hubPrivacyText: "हर टूल आपके ब्राउज़र के अंदर चलता है। फ़ाइल आपके डिवाइस पर पढ़ी जाती है, नतीजा आपके डिवाइस पर बनता है, और कुछ भी हमारे सर्वर या किसी और को नहीं भेजा जाता। ये पेज इस तरह बने हैं कि ब्राउज़र खुद अपलोड रोक देता है। जो टूल एक बार खोला है, वह बिना इंटरनेट भी चलता है।",
+    privacyLink: "प्राइवेसी पेज पढ़ें",
+  });
+  Object.assign(D.bn, {
+    allTools: "সব টুলস", relatedTools: "আরও টুলস",
+    catImage: "ছবি ও ইমেজ", catPdf: "PDF", catOther: "তারিখ ও যাচাই",
+    toolPhotoResize: "ছবি ও স্বাক্ষর", toolPhotoResizeBlurb: "পরীক্ষার ঠিক মাপ ও KB সীমায় বদলান",
+    toolConvertImage: "ইমেজ বদলান", toolConvertImageBlurb: "JPG, PNG ও WEBP-এর মধ্যে বদলান",
+    toolMergePdf: "PDF ও ছবি জোড়া", toolMergePdfBlurb: "ফাইল জুড়ুন বা ছবি থেকে একটি PDF বানান",
+    toolCompressPdf: "PDF ছোট করুন", toolCompressPdfBlurb: "আপলোড সীমার মধ্যে PDF ছোট করুন",
+    toolAge: "কাট-অফ তারিখে বয়স", toolAgeBlurb: "নোটিশের তারিখে ঠিক বয়স, সীমার সঙ্গে মিলিয়ে",
+    searchTools: "টুল খুঁজুন", noToolFound: "এতে কোনো টুল মেলেনি। অন্য শব্দ দিয়ে দেখুন।",
+    recentTools: "সম্প্রতি খোলা", worksOffline: "ইন্টারনেট ছাড়াও চলে",
+    myDocs: "আমার নথি",
+    myDocsLede: "আপনার ছবি, স্বাক্ষর ও সার্টিফিকেট এখানে রাখুন, যেকোনো টুলে আবার ব্যবহার করুন। এগুলো শুধু এই ডিভাইসের এই ব্রাউজারেই থাকে। আপলোড বা সিঙ্ক হয় না।",
+    myDocsEmpty: "এখনও কিছু রাখা হয়নি। এখানে ফাইল যোগ করুন, বা কোনো টুল ব্যবহারের পর \"আমার নথিতে রাখুন\" চাপুন।",
+    myDocsEmptyHere: "রাখা কোনো ফাইল এই টুল খুলতে পারে না।",
+    docsUsage: "{n}টি ফাইল · এই ডিভাইসে {size}", docsUsageOne: "1টি ফাইল · এই ডিভাইসে {size}", eraseAll: "সব মুছুন",
+    eraseConfirm: "আমার নথির সব ফাইল এই ব্রাউজার থেকে মুছে দেবেন? এটি আর ফেরানো যাবে না।",
+    docDownload: "ডাউনলোড", docDelete: "মুছুন",
+    docKind_photo: "ছবি", docKind_signature: "স্বাক্ষর", docKind_document: "নথি",
+    addToDocs: "ফাইল যোগ করুন", addAs: "এই হিসেবে রাখুন",
+    fromDocs: "আমার নথি থেকে ফাইল নিন", chooseDocs: "আমার নথি থেকে বাছুন", addSelected: "বাছাইগুলো যোগ করুন", cancel: "বাতিল",
+    saveToDocs: "আমার নথিতে রাখুন", savedToDocs: "আমার নথিতে রাখা হয়েছে ✓",
+    docsUnavailable: "এই ব্রাউজার ফাইল রাখতে পারে না (যেমন প্রাইভেট উইন্ডোতে)। টুলস তবুও চলবে।",
+    hubPrivacyTitle: "আপনার ফাইলের কী হয়",
+    hubPrivacyText: "প্রতিটি টুল আপনার ব্রাউজারের ভেতরেই চলে। ফাইল আপনার ডিভাইসে পড়া হয়, ফলাফলও আপনার ডিভাইসে তৈরি হয়, আর কিছুই আমাদের সার্ভারে বা অন্য কারও কাছে পাঠানো হয় না। পেজগুলো এমনভাবে তৈরি যে ব্রাউজার নিজেই আপলোড আটকে দেয়। একবার খোলা টুল ইন্টারনেট ছাড়াও চলে।",
+    privacyLink: "প্রাইভেসি পেজ পড়ুন",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";
@@ -870,7 +949,7 @@
     apply();
     document.dispatchEvent(new CustomEvent("setbget:localechange", { detail: { locale } }));
   }
-  window.SetBGetPageI18n = { t, setLocale, get locale() { return locale; } };
+  window.SetBGetPageI18n = { t, setLocale, has: (key, inLocale = locale) => Boolean(D[inLocale]) && key in D[inLocale], get locale() { return locale; } };
   const start = () => {
     apply();
     document.querySelector("#localeSelector")?.addEventListener("change", (event) => setLocale(event.target.value));

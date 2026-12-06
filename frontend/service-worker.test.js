@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(path.join(__dirname, 'service-worker.js'), 'utf8').replace('const SHELL_TIMEOUT_MS = 3000;', 'const SHELL_TIMEOUT_MS = 30;');
+const source = fs.readFileSync(path.join(__dirname, 'service-worker.js'), 'utf8').replace('const SHELL_TIMEOUT_MS = 3000;', 'const SHELL_TIMEOUT_MS = 30;').replace('const TOOLS_PAGE_TIMEOUT_MS = 4000;', 'const TOOLS_PAGE_TIMEOUT_MS = 30;');
 const page = body => new Response(body, { headers: { 'content-type': 'text/html' } });
 
 function loadWorker() {
@@ -61,4 +61,26 @@ test('a network failure still shows the offline page', async () => {
   const { navigate } = loadWorker();
   await navigate('/', after(0, 'shell'));
   assert.equal(await navigate('/jobs', () => Promise.reject(new TypeError('offline'))), 'offline');
+});
+
+test('a tools page opened once still opens when the network fails', async () => {
+  const { navigate, store } = loadWorker();
+  assert.equal(await navigate('/tools/compress-pdf/?max=200', after(0, 'compress')), 'compress');
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.ok(store.has('https://site.example/tools/compress-pdf/'), 'kept without the query string');
+  assert.equal(await navigate('/tools/compress-pdf/', () => Promise.reject(new TypeError('offline'))), 'compress');
+});
+
+test('a tools page shows the new release when the network answers, and the kept copy when it stalls', async () => {
+  const { navigate } = loadWorker();
+  await navigate('/tools/merge-pdf/', after(0, 'old'));
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(await navigate('/tools/merge-pdf/', after(0, 'new')), 'new');
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(await navigate('/tools/merge-pdf/', after(200, 'late')), 'new');
+});
+
+test('a tools page never opened before falls back to the offline page', async () => {
+  const { navigate } = loadWorker();
+  assert.equal(await navigate('/tools/age-calculator/', () => Promise.reject(new TypeError('offline'))), 'offline');
 });

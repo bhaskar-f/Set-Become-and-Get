@@ -1,0 +1,55 @@
+      <section class="tool-panel" id="panel-resize">
+        <div class="tool-settings">
+          <div class="tool-chips" role="group" aria-label="What are you resizing">
+            <button type="button" class="tool-chip" data-kind="photo" aria-pressed="true" data-t="kindPhoto">Photo</button>
+            <button type="button" class="tool-chip" data-kind="signature" aria-pressed="false" data-t="kindSignature">Signature</button>
+          </div>
+          <label class="tool-field"><span data-t="sizeRule">Size rule</span>
+            <select id="resizePreset"></select>
+          </label>
+          <div class="tool-numbers">
+            <label class="tool-field"><span data-t="width">Width (px)</span><input id="resizeWidth" type="number" min="20" max="4000" inputmode="numeric" /></label>
+            <label class="tool-field"><span data-t="height">Height (px)</span><input id="resizeHeight" type="number" min="20" max="4000" inputmode="numeric" /></label>
+            <label class="tool-field"><span data-t="minKb">Min KB</span><input id="resizeMin" type="number" min="1" max="5000" inputmode="numeric" /></label>
+            <label class="tool-field"><span data-t="maxKb">Max KB</span><input id="resizeMax" type="number" min="1" max="5000" inputmode="numeric" /></label>
+          </div>
+          <p class="tool-note" data-t="sizeNote">Sizes vary by exam. Always copy the size from the official notice.</p>
+        </div>
+
+        <div class="tool-work">
+          <label class="tool-drop" id="resizeDrop">
+            <input id="resizeFile" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
+            <span class="tool-drop-empty" id="resizeEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 32V10M15 19l9-9 9 9M8 32v8h32v-8"></path></svg>
+              <strong id="resizeChoose">Choose your photo</strong>
+              <span data-t="dropHint">JPG, PNG or WEBP. Tap to pick, or drop a file here.</span>
+            </span>
+            <img id="resizeSource" alt="" hidden />
+            <span class="tool-drop-info" id="resizeSourceInfo" hidden></span>
+          </label>
+
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="readyFile">READY FILE</span>
+            <p class="tool-waiting" id="resizeWaiting">Your resized photo will appear here.</p>
+            <div id="resizeOutput" hidden>
+              <div class="tool-result-row">
+                <div class="crop-frame" id="resizeFrame" tabindex="0" role="img" data-t-aria="cropAria" aria-label="Your framed picture. Drag to move it, or use the arrow keys.">
+                  <img id="resizeCropImg" alt="" draggable="false" />
+                </div>
+                <p><strong id="resizeKb">0</strong> KB<br /><span id="resizeDims"></span></p>
+              </div>
+              <div class="tool-chips" role="group" aria-label="Fit">
+                <button type="button" class="tool-chip" data-fit="fill" aria-pressed="true" data-t="fitFill">Crop to fill</button>
+                <button type="button" class="tool-chip" data-fit="fit" aria-pressed="false" data-t="fitWhole">Fit whole picture</button>
+                <button type="button" class="tool-chip" data-fit="stretch" aria-pressed="false" data-t="fitStretch">Stretch</button>
+              </div>
+              <p class="tool-note" data-t="cropHint">Drag the picture inside the frame to position it. Arrow keys work too.</p>
+              <label class="tool-field"><span data-t="zoom">Zoom</span><input id="resizeZoom" type="range" min="100" max="300" value="100" /></label>
+              <div class="tool-meter" aria-hidden="true"><span id="resizeBand"></span><span id="resizeNeedle"></span></div>
+              <p id="resizeVerdict"></p>
+              <a class="tool-download" id="resizeDownload" download>Download</a>
+            </div>
+            <span class="paper-stamp tool-stamp" id="resizeStamp" hidden data-t="fits">FITS</span>
+          </section>
+        </div>
+      </section>

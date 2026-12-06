@@ -1,0 +1,264 @@
+# File tools — Phase 1 build plan
+
+Status: **Batch A built** (7 Dec 2026, branch `tools-batch-a`). Batches B–D not started.
+
+## Batch A: what shipped, and where it differs from the plan below
+
+- One page per tool at `/tools/<slug>/` (`photo-resize`, `convert-image`, `merge-pdf`, `compress-pdf`,
+  `age-calculator`), built by `frontend/build-tools.js` from `tools/registry.js`, `tools/tool.html` and
+  `tools/panels/`. The hub at `/tools/` has search, categories, recently opened tools, "Works offline" marks
+  and My documents. Old `/tools/#tab` links redirect to the tool page.
+- `tools/core/kit.js` (shared helpers, preview, drop zone, presets from the address bar) and
+  `tools/core/store.js` (My documents in IndexedDB). The old `tools/tools.js` was split into
+  `tools/modules/<slug>.js` without changing how the tools work.
+- Presets from the address bar: photo-resize `?kind=&w=&h=&min=&max=`, compress-pdf `?max=`,
+  age-calculator `?cutoff=YYYY-MM-DD&min=&max=`.
+- CSP on `/tools(.*)` with `connect-src 'self'`, plus `nosniff`, `Referrer-Policy` and
+  `X-Frame-Options: SAMEORIGIN` site-wide. `script-src` also allows `'wasm-unsafe-eval'` (WebAssembly only,
+  not JavaScript eval) for pdf.js now and libheif / qpdf later.
+- Fonts self-hosted from `@fontsource-variable` (built into `/fonts/fonts.css`). **Not yet** on
+  `offline.html`, `number-rush/` and `mock-tests/`, which use a different font set (42dot Sans, Inria Sans,
+  Mada); those still load Google Fonts.
+- Tools pages never call the API: social links come from `/site-links.json`, a copy written at build time.
+  A change to the links in admin shows on tools pages after the next deploy.
+- **Deferred to Batch B:** background workers for the tool code. The existing tools still run on the main
+  thread as before (pdf.js already uses its own worker). Batch B adds `pdf.worker.js` when the new PDF
+  tools need it.
+- Tests: `frontend/tools.test.js` (pages, text in en/hi/bn, CSP rules, no outside hosts),
+  service worker tests for offline tools pages, and `frontend/e2e/tools.e2e.js`, which runs each tool on a
+  canary file under the production headers and fails on any request that leaves the site.
+
+## Goal
+
+Grow `/tools/` from 5 tools to about 22, all of them for getting application papers ready, and make
+"your files never leave your device" something the browser **enforces**, not just a sentence on the page.
+
+What makes this different from Jellykit, ihatepdf and iLovePDF: we know each exam's upload rules.
+Every tool can open with the job's limits already filled in (Phase 1 builds the hook; the per-job kit
+uses it next).
+
+## Where we start
+
+| Already there | File |
+|---|---|
+| Photo & signature resizer (3 photo + 3 signature presets, KB target) | `frontend/tools/tools.js` §Photo and signature |
+| Images → one PDF | §Make one PDF |
+| Compress PDF (pdf.js render + pdf-lib, patched pdfjs-dist) | §Compress PDF |
+| Convert images | §Convert images |
+| Age on cut-off date | §Age on cut-off date |
+| pdf-lib loaded only when needed (`/tools/pdf.js`) | `tools/pdf-entry.js`, `build.js` |
+| en / hi / bn text | `page-i18n.js` |
+| Service worker with build-hashed cache (Number Rush only) | `service-worker.js` |
+
+Problems found on the live site:
+
+- No `Content-Security-Policy`, `X-Frame-Options` or `X-Content-Type-Options` on the frontend.
+- Fonts load from Google (every visitor's IP goes to Google).
+- `/tools/` is not cached for offline use.
+- `paper-ui.js` fetches `${API}/site-links` and `build.js` preconnects to the API on the tools page, so
+  the tools page talks to our API even though no tool needs it.
+- Privacy page says nothing about files.
+- All tools live on one tab page, so there is one URL for 5 tools (weak for search: people search
+  "SSC photo resize", "PDF under 200 KB").
+
+## Architecture
+
+### 1. One page per tool
+
+```
+/tools/                       hub: search box, categories, recently used, "My documents"
+/tools/<slug>/                one tool, own title, description and FAQ (en / hi / bn)
+```
+
+Source layout:
+
+```
+frontend/tools/
+  index.html                  hub
+  tool.html                   shared template; build.js stamps one copy per tool
+  registry.js                 the list of tools: slug, category, i18n keys, module, library
+  core/
+    shell.js                  drop zone, file list, progress, preview, download, errors
+    store.js                  "My documents" (IndexedDB)
+    worker-client.js          run a job in a worker, with progress and cancel
+    presets.js                read ?preset= / ?job= limits and fill the form
+  tools/<slug>.js             one small module per tool (UI + calls into a worker)
+  workers/
+    pdf.worker.js             pdf-lib + pdf.js jobs
+    image.worker.js           OffscreenCanvas jobs (falls back to main thread on old Safari)
+    office.worker.js          mammoth + ExcelJS jobs
+```
+
+The existing tool code in `tools.js` is moved into `tools/<slug>.js` modules, not rewritten.
+`/tools/#compress` style links keep working via a redirect map.
+
+### 2. Libraries: served from our domain, loaded only when used
+
+| Library | For | Size (min+gz, approx.) | Licence |
+|---|---|---|---|
+| pdf-lib (have) | build / edit PDFs | ~180 KB | MIT |
+| pdfjs-dist (have, patched) | render PDF pages | ~350 KB + worker | Apache-2.0 |
+| mammoth | read .docx | ~150 KB | BSD-2 |
+| ExcelJS | read / write .xlsx | ~300 KB | MIT |
+
+No CDN. esbuild bundles each worker; build.js hashes the file name. A tool page downloads only its own
+module and the one worker it needs.
+
+### 3. Privacy that the browser enforces
+
+Response headers for `/tools/(.*)` in `frontend/vercel.json`:
+
+```
+Content-Security-Policy:
+  default-src 'self';
+  script-src 'self';
+  worker-src 'self' blob:;
+  connect-src 'self';
+  img-src 'self' blob: data:;
+  font-src 'self';
+  style-src 'self' 'unsafe-inline';
+  object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(self), microphone=(), geolocation=()
+```
+
+`connect-src 'self'` means the browser refuses any upload, even from a bug or a compromised library.
+Vercel Analytics posts to `/_vercel/insights` on our own origin, so it still works.
+
+Needed for this:
+
+- Self-host the fonts (`/fonts/*.woff2`, OFL licences) for the whole site.
+- Tools pages stop calling the API: build.js writes the site links into the page at build time, and skips
+  the API preconnect for `/tools/`.
+- The rest of the site gets `nosniff`, `Referrer-Policy` and `frame-ancestors 'none'` now; a full CSP for
+  the main app (YouTube, Google sign-in, API) is a separate piece of work.
+
+A test checks the built `vercel.json` so nobody loosens the tools CSP by accident.
+
+### 4. Offline
+
+`service-worker.js` gains a second cache for tools:
+
+- Precache the hub, the template, `core/*` and the fonts.
+- Each tool module and worker is cached the first time it is used (cache-first; names are hashed).
+- Same rule as today: never decide "offline" ourselves; a failed navigation falls back to the cached page.
+
+The hub shows a small "Works offline" mark next to each tool that is cached on this device.
+
+### 5. My documents (on this device only)
+
+`core/store.js` keeps files the user chooses to keep in IndexedDB: photo, signature, thumb impression,
+certificates, and every tool's last result if the user ticks "Keep". Each tool's file picker offers
+"From My documents" next to "Choose file". Nothing is stored unless the user asks; "Erase everything"
+on the hub; storage meter like Jellykit's. Never synced, never sent to the server.
+
+### 6. Presets and the job hook
+
+Every tool accepts limits in the URL, so a job page can link straight to a filled-in tool:
+
+```
+/tools/photo-resize/?w=200&h=230&min=20&max=50&dpi=200&stamp=name,date
+/tools/compress-pdf/?max=200
+```
+
+Phase 1 only reads these. The per-job kit (next phase) adds an "upload rules" block to the job format and
+builds the links.
+
+## The tools
+
+Batches are ordered by value to applicants. Each batch ships on its own.
+
+### Batch A: foundation (no new tools)
+
+Tool page template, registry, hub with search, `core/shell.js`, worker client, the existing 5 tools moved
+to their own pages, CSP + headers, self-hosted fonts, tools offline cache, privacy page "Your files"
+section.
+
+### Batch B: PDF (pdf-lib + pdf.js, no new library)
+
+| Slug | Tool | Notes |
+|---|---|---|
+| `merge-pdf` | Merge PDFs | Images too: any mix of PDF / JPG / PNG becomes one PDF (absorbs "Make one PDF") |
+| `split-pdf` | Split / extract pages | By range ("1-3, 5") or one file per page, zipped |
+| `organize-pdf` | Delete, reorder, rotate pages | Thumbnail grid, drag to reorder |
+| `compress-pdf` | Compress to target size | Add 100 / 200 / 500 KB / 1 MB presets and `?max=` |
+| `pdf-to-jpg` | PDF → JPG | Pick DPI; one image or zip |
+| `sign-pdf` | Sign PDF | Draw, type or use saved signature; place on page |
+| `fill-pdf` | Fill PDF form | Only for PDFs with real form fields; flatten option |
+| `edit-pdf` | Add text, page numbers, watermark | Three modes on one page |
+| `redact-pdf` | Hide parts of a page (e.g. Aadhaar number) | Draw boxes; page is re-rendered as an image so the hidden text is truly gone; warns that the output is no longer searchable |
+
+Zip output needs a small zip writer (fflate, MIT, ~8 KB).
+
+### Batch C: images (Canvas, no new library)
+
+| Slug | Tool | Notes |
+|---|---|---|
+| `photo-resize` | Photo & signature resizer (have) | Add DPI, `?` presets, "Save to My documents" |
+| `resize-image` | Resize to px / cm / KB | |
+| `convert-image` | JPG ⇄ PNG ⇄ WebP (have) | |
+| `edit-image` | Crop, rotate, flip, grayscale | |
+| `set-dpi` | Set DPI | Writes the JFIF density field; pixels untouched |
+| `photo-name-date` | Name and date on photo | Strip below the photo, as SSC / RRB ask |
+| `photo-signature-join` | Photo + signature in one image | Layouts: stacked, side by side |
+| `thumb-resize` | Thumb impression resizer | Presets like the signature ones |
+
+### Batch D: Word and Excel
+
+| Slug | Tool | Library | Notes |
+|---|---|---|---|
+| `word-to-text` | Word → text + word count | mammoth | |
+| `excel-viewer` | Open Excel / CSV | ExcelJS | Search and filter rows (merit lists, seat matrices) |
+| `excel-csv` | Excel ⇄ CSV | ExcelJS | |
+| `excel-to-pdf` | Excel / CSV → printable PDF | ExcelJS + pdf-lib | Fit columns to page width; landscape option |
+
+Total after Phase 1: **22 tools** (5 existing, 17 new).
+
+## Quality bar for every tool
+
+- Works on a ₹10k Android phone in Chrome: large files are processed in a worker, page by page, with
+  progress and a cancel button; memory errors become a clear message, not a frozen tab.
+- Output previewed before download (re-use the existing preview code).
+- Size shown before and after; when a KB target cannot be met, say so and offer the closest result.
+- Full en / hi / bn text, keyboard accessible, works with the screen reader.
+- No network request after the page has loaded (checked by an end-to-end test).
+
+## Tests
+
+- Unit (`node --test`): each worker job on fixture files in `frontend/tools/fixtures/` (small PDF with
+  form fields, multi-page PDF, JPEG with EXIF rotation, .docx, .xlsx, CSV with Hindi text).
+- Build test: every registry entry has a page, i18n keys exist in all three languages, CSP header present
+  and unchanged for `/tools/(.*)`.
+- E2E (Playwright, `e2e/tools.e2e.js`): for each tool, load a fixture, run it, assert the download, and
+  assert that **no request** left the origin during processing (the same canary-file check we used on
+  Jellykit and ihatepdf). One run with the network switched off after first load.
+- Service worker test: tools pages open offline after one visit.
+
+## Order and rough size
+
+| Batch | Contents | Size |
+|---|---|---|
+| A | Foundation, move existing tools, CSP, fonts, offline, privacy text | Largest: about a week |
+| B | 9 PDF tools | ~1 week |
+| C | 8 image tools | ~4–5 days |
+| D | 4 Word / Excel tools | ~3 days |
+
+Each batch is its own PR. B, C and D can be built in parallel once A is merged (they touch separate
+files: different worker, different tool modules).
+
+## Not in Phase 1
+
+- Phase 2: HEIC → JPG, unlock / protect PDF (qpdf or MuPDF WebAssembly), Word → PDF (simple
+  documents), resume / bio-data builder, document scanner, merge Excel sheets.
+- Phase 3: white background (in-browser model), OCR (tesseract.js with Hindi / Bengali).
+- Never: PDF → Word with layout, PowerPoint, exact Word / Excel → PDF. These cannot be done well in a
+  browser; we say so instead of shipping something poor.
+
+## Decisions needed
+
+1. **One page per tool** (recommended, for search and the job links) vs keeping the tab page.
+2. **Tools pages stop calling the API** so `connect-src 'self'` can hold. Footer links become build-time.
+3. **Self-host fonts site-wide** (recommended) vs only on tools pages.
+4. **"My documents" in Batch A** vs after Batch D. Recommended: Batch A, because the per-job kit and
+   most tools reuse it.
