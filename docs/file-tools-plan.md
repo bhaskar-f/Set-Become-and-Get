@@ -332,6 +332,17 @@ Order:
 
 Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, OnlyOffice).
 
+## Where to start next (notes of 7 Dec 2026)
+
+- Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF
+  (#49). All 23 tool pages answered on the live site on 7 Dec 2026 (load check only).
+- Next: item 2 above, the Word viewer with Word to PDF. Start from the latest `origin/main`.
+- Not yet tried on a real phone: Android opening a shared room link in the app (release 1.0.11), Android
+  offline use, and a real iPhone HEIC photo in Convert Image.
+- iPhone link opening waits for a paid Apple Developer team (see `mobile/README.md`).
+- tools.setbget.in is for later. "My documents" and offline copies do not move between addresses, and the
+  iPhone app's app-bound domain list has 9 of 10 places used.
+
 ## Decisions needed
 
 1. **One page per tool** (recommended, for search and the job links) vs keeping the tab page.
