@@ -14,6 +14,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
         // The app may have been closed while the visitor was signing in.
         if let url = connectionOptions.urlContexts.first?.url { finishSignIn(url) }
+        if let activity = connectionOptions.userActivities.first { openSiteLink(activity) }
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
@@ -34,5 +35,17 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
+        openSiteLink(userActivity)
+    }
+
+    // A www.setbget.in link opened from another app (a typing room shared on WhatsApp): show that page here.
+    // iPhone sends these only once the app has the Associated Domains entitlement (needs an Apple Developer
+    // team) and the site serves /.well-known/apple-app-site-association; until then links open in Safari.
+    private func openSiteLink(_ activity: NSUserActivity) {
+        guard activity.activityType == NSUserActivityTypeBrowsingWeb, let url = activity.webpageURL,
+              url.scheme == "https", url.host == "www.setbget.in" else { return }
+        let screen = window?.rootViewController as? CAPBridgeViewController
+        screen?.loadViewIfNeeded()
+        screen?.webView?.load(URLRequest(url: url))
     }
 }

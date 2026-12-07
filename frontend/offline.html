@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/offline.css" />
     <script defer src="/offline-connectivity.js"></script>
     <script defer src="/offline.js"></script>
+    <script defer src="/offline-tools.js"></script>
   </head>
   <body>
     <main>
@@ -20,6 +21,7 @@
       <p id="message">We are checking whether the problem is your connection or Set Become Get. Number Rush is ready if you want to play meanwhile.</p>
       <a class="play" href="/number-rush/">Play Number Rush →</a>
       <div class="status" id="status">CHECKING…</div>
+      <nav id="offlineTools" class="offline-tools" aria-label="File tools that work offline" hidden></nav>
       <div class="actions">
         <button id="retry" type="button">Try this page again</button>
         <a href="/">Return to Set Become Get</a>

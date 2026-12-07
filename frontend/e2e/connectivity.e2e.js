@@ -279,3 +279,23 @@ test('13. recovery during an active round waits for the round to finish, then re
   assert.equal((await ui(page)).path, '/jobs?x=1');
   await context.close();
 });
+
+test('16. offline, Number Rush lists the file tools kept on this device, and they open without internet', async () => {
+  const { context, page } = await newPage();
+  await prime(page);
+  // Opening a tool keeps it for offline use.
+  await page.goto(base + '/tools/merge-pdf/');
+  await page.waitForFunction(async () => Boolean(await caches.match('/tools/merge-pdf/', { ignoreSearch: true })), null, { timeout: 15000 });
+  await page.goto(base + '/about');
+  await lose(context);
+  await onGame(page);
+  await offlineGame(page);
+  const link = page.locator('#offlineTools a[href="/tools/merge-pdf/"]');
+  await link.waitFor({ timeout: 10000 });
+  assert.match(await page.locator('#offlineTools h2').textContent(), /Works without internet/);
+  assert.equal(await page.locator('#offlineTools a[href="/tools/age-calculator/"]').count(), 0, 'tools never opened are not offered');
+  await link.click();
+  await page.waitForURL(url => url.pathname === '/tools/merge-pdf/', { timeout: 15000 });
+  await page.waitForSelector('input[type="file"]', { state: 'attached', timeout: 15000 });
+  await context.close();
+});
