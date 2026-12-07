@@ -930,7 +930,7 @@
   Object.assign(D.en, {
     toolSplitPdf: "Split PDF", toolSplitPdfBlurb: "Take out pages or make one file per page",
     toolOrganizePdf: "Reorder and rotate pages", toolOrganizePdfBlurb: "Turn, move or remove PDF pages",
-    toolPdfToJpg: "PDF to JPG", toolPdfToJpgBlurb: "Save PDF pages as pictures",
+    toolImageToPdf: "Image to PDF", toolImageToPdfBlurb: "Turn photos into one PDF", itpPick: "Add photos", itpPickHint: "JPG, PNG, HEIC and more. One photo per page.", itpSize: "PAGE SIZE", itpSame: "Same as photo", itpTurn: "Page direction", itpAuto: "Match each photo", itpPortrait: "Upright", itpLandscape: "Sideways", itpMargin: "White border", itpBorder: "Small border", itpNone: "No border", toolPdfToJpg: "PDF to image", toolPdfToJpgBlurb: "Save PDF pages as pictures",
     toolSignPdf: "Sign a PDF", toolSignPdfBlurb: "Draw, upload or type your signature and place it",
     toolFillPdf: "Fill a PDF form", toolFillPdfBlurb: "Type into a fillable form and save it",
     toolEditPdf: "Add text to a PDF", toolEditPdfBlurb: "Text, page numbers or a watermark",
@@ -1016,7 +1016,7 @@
   Object.assign(D.hi, {
     toolSplitPdf: "PDF अलग करें", toolSplitPdfBlurb: "पेज निकालें या हर पेज की अलग फ़ाइल बनाएँ",
     toolOrganizePdf: "पेज क्रम और घुमाव", toolOrganizePdfBlurb: "PDF के पेज घुमाएँ, आगे-पीछे करें या हटाएँ",
-    toolPdfToJpg: "PDF से JPG", toolPdfToJpgBlurb: "PDF के पेज फ़ोटो के रूप में सेव करें",
+    toolImageToPdf: "फ़ोटो से PDF", toolImageToPdfBlurb: "फ़ोटो को एक PDF में बदलें", itpPick: "फ़ोटो जोड़ें", itpPickHint: "JPG, PNG, HEIC और अन्य। हर पेज पर एक फ़ोटो।", itpSize: "पेज का आकार", itpSame: "फ़ोटो के बराबर", itpTurn: "पेज की दिशा", itpAuto: "हर फ़ोटो के अनुसार", itpPortrait: "खड़ा", itpLandscape: "आड़ा", itpMargin: "सफ़ेद किनारा", itpBorder: "छोटा किनारा", itpNone: "बिना किनारे", toolPdfToJpg: "PDF से फ़ोटो", toolPdfToJpgBlurb: "PDF के पेज फ़ोटो के रूप में सेव करें",
     toolSignPdf: "PDF पर हस्ताक्षर", toolSignPdfBlurb: "हस्ताक्षर बनाएँ, फ़ोटो दें या नाम लिखें और लगाएँ",
     toolFillPdf: "PDF फ़ॉर्म भरें", toolFillPdfBlurb: "भरने वाले फ़ॉर्म में लिखें और सेव करें",
     toolEditPdf: "PDF में टेक्स्ट जोड़ें", toolEditPdfBlurb: "टेक्स्ट, पेज नंबर या वॉटरमार्क",
@@ -1101,7 +1101,7 @@
   Object.assign(D.bn, {
     toolSplitPdf: "PDF ভাগ করুন", toolSplitPdfBlurb: "পাতা বের করুন বা প্রতি পাতার আলাদা ফাইল বানান",
     toolOrganizePdf: "পাতা সাজান ও ঘোরান", toolOrganizePdfBlurb: "PDF-এর পাতা ঘোরান, সরান বা বাদ দিন",
-    toolPdfToJpg: "PDF থেকে JPG", toolPdfToJpgBlurb: "PDF-এর পাতা ছবি হিসেবে সেভ করুন",
+    toolImageToPdf: "ছবি থেকে PDF", toolImageToPdfBlurb: "ছবিগুলো একটি PDF করুন", itpPick: "ছবি যোগ করুন", itpPickHint: "JPG, PNG, HEIC ও আরও। প্রতি পাতায় একটি ছবি।", itpSize: "পাতার মাপ", itpSame: "ছবির সমান", itpTurn: "পাতার দিক", itpAuto: "প্রতিটি ছবি অনুযায়ী", itpPortrait: "লম্বালম্বি", itpLandscape: "আড়াআড়ি", itpMargin: "সাদা বর্ডার", itpBorder: "ছোট বর্ডার", itpNone: "বর্ডার ছাড়া", toolPdfToJpg: "PDF থেকে ছবি", toolPdfToJpgBlurb: "PDF-এর পাতা ছবি হিসেবে সেভ করুন",
     toolSignPdf: "PDF-এ স্বাক্ষর", toolSignPdfBlurb: "স্বাক্ষর আঁকুন, ছবি দিন বা নাম লিখে বসান",
     toolFillPdf: "PDF ফর্ম পূরণ", toolFillPdfBlurb: "পূরণযোগ্য ফর্মে লিখে সেভ করুন",
     toolEditPdf: "PDF-এ লেখা যোগ", toolEditPdfBlurb: "লেখা, পাতা নম্বর বা জলছাপ",

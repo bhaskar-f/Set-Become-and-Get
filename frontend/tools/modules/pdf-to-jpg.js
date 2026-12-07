@@ -50,7 +50,7 @@ $("#topicRun").addEventListener("click", async () => {
   const pages = text ? parseRanges(text, state.count) : Array.from({ length: state.count }, (_, index) => index + 1);
   if (!pages) { status(T("pagesInvalid", { total: state.count })); return; }
   const { file, format, dpi } = state;
-  const extension = format === "png" ? "png" : "jpg";
+  const extension = format === "jpeg" ? "jpg" : format;
   const name = baseName(file.name);
   $("#topicRun").disabled = true;
   resetResult();
@@ -98,7 +98,7 @@ $("#topicRun").addEventListener("click", async () => {
 });
 // ?format=png&dpi=300 from another page.
 {
-  const format = textParam("format", ["jpeg", "png"]);
+  const format = textParam("format", ["jpeg", "png", "webp"]);
   if (format) chip("format", "format", format);
   const dpi = param("dpi", { min: 100, max: 300 });
   if ([100, 150, 300].includes(dpi)) chip("dpi", "dpi", dpi);

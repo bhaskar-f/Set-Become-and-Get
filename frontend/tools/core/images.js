@@ -147,7 +147,24 @@ function encodeIco(png, size) {
   return out;
 }
 
-const pure = { setDpi, readDpi, crc32, isJpeg, isPng, encodeBmp, encodeIco };
+// The "this way up" tag of a JPG (EXIF orientation): 1 means upright, which is also the answer when there is none.
+function jpegOrientation(bytes) {
+  if (!isJpeg(bytes)) return 1;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (let at = 2; at + 4 <= bytes.length && bytes[at] === 0xff; at += 2 + view.getUint16(at + 2)) {
+    if (bytes[at + 1] === 0xda) break;
+    if (bytes[at + 1] !== 0xe1 || at + 18 > bytes.length || view.getUint32(at + 4) !== 0x45786966) continue;
+    const tiff = at + 10;
+    const little = view.getUint16(tiff) === 0x4949;
+    const ifd = tiff + view.getUint32(tiff + 4, little);
+    if (ifd + 2 > bytes.length) break;
+    for (let i = 0, count = view.getUint16(ifd, little); i < count && ifd + 14 + i * 12 <= bytes.length; i++)
+      if (view.getUint16(ifd + 2 + i * 12, little) === 0x0112) return view.getUint16(ifd + 10 + i * 12, little) || 1;
+  }
+  return 1;
+}
+
+const pure = { jpegOrientation, setDpi, readDpi, crc32, isJpeg, isPng, encodeBmp, encodeIco };
 if (typeof window === "undefined") { module.exports = pure; return; }
 const kit = window.SetBGetToolKit;
 const { toBlob, make } = kit;
@@ -220,5 +237,72 @@ const loadFonts = (text) => Promise.all(["Noto Sans", "Noto Sans Devanagari", "N
 // "photo.jpeg" → "photo"
 const stem = (name) => (String(name).replace(/\.[a-z0-9]+$/i, "").replace(/[\\/:*?"<>|]+/g, "-").trim() || "picture").slice(0, 80);
 
-window.SetBGetImages = { ...pure, fitJpeg, withDpi, drawInto, whiteCanvas, fitText, loadFonts, stem };
+// HEIC (iPhone photos) and TIFF (scanners): most browsers cannot open them, so a decoder is loaded when needed.
+const libraries = {};
+function loadScript(src) {
+  libraries[src] = libraries[src] || new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = () => { delete libraries[src]; script.remove(); reject(new Error("library-load-failed")); };
+    document.head.append(script);
+  });
+  return libraries[src];
+}
+function canvasFor(width, height) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  return canvas;
+}
+async function decodeHeic(buffer) {
+  await loadScript("/tools/lib/heif.js");
+  const heif = await window.libheif();
+  const [picture] = new heif.HeifDecoder().decode(new Uint8Array(buffer));
+  if (!picture) throw new Error("unreadable");
+  const canvas = canvasFor(picture.get_width(), picture.get_height());
+  const context = canvas.getContext("2d");
+  const pixels = context.createImageData(canvas.width, canvas.height);
+  await new Promise((resolve, reject) => picture.display(pixels, (done) => (done ? resolve() : reject(new Error("unreadable")))));
+  context.putImageData(pixels, 0, 0);
+  return canvas;
+}
+// The first page of a TIFF.
+async function decodeTiff(buffer) {
+  await loadScript("/tools/lib/tiff.js");
+  const tiff = window.SetBGetTiff;
+  const [page] = tiff.decode(buffer);
+  tiff.decodeImage(buffer, page);
+  const rgba = tiff.toRGBA8(page);
+  const canvas = canvasFor(page.width, page.height);
+  canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer, rgba.byteOffset, rgba.length), page.width, page.height), 0, 0);
+  return canvas;
+}
+// The browser opens what it can (Safari opens HEIC and TIFF itself); otherwise decode to PNG first.
+async function openPicture(file) {
+  try {
+    return await kit.loadImage(file);
+  } catch (error) {
+    const decode = /\.(heic|heif)$/i.test(file.name) || /^image\/hei[cf]/i.test(file.type) ? decodeHeic
+      : /\.tiff?$/i.test(file.name) || file.type === "image/tiff" ? decodeTiff : null;
+    if (!decode) throw error;
+    return kit.loadImage(await kit.toBlob(await decode(await file.arrayBuffer()), "image/png"));
+  }
+}
+
+// A picture ready to put on a PDF page, the right way up. An upright JPG goes in untouched.
+async function uprightPicture(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (isJpeg(bytes) && jpegOrientation(bytes) === 1) return { bytes, png: false };
+  // Drawing an <img> applies its orientation tag.
+  const { image, url } = await openPicture(file);
+  const png = !isJpeg(bytes) && !/hei[cf]/i.test(`${file.type} ${file.name}`);
+  const canvas = canvasFor(image.naturalWidth || 1024, image.naturalHeight || 1024);
+  canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+  URL.revokeObjectURL(url);
+  const blob = await kit.toBlob(canvas, png ? "image/png" : "image/jpeg", 0.92);
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), png };
+}
+
+window.SetBGetImages = { openPicture, uprightPicture, ...pure, fitJpeg, withDpi, drawInto, whiteCanvas, fitText, loadFonts, stem };
 })();
