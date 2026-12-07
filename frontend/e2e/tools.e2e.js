@@ -134,6 +134,19 @@ test('compress PDF: ?max fills the limit, the canary PDF is processed with no re
   await context.close();
 });
 
+test('HEIC and TIFF photos convert to JPG under the CSP', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/convert-image/`);
+  for (const [file, name] of [['sample.heic', 'photo.heic'], ['sample.tiff', 'scan.tiff']]) {
+    await upload(page, '#convertFile', [{ name, mimeType: '', buffer: fs.readFileSync(path.join(__dirname, 'fixtures', file)) }]);
+    await page.waitForFunction((stem) => document.querySelector('#convertDownload').download === `${stem}.jpg`, name.split('.')[0], { timeout: 30000 });
+    assert.match(await page.textContent('#convertInfo'), /64 × 48/);
+  }
+  assert.deepEqual(page.violations, []);
+  assert.deepEqual(offSite(page), []);
+  await context.close();
+});
+
 test('merge PDF and convert image work under the CSP', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/merge-pdf/`);

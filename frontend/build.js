@@ -91,6 +91,12 @@ for (const name of ['index.html', 'page.js'])
 // "Get the app" page.
 fs.mkdirSync(path.join(output, 'app'), { recursive: true });
 fs.copyFileSync(path.join(root, 'app', 'index.html'), path.join(output, 'app', 'index.html'));
+// HEIC and TIFF decoders for "Convert Image", loaded only when such a file is chosen. libheif (LGPL-3.0) is
+// shipped unmodified as its own file, with its licence beside it.
+fs.mkdirSync(path.join(output, 'tools', 'lib'), { recursive: true });
+fs.copyFileSync(path.join(root, 'node_modules', 'libheif-js', 'libheif-wasm', 'libheif-bundle.js'), path.join(output, 'tools', 'lib', 'heif.js'));
+fs.copyFileSync(path.join(root, 'node_modules', 'libheif-js', 'libheif-wasm', 'LICENSE'), path.join(output, 'tools', 'lib', 'heif-LICENSE.txt'));
+esbuild.buildSync({ entryPoints: [path.join(root, 'tools', 'tiff-entry.js')], outfile: path.join(output, 'tools', 'lib', 'tiff.js'), minify: true, bundle: true, platform: 'browser', format: 'iife', target: ['es2017'] });
 // PDF rendering for "Compress PDF" (patched pdfjs-dist), loaded only when used.
 fs.mkdirSync(path.join(output, 'tools', 'pdfjs'), { recursive: true });
 for (const name of ['pdf.min.mjs', 'pdf.worker.min.mjs'])
