@@ -316,6 +316,22 @@ files: different worker, different tool modules).
 - Never: PDF → Word with layout, PowerPoint, exact Word / Excel → PDF. These cannot be done well in a
   browser; we say so instead of shipping something poor.
 
+## Next work (agreed 7 Dec 2026)
+
+Order:
+1. More image formats (BMP and ICO out; GIF, BMP, AVIF, SVG in), then HEIC and TIFF in (both need a decoder library).
+2. Word viewer and Word to PDF, built together: one .docx-to-pages renderer used by both. Close to Word's
+   layout, not exact; the page says so. No upload and no server conversion.
+3. Image editor (adjust, text, erase / blur, draw, undo).
+4. Real PDF editor: change the existing text itself, not a box drawn over it. Group letters back into lines
+   and paragraphs, keep font, size, colour and alignment, remove the old glyphs from the content stream,
+   re-wrap in the same box, and say so when a near-match font has to be used. Scanned PDFs need OCR first;
+   some Hindi / Bengali PDFs cannot be edited reliably. About 4-6 weeks, shipped in steps.
+5. Excel editor, then Word editor.
+6. Scanner, resume / bio-data builder, unlock / protect PDF, merge Excel sheets and a PDF viewer in between.
+
+Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, OnlyOffice).
+
 ## Decisions needed
 
 1. **One page per tool** (recommended, for search and the job links) vs keeping the tab page.
