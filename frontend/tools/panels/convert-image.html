@@ -1,11 +1,11 @@
       <section class="tool-panel" id="panel-convert">
         <div class="tool-work">
           <label class="tool-drop">
-            <input id="convertFile" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
+            <input id="convertFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif,image/svg+xml" class="visually-hidden" />
             <span class="tool-drop-empty" id="convertEmpty">
               <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18h26l-6-6M40 30H14l6 6"></path></svg>
               <strong data-t="chooseImage">Choose an image</strong>
-              <span data-t="chooseImageHint">JPG, PNG or WEBP.</span>
+              <span data-t="convertHint">JPG, PNG, WEBP, GIF, BMP, AVIF or SVG.</span>
             </span>
             <img id="convertSource" alt="" hidden />
           </label>
@@ -15,6 +15,8 @@
               <button type="button" class="tool-chip" data-format="image/jpeg" aria-pressed="true">JPG</button>
               <button type="button" class="tool-chip" data-format="image/png" aria-pressed="false">PNG</button>
               <button type="button" class="tool-chip" data-format="image/webp" aria-pressed="false">WEBP</button>
+              <button type="button" class="tool-chip" data-format="image/bmp" aria-pressed="false">BMP</button>
+              <button type="button" class="tool-chip" data-format="image/x-icon" aria-pressed="false">ICO</button>
             </div>
             <label class="tool-field" id="convertQualityField"><span><span data-t="quality">Quality</span> <span id="convertQualityValue">90</span>%</span><input id="convertQuality" type="range" min="30" max="100" value="90" /></label>
             <p id="convertInfo" class="tool-waiting" data-t="convertWaiting">Pick an image to convert.</p>
