@@ -79,11 +79,19 @@
       icon: '<rect x="12" y="4" width="24" height="24" rx="2"></rect><circle cx="24" cy="13" r="4"></circle><path d="M17 24c2-3 12-3 14 0"></path><rect x="8" y="32" width="32" height="12" rx="2"></rect><path d="M13 40c3-4 5-4 6-1s3 2 5-1 4-2 7 0"></path>',
     },
     {
-      slug: "merge-pdf", category: "pdf", legacyHash: "pdf",
+      slug: "image-to-pdf", category: "pdf", uses: ["images"],
+      nameKey: "toolImageToPdf", blurbKey: "toolImageToPdfBlurb",
+      title: "Image to PDF: turn photos into one PDF",
+      description: "Turn JPG, PNG, HEIC and other photos into one PDF. Choose A4 or the photo's own size. Free, and the photos are never uploaded.",
+      keywords: "image to pdf jpg to pdf photo to pdf png heic to pdf",
+      icon: '<path d="M10 6h20l8 8v28H10z"></path><circle cx="20" cy="22" r="3"></circle><path d="M14 36l8-8 5 5 4-4 5 7"></path>',
+    },
+    {
+      slug: "merge-pdf", category: "pdf", legacyHash: "pdf", uses: ["images"],
       nameKey: "toolMergePdf", blurbKey: "toolMergePdfBlurb",
       title: "Merge PDFs and photos into one PDF",
       description: "Join certificates, marksheets and photos into a single PDF, in the order you choose. Free, and nothing is uploaded.",
-      keywords: "merge pdf combine join images to pdf jpg to pdf make one pdf",
+      keywords: "merge pdf combine join make one pdf",
       icon: '<path d="M10 6h20l8 8v28H10z"></path><path d="M16 24h16M16 31h16M24 19v17"></path>',
     },
     {
@@ -113,8 +121,8 @@
     {
       slug: "pdf-to-jpg", category: "pdf",
       nameKey: "toolPdfToJpg", blurbKey: "toolPdfToJpgBlurb",
-      title: "PDF to JPG: save PDF pages as pictures",
-      description: "Turn each page of a PDF into a JPG or PNG picture, for forms that only accept images. Free, and the PDF is never uploaded.",
+      title: "PDF to image: save pages as JPG, PNG or WEBP",
+      description: "Turn each page of a PDF into a JPG, PNG or WEBP picture, for forms that only accept images. Free, and the PDF is never uploaded.",
       keywords: "pdf to jpg pdf to image pdf to png convert pdf page to photo",
       icon: '<path d="M10 6h20l8 8v28H10z"></path><circle cx="20" cy="22" r="3"></circle><path d="M14 36l8-8 5 5 4-4 5 7"></path>',
     },

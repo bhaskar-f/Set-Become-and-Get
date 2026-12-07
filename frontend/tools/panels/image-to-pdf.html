@@ -1,0 +1,38 @@
+      <section class="tool-panel" id="panel-itp">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="itpFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif,image/heic,image/heif,image/tiff,.heic,.heif,.tif,.tiff" class="visually-hidden" />
+            <span class="tool-drop-empty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><circle cx="20" cy="22" r="3"></circle><path d="M14 36l8-8 5 5 4-4 5 7"></path></svg>
+              <strong data-t="itpPick">Add photos</strong>
+              <span data-t="itpPickHint">JPG, PNG, HEIC and more. One photo per page.</span>
+            </span>
+          </label>
+          <section class="tool-result">
+            <span class="tool-result-label" data-t="pagesOrder">PAGES IN ORDER</span>
+            <p class="tool-waiting" id="itpEmpty" data-t="pdfEmpty">Added files appear here. Use the arrows to change the order.</p>
+            <ol class="tool-list" id="itpList"></ol>
+            <span class="tool-result-label" data-t="itpSize">PAGE SIZE</span>
+            <div class="tool-chips" role="group" aria-label="Page size">
+              <button type="button" class="tool-chip" data-size="a4" aria-pressed="true">A4</button>
+              <button type="button" class="tool-chip" data-size="photo" aria-pressed="false" data-t="itpSame">Same as photo</button>
+            </div>
+            <label class="tool-field" id="itpTurnField"><span data-t="itpTurn">Page direction</span>
+              <select id="itpTurn">
+                <option value="auto" data-t="itpAuto">Match each photo</option>
+                <option value="portrait" data-t="itpPortrait">Upright</option>
+                <option value="landscape" data-t="itpLandscape">Sideways</option>
+              </select>
+            </label>
+            <label class="tool-field"><span data-t="itpMargin">White border</span>
+              <select id="itpMargin">
+                <option value="28" data-t="itpBorder">Small border</option>
+                <option value="0" data-t="itpNone">No border</option>
+              </select>
+            </label>
+            <button type="button" class="tool-action" id="itpMake" disabled data-t="makePdf">Make one PDF</button>
+            <p id="itpStatus" aria-live="polite"></p>
+            <a class="tool-download" id="itpDownload" download="setbget-photos.pdf" hidden data-t="downloadPdf">Download PDF</a>
+          </section>
+        </div>
+      </section>

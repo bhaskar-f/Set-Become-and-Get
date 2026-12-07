@@ -2,59 +2,6 @@
 (() => {
 const { T, $, $$, kb, toBlob, debounce, setUrl, loadImage, loadPdfLibrary, loadPdfJs, clearPreview, showImagePreview, showPdfPreview, dropTarget, offerSave, param, textParam, dateParam } = window.SetBGetToolKit;
 
-// HEIC (iPhone photos) and TIFF (scanners): most browsers cannot open them, so a decoder is loaded when needed.
-const libraries = {};
-function loadScript(src) {
-  libraries[src] = libraries[src] || new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = src;
-    script.onload = resolve;
-    script.onerror = () => { delete libraries[src]; script.remove(); reject(new Error("library-load-failed")); };
-    document.head.append(script);
-  });
-  return libraries[src];
-}
-function canvasFor(width, height) {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  return canvas;
-}
-async function decodeHeic(buffer) {
-  await loadScript("/tools/lib/heif.js");
-  const heif = await window.libheif();
-  const [picture] = new heif.HeifDecoder().decode(new Uint8Array(buffer));
-  if (!picture) throw new Error("unreadable");
-  const canvas = canvasFor(picture.get_width(), picture.get_height());
-  const context = canvas.getContext("2d");
-  const pixels = context.createImageData(canvas.width, canvas.height);
-  await new Promise((resolve, reject) => picture.display(pixels, (done) => (done ? resolve() : reject(new Error("unreadable")))));
-  context.putImageData(pixels, 0, 0);
-  return canvas;
-}
-// The first page of a TIFF.
-async function decodeTiff(buffer) {
-  await loadScript("/tools/lib/tiff.js");
-  const tiff = window.SetBGetTiff;
-  const [page] = tiff.decode(buffer);
-  tiff.decodeImage(buffer, page);
-  const rgba = tiff.toRGBA8(page);
-  const canvas = canvasFor(page.width, page.height);
-  canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer, rgba.byteOffset, rgba.length), page.width, page.height), 0, 0);
-  return canvas;
-}
-// The browser opens what it can (Safari opens HEIC and TIFF itself); otherwise decode to PNG first.
-async function openPicture(file) {
-  try {
-    return await loadImage(file);
-  } catch (error) {
-    const decode = /\.(heic|heif)$/i.test(file.name) || /^image\/hei[cf]/i.test(file.type) ? decodeHeic
-      : /\.tiff?$/i.test(file.name) || file.type === "image/tiff" ? decodeTiff : null;
-    if (!decode) throw error;
-    return loadImage(await toBlob(await decode(await file.arrayBuffer()), "image/png"));
-  }
-}
-
 const convert = { image: null, name: "image", format: "image/jpeg" };
 const EXTENSIONS = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/bmp": "bmp", "image/x-icon": "ico" };
 // The picture in the chosen format, with its pixel size. An icon is a square of at most 256 px.
@@ -117,7 +64,7 @@ dropTarget($("#convertFile").closest("label"), $("#convertFile"), async ([file])
     const info = $("#convertInfo");
     delete info.dataset.t;
     info.textContent = "…";
-    const { image, url } = await openPicture(file);
+    const { image, url } = await window.SetBGetImages.openPicture(file);
     if (convert.sourceUrl) URL.revokeObjectURL(convert.sourceUrl);
     convert.sourceUrl = url;
     convert.image = image;

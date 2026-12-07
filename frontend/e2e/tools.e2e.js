@@ -147,6 +147,39 @@ test('HEIC and TIFF photos convert to JPG under the CSP', async () => {
   await context.close();
 });
 
+test('Image to PDF and Merge PDF keep a sideways phone photo the right way up', async () => {
+  const { context, page } = await watchedPage();
+  const { PDFDocument } = require('pdf-lib');
+  await page.goto(`${base}/tools/image-to-pdf/`);
+  // Stored 100 × 60 with the EXIF tag "turn a quarter": it is really 60 wide and 100 high.
+  const stored = Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 100; c.height = 60; c.getContext('2d').fillRect(0, 0, 50, 60); return c.toDataURL('image/jpeg').split(',')[1]; }), 'base64');
+  const exif = Buffer.from('ffe10022457869660000' + '4d4d002a00000008000101120003000000010006000000000000', 'hex');
+  const photo = { name: 'phone.jpg', mimeType: 'image/jpeg', buffer: Buffer.concat([stored.subarray(0, 2), exif, stored.subarray(2)]) };
+  const pageSize = async (link) => {
+    // The tools pages may not fetch blob: addresses, so save the file as a person would.
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click(link)]);
+    return (await PDFDocument.load(fs.readFileSync(await download.path()))).getPage(0).getSize();
+  };
+  await upload(page, '#itpFiles', [photo]);
+  await page.click('[data-size="photo"]');
+  await page.selectOption('#itpMargin', '0');
+  await page.click('#itpMake');
+  await page.waitForSelector('#itpDownload:not([hidden])');
+  assert.deepEqual(await pageSize('#itpDownload'), { width: 45, height: 75 });
+  await page.click('[data-size="a4"]');
+  await page.click('#itpMake');
+  await page.waitForSelector('#itpDownload:not([hidden])');
+  assert.ok((await pageSize('#itpDownload')).height > 800, 'an upright photo gets an upright A4 page');
+  await page.goto(`${base}/tools/merge-pdf/`);
+  await upload(page, '#pdfFiles', [photo]);
+  await page.click('#pdfMake');
+  await page.waitForSelector('#pdfDownload:not([hidden])');
+  assert.ok(await pageSize('#pdfDownload'));
+  assert.deepEqual(page.violations, []);
+  assert.deepEqual(offSite(page), []);
+  await context.close();
+});
+
 test('merge PDF and convert image work under the CSP', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/merge-pdf/`);

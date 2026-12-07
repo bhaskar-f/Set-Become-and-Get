@@ -36,15 +36,6 @@ function renderPdfList() {
   clearPreview($("#pdfDownload"));
   $("#pdfStatus").textContent = "";
 }
-async function imageToPngBytes(file) {
-  const { image, url } = await loadImage(file);
-  const canvas = document.createElement("canvas");
-  canvas.width = image.naturalWidth;
-  canvas.height = image.naturalHeight;
-  canvas.getContext("2d").drawImage(image, 0, 0);
-  URL.revokeObjectURL(url);
-  return new Uint8Array(await (await toBlob(canvas, "image/png")).arrayBuffer());
-}
 $("#pdfMake").addEventListener("click", async () => {
   const status = $("#pdfStatus");
   const button = $("#pdfMake");
@@ -59,8 +50,8 @@ $("#pdfMake").addEventListener("click", async () => {
         const pages = await output.copyPages(source, source.getPageIndices());
         pages.forEach((page) => output.addPage(page));
       } else {
-        const bytes = file.type === "image/jpeg" ? new Uint8Array(await file.arrayBuffer()) : await imageToPngBytes(file);
-        const image = file.type === "image/jpeg" ? await output.embedJpg(bytes) : await output.embedPng(bytes);
+        const { bytes, png } = await window.SetBGetImages.uprightPicture(file);
+        const image = png ? await output.embedPng(bytes) : await output.embedJpg(bytes);
         const page = output.addPage([595.28, 841.89]);
         const margin = 28;
         const fit = Math.min((595.28 - margin * 2) / image.width, (841.89 - margin * 2) / image.height, 1);
