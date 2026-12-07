@@ -26,8 +26,8 @@
       slug: "convert-image", category: "image", legacyHash: "convert",
       nameKey: "toolConvertImage", blurbKey: "toolConvertImageBlurb",
       title: "Convert images to JPG, PNG, WEBP, BMP or ICO",
-      description: "Change a JPG, PNG, WEBP, GIF, BMP, AVIF or SVG picture to another format in your browser. Free, no sign-up, and the image is never uploaded.",
-      keywords: "jpg png webp bmp ico gif avif svg convert image format favicon",
+      description: "Change a JPG, PNG, WEBP, GIF, BMP, AVIF, SVG, HEIC or TIFF picture to another format in your browser. Free, no sign-up, and the image is never uploaded.",
+      keywords: "heic to jpg iphone photo tiff to jpg jpg png webp bmp ico gif avif svg convert image format favicon",
       icon: '<path d="M8 18h26l-6-6M40 30H14l6 6"></path>',
     },
     {

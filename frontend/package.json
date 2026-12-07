@@ -17,8 +17,10 @@
     "@fontsource-variable/noto-sans-mono": "^5.3.1",
     "@vercel/analytics": "^2.0.1",
     "fflate": "^0.8.3",
+    "libheif-js": "^1.23.7",
     "pdf-lib": "^1.17.1",
-    "pdfjs-dist": "^6.5.438"
+    "pdfjs-dist": "^6.5.438",
+    "utif2": "^4.1.0"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

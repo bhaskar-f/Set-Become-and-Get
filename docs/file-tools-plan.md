@@ -319,7 +319,7 @@ files: different worker, different tool modules).
 ## Next work (agreed 7 Dec 2026)
 
 Order:
-1. More image formats (BMP and ICO out; GIF, BMP, AVIF, SVG in), then HEIC and TIFF in (both need a decoder library).
+1. ~~More image formats~~ done: BMP and ICO out; GIF, BMP, AVIF, SVG, HEIC and TIFF in (libheif-js, utif2; loaded only when needed).
 2. Word viewer and Word to PDF, built together: one .docx-to-pages renderer used by both. Close to Word's
    layout, not exact; the page says so. No upload and no server conversion.
 3. Image editor (adjust, text, erase / blur, draw, undo).
