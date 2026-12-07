@@ -104,7 +104,50 @@ function readDpi(bytes) {
   return null;
 }
 
-const pure = { setDpi, readDpi, crc32, isJpeg, isPng };
+// A 24-bit BMP from canvas pixels (RGBA, top row first). Transparency is not kept.
+function encodeBmp(rgba, width, height) {
+  const row = Math.ceil((width * 3) / 4) * 4;
+  const out = new Uint8Array(54 + row * height);
+  const view = new DataView(out.buffer);
+  out.set([0x42, 0x4d]);
+  view.setUint32(2, out.length, true);
+  view.setUint32(10, 54, true);
+  view.setUint32(14, 40, true);
+  view.setInt32(18, width, true);
+  view.setInt32(22, height, true); // positive: rows are stored bottom up
+  view.setUint16(26, 1, true);
+  view.setUint16(28, 24, true);
+  view.setUint32(34, row * height, true);
+  view.setInt32(38, 2835, true); // 72 DPI
+  view.setInt32(42, 2835, true);
+  for (let y = 0; y < height; y++) {
+    let to = 54 + (height - 1 - y) * row;
+    for (let from = y * width * 4, end = from + width * 4; from < end; from += 4) {
+      out[to++] = rgba[from + 2];
+      out[to++] = rgba[from + 1];
+      out[to++] = rgba[from];
+    }
+  }
+  return out;
+}
+
+// An ICO file holding one PNG picture of at most 256 × 256.
+function encodeIco(png, size) {
+  const out = new Uint8Array(22 + png.length);
+  const view = new DataView(out.buffer);
+  view.setUint16(2, 1, true); // icon
+  view.setUint16(4, 1, true); // one picture
+  out[6] = size >= 256 ? 0 : size;
+  out[7] = out[6];
+  view.setUint16(10, 1, true);
+  view.setUint16(12, 32, true);
+  view.setUint32(14, png.length, true);
+  view.setUint32(18, 22, true);
+  out.set(png, 22);
+  return out;
+}
+
+const pure = { setDpi, readDpi, crc32, isJpeg, isPng, encodeBmp, encodeIco };
 if (typeof window === "undefined") { module.exports = pure; return; }
 const kit = window.SetBGetToolKit;
 const { toBlob, make } = kit;

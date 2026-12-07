@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const zlib = require('node:zlib');
-const { setDpi, readDpi, crc32 } = require('./tools/core/images.js');
+const { setDpi, readDpi, crc32, encodeBmp, encodeIco } = require('./tools/core/images.js');
 
 // A 1 × 1 PNG, and a tiny JPG start (SOI + JFIF APP0 + EOI) like the ones browsers write.
 const PNG = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64'));
@@ -44,4 +44,19 @@ test('PNG: a valid pHYs chunk after IHDR, replaced on a second write', () => {
 test('other files are left alone', () => {
   assert.equal(setDpi(Uint8Array.from([1, 2, 3, 4]), 300), null);
   assert.equal(readDpi(Uint8Array.from([1, 2, 3, 4])), null);
+});
+
+test('BMP: bottom-up rows in blue, green, red order, padded to 4 bytes', () => {
+  // 1 wide, 2 high: red on top, blue below.
+  const bmp = encodeBmp(Uint8Array.from([255, 0, 0, 255, 0, 0, 255, 255]), 1, 2);
+  assert.equal(bmp.length, 54 + 4 * 2);
+  assert.deepEqual([...bmp.slice(0, 2)], [0x42, 0x4d]);
+  assert.deepEqual([...bmp.slice(54)], [255, 0, 0, 0, 0, 0, 255, 0]);
+});
+
+test('ICO: one PNG behind a 22-byte header; 256 px is written as 0', () => {
+  const ico = encodeIco(PNG, 256);
+  assert.deepEqual([...ico.slice(0, 8)], [0, 0, 1, 0, 1, 0, 0, 0]);
+  assert.equal(new DataView(ico.buffer).getUint32(14, true), PNG.length);
+  assert.deepEqual([...ico.slice(22)], [...PNG]);
 });

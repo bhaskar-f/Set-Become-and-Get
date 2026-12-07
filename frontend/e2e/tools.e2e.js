@@ -144,6 +144,13 @@ test('merge PDF and convert image work under the CSP', async () => {
   await upload(page, '#convertFile', [await canaryPng(page, 300, 200)]);
   await page.click('[data-format="image/webp"]');
   await page.waitForFunction(() => document.querySelector('#convertDownload').download.endsWith('.webp'));
+  for (const [format, extension, size] of [['image/bmp', '.bmp', '300 × 200'], ['image/x-icon', '.ico', '256 × 256']]) {
+    await page.click(`[data-format="${format}"]`);
+    await page.waitForFunction(([ext]) => document.querySelector('#convertDownload').download.endsWith(ext), [extension]);
+    assert.match(await page.textContent('#convertInfo'), new RegExp(size));
+    // The browser itself can open what was made.
+    assert.ok(await page.evaluate(() => new Promise((resolve) => { const i = new Image(); i.onload = () => resolve(i.naturalWidth > 0); i.onerror = () => resolve(false); i.src = document.querySelector('#convertDownload').href; })));
+  }
   assert.deepEqual(page.violations, []);
   assert.deepEqual(offSite(page), []);
   await context.close();
