@@ -2128,7 +2128,7 @@
             accessMode: values.accessMode,
             ...(item._id ? { resourceId: item._id } : {}),
           };
-          const intent = await api("/resources/upload-signature", {
+          const { data: intent } = await api("/resources/upload-signature", {
             method: "POST",
             body: JSON.stringify(metadata),
           });
