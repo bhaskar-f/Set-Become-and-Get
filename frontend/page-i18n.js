@@ -2060,6 +2060,21 @@
     wcLess: "এক সেকেন্ডের কম", wcSeconds: "{n} সেকেন্ড", wcMinutes: "{n} মিনিট",
     wcNote: "শব্দ ফাঁকা দেখে গোনা হয়, তাই ইংরেজি, হিন্দি ও বাংলায় কাজ করে। কার-চিহ্নসহ হিন্দি বা বাংলা অক্ষর একটি গোনা হয়। কিছুই আপনার ডিভাইস ছাড়ে না।",
   });
+  Object.assign(D.en, {
+    teOcrOffer: "This looks like a scan. It can be read on your device first; then you can change its words. The old words are painted over with the paper colour and the new ones are written as text.",
+    teOcrRun: "Read this scan", teScanReady: "Scan read. Tap a piece of text to change it.", teScanInfo: "From a scan: the old words are painted over with the paper colour, and your new words are written as text in a plain font.",
+    teScanRotated: "Pages turned sideways cannot be changed here. Turn the page upright first.",
+  });
+  Object.assign(D.hi, {
+    teOcrOffer: "यह स्कैन लगता है। पहले इसे आपके डिवाइस पर पढ़ा जा सकता है; फिर आप इसके शब्द बदल सकते हैं। पुराने शब्दों पर काग़ज़ के रंग की परत चढ़ती है और नए शब्द लिखावट के रूप में लिखे जाते हैं।",
+    teOcrRun: "यह स्कैन पढ़ें", teScanReady: "स्कैन पढ़ लिया। बदलने के लिए लिखावट के टुकड़े पर टैप करें।", teScanInfo: "स्कैन से: पुराने शब्दों पर काग़ज़ के रंग की परत चढ़ती है और आपके नए शब्द सादे फ़ॉन्ट में लिखावट के रूप में लिखे जाते हैं।",
+    teScanRotated: "आड़े घुमाए पन्ने यहाँ बदले नहीं जा सकते। पहले पन्ना सीधा करें।",
+  });
+  Object.assign(D.bn, {
+    teOcrOffer: "এটি স্ক্যান বলে মনে হচ্ছে। আগে এটি আপনার ডিভাইসে পড়া যায়; তারপর শব্দ বদলাতে পারবেন। পুরনো শব্দের ওপর কাগজের রঙের প্রলেপ পড়ে আর নতুন শব্দ লেখা হিসেবে বসে।",
+    teOcrRun: "এই স্ক্যান পড়ুন", teScanReady: "স্ক্যান পড়া হয়েছে। বদলাতে লেখার টুকরোয় ট্যাপ করুন।", teScanInfo: "স্ক্যান থেকে: পুরনো শব্দের ওপর কাগজের রঙের প্রলেপ পড়ে এবং আপনার নতুন শব্দ সাধারণ ফন্টে লেখা হিসেবে বসে।",
+    teScanRotated: "কাত করা পাতা এখানে বদলানো যায় না। আগে পাতা সোজা করুন।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";

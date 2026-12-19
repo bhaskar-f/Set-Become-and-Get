@@ -151,7 +151,7 @@
       icon: '<path d="M8 16V8h8M32 8h8v8M40 32v8h-8M16 40H8v-8"></path><path d="M16 18h16M16 24h16M16 30h10"></path>',
     },
     {
-      slug: "ocr", category: "pdf",
+      slug: "ocr", category: "pdf", uses: ["reader"],
       nameKey: "toolOcr", blurbKey: "toolOcrBlurb",
       title: "Read text from scanned PDFs and photos (OCR), free",
       description: "Turn a scanned PDF or a photo into text you can copy, and a searchable PDF. Reads English, Hindi and Bengali. Free, and your files never leave your device.",
@@ -303,7 +303,7 @@
       icon: '<path d="M10 6h20l8 8v28H10z"></path><path d="M17 22h14M24 22v14"></path>',
     },
     {
-      slug: "edit-pdf-text", category: "pdf",
+      slug: "edit-pdf-text", category: "pdf", uses: ["reader"],
       nameKey: "toolEditText", blurbKey: "toolEditTextBlurb",
       title: "Edit text in a PDF: change the words, not cover them",
       description: "Change the words already in a PDF made from Word or typed, with the same font, size and colour. The old text is removed from the file. Free, and nothing is uploaded.",

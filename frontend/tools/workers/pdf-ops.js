@@ -9,6 +9,7 @@ const resume = require('./pdf-resume.js');
 const ocr = require('./pdf-ocr.js');
 const extras = require('./pdf-extras.js');
 const repairing = require('./pdf-repair.js');
+const scanEdit = require('./pdf-scanedit.js');
 // Errors of the lock tools keep their own codes (password, objstm, unsupported ...).
 const lockJob = async (work) => { try { return await work(); } catch (error) { if (error instanceof crypt.CryptError) throw new ToolError(error.code, error.message); throw error; } };
 
@@ -306,6 +307,13 @@ const ops = {
   // A Word file with this text (plain paragraphs, page breaks between pages).
   async makeDocx(_, { paragraphs }) {
     try { return { kind: 'docx', bytes: extras.makeDocx(paragraphs), paragraphs: paragraphs.length }; } catch (error) { if (error instanceof extras.ExtraError) throw new ToolError(error.code, error.message); throw error; }
+  },
+
+  // Words on a scanned page: the old ones are painted over with the paper colour and the new ones written as text (see pdf-scanedit.js).
+  async editScan(bytes, { edits }) {
+    const doc = await load(bytes);
+    try { await scanEdit.editScan(doc, edits); } catch (error) { if (error instanceof scanEdit.ScanEditError) throw new ToolError(error.code, error.message); throw error; }
+    return { kind: 'pdf', bytes: await save(doc), edited: edits.length };
   },
 
   // Is the PDF locked, and does it open without a password?

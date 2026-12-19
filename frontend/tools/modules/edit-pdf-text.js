@@ -2,9 +2,9 @@
 // written with the same font, size, colour and alignment. Runs in this browser (the PDF worker does the editing).
 (() => {
 const { T, $, $$, make, kb, setUrl, dropTarget, offerSave } = window.SetBGetToolKit;
-const { pdfJob, pdfError, openForTool, openPdf, pageNav, showOnStage, baseName } = window.SetBGetPages;
+const { pdfJob, pdfError, openForTool, openPdf, pageNav, showOnStage, renderAtDpi, baseName } = window.SetBGetPages;
 
-const state = { file: null, bytes: null, pdf: null, nav: null, analysis: null, history: [], mode: "paragraph", selected: null, busy: false, edits: 0 };
+const state = { file: null, bytes: null, pdf: null, nav: null, analysis: null, history: [], mode: "paragraph", selected: null, busy: false, edits: 0, scan: null, scanUndo: [], lang: "eng", stopOcr: null };
 const status = (text) => { $("#teStatus").textContent = text; };
 
 // A stage that shows the page picture and, above it, one button per piece of text.
@@ -46,7 +46,7 @@ function choose(block) {
   $("#teBox").hidden = false;
   const text = $("#teText");
   text.value = block.text;
-  $("#teFontInfo").textContent = T("teFontInfo", { font: block.font, size: block.size });
+  $("#teFontInfo").textContent = state.scan ? T("teScanInfo") : T("teFontInfo", { font: block.font, size: block.size });
   status("");
   drawBlocks();
   text.focus();
@@ -63,12 +63,106 @@ async function showPage(number) {
   drawBlocks();
 }
 async function analyse() {
-  state.analysis = await pdfJob("textBlocks", state.bytes, { mode: state.mode });
+  state.analysis = state.scan ? scanAnalysis() : await pdfJob("textBlocks", state.bytes, { mode: state.mode });
 }
+
+/* ---------- Scanned PDFs: read first, then change ---------- */
+// The pieces of text found by reading, in the shape the editor shows (paragraphs or lines).
+function scanAnalysis() {
+  const pages = state.scan.pages.map((page, p) => ({
+    width: page.width, height: page.height,
+    blocks: (state.mode === "line" ? page.lines : page.paragraphs).map((item, i) => ({
+      id: `s${p}_${state.mode[0]}${i}`, text: item.text, editable: true, reason: null, lines: item.lines || 1, align: "left", font: "", size: 0,
+      rect: { u: item.x0 / page.width, v: item.y0 / page.height, w: (item.x1 - item.x0) / page.width, h: (item.y1 - item.y0) / page.height },
+    })),
+  }));
+  return { pages, editable: pages.reduce((sum, page) => sum + page.blocks.length, 0), indic: 0, locked: 0, refusal: null };
+}
+// The paper colour around a box and the ink colour inside it, read from the page picture on the screen.
+function sampleColours(canvas, rect) {
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  const x0 = Math.max(0, Math.floor(rect.u * canvas.width)), y0 = Math.max(0, Math.floor(rect.v * canvas.height));
+  const x1 = Math.min(canvas.width, Math.ceil((rect.u + rect.w) * canvas.width)), y1 = Math.min(canvas.height, Math.ceil((rect.v + rect.h) * canvas.height));
+  const ring = 4;
+  const median = (values) => { const sorted = values.slice().sort((a, b) => a - b); return sorted[Math.floor(sorted.length / 2)] ?? 255; };
+  const around = { r: [], g: [], b: [] };
+  const take = (x, y, w, h) => {
+    if (w <= 0 || h <= 0) return;
+    const data = context.getImageData(x, y, w, h).data;
+    for (let i = 0; i < data.length; i += 4) { around.r.push(data[i]); around.g.push(data[i + 1]); around.b.push(data[i + 2]); }
+  };
+  take(x0, Math.max(0, y0 - ring), x1 - x0, Math.min(ring, y0));
+  take(x0, y1, x1 - x0, Math.min(ring, canvas.height - y1));
+  take(Math.max(0, x0 - ring), y0, Math.min(ring, x0), y1 - y0);
+  take(x1, y0, Math.min(ring, canvas.width - x1), y1 - y0);
+  const hex = (r, g, b) => `#${[r, g, b].map((value) => Math.round(value).toString(16).padStart(2, "0")).join("")}`;
+  const bg = hex(median(around.r), median(around.g), median(around.b));
+  const inside = context.getImageData(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)).data;
+  const dark = [];
+  for (let i = 0; i < inside.length; i += 4) dark.push({ l: inside[i] * 0.299 + inside[i + 1] * 0.587 + inside[i + 2] * 0.114, r: inside[i], g: inside[i + 1], b: inside[i + 2] });
+  dark.sort((a, b) => a.l - b.l);
+  const few = dark.slice(0, Math.max(1, Math.floor(dark.length * 0.06)));
+  const mean = (key) => few.reduce((sum, item) => sum + item[key], 0) / few.length;
+  return { bg, ink: hex(mean("r"), mean("g"), mean("b")) };
+}
+function offerReading() { $("#teOcr").hidden = false; }
+$$("[data-te-lang]").forEach((chip) => chip.addEventListener("click", () => {
+  state.lang = chip.dataset.teLang;
+  $$("[data-te-lang]").forEach((other) => other.setAttribute("aria-pressed", String(other === chip)));
+}));
+$("#teOcrStop").addEventListener("click", () => state.stopOcr?.());
+$("#teOcrRun").addEventListener("click", async () => {
+  if (state.busy || !state.pdf) return;
+  state.busy = true;
+  $("#teOcrRun").disabled = true;
+  $("#teOcrStop").hidden = false;
+  $$("[data-te-lang]").forEach((chip) => { chip.disabled = true; });
+  let stopped = false;
+  const stopping = new Promise((resolve) => { state.stopOcr = () => { stopped = true; resolve(); }; });
+  const guard = (promise) => Promise.race([promise, stopping.then(() => { throw Object.assign(new Error("stopped"), { code: "stopped" }); })]);
+  let reader = null;
+  try {
+    status(T("ocrLoading"));
+    reader = await window.SetBGetReader.open(state.lang, { guard });
+    const pages = [];
+    for (let n = 1; n <= state.pdf.count; n++) {
+      reader.setProgress((percent) => status(T("ocrProgress", { n, total: state.pdf.count, percent })));
+      status(T("ocrProgress", { n, total: state.pdf.count, percent: 0 }));
+      let canvas = await guard(renderAtDpi(state.pdf.doc, n, 200));
+      const shrink = Math.min(1, 3000 / Math.max(canvas.width, canvas.height));
+      if (shrink < 1) { const small = make("canvas", { width: Math.round(canvas.width * shrink), height: Math.round(canvas.height * shrink) }); small.getContext("2d").drawImage(canvas, 0, 0, small.width, small.height); canvas = small; }
+      const found = await reader.recognize(canvas);
+      pages.push({ width: canvas.width, height: canvas.height, lines: found.lines, paragraphs: found.paragraphs });
+    }
+    if (!pages.some((page) => page.lines.length)) { status(T("ocrNoText")); return; }
+    state.scan = { pages };
+    state.mode = "paragraph";
+    $$("[data-te-mode]").forEach((item) => item.setAttribute("aria-pressed", String(item.dataset.teMode === "paragraph")));
+    await analyse();
+    $("#teOcr").hidden = true;
+    $("#teEditor").hidden = false;
+    $("#teGroup").hidden = false;
+    state.nav = pageNav($("#teNav"), state.pdf.count, async (number) => { deselect(); await showPage(number); });
+    await showPage(1);
+    status(T("teScanReady"));
+  } catch (error) {
+    console.error("Reading the scan failed:", error);
+    status(T(stopped || error.code === "stopped" ? "ocrStopped" : error.code === "ocrLoad" ? "ocrErrLoad" : "pdfErrUnreadable"));
+  } finally {
+    await reader?.close();
+    state.stopOcr = null;
+    state.busy = false;
+    $("#teOcrRun").disabled = false;
+    $("#teOcrStop").hidden = true;
+    $$("[data-te-lang]").forEach((chip) => { chip.disabled = false; });
+  }
+});
 
 function refuse(reason) {
   $("#teEditor").hidden = true;
   $("#teGroup").hidden = true;
+  $("#teOcr").hidden = true;
+  if (reason === "scanned" || reason === "notext") offerReading();
   status(T(reason === "scanned" ? "teScanned" : reason === "notext" ? "teNoText" : reason === "indic" ? "teIndic" : "teOther"));
 }
 
@@ -82,7 +176,8 @@ function setDownload() {
 
 dropTarget($("#teFile").closest("label"), $("#teFile"), async ([file]) => {
   state.pdf?.close();
-  Object.assign(state, { file: null, bytes: null, pdf: null, analysis: null, history: [], selected: null, edits: 0 });
+  Object.assign(state, { file: null, bytes: null, pdf: null, analysis: null, history: [], selected: null, edits: 0, scan: null, scanUndo: [] });
+  $("#teOcr").hidden = true;
   $("#teEditor").hidden = true;
   $("#teGroup").hidden = true;
   $("#teBox").hidden = true;
@@ -154,7 +249,14 @@ $("#teApply").addEventListener("click", async () => {
   status(T("teWorking"));
   try {
     const before = state.bytes;
-    const result = await pdfJob("editText", before, { edits: [{ page: state.nav.page - 1, id: block.id, text }], mode: state.mode });
+    let result;
+    if (state.scan) {
+      const { ink, bg } = sampleColours($("#teStage canvas"), block.rect);
+      result = await pdfJob("editScan", before, { edits: [{ page: state.nav.page - 1, rect: block.rect, text, ink, bg, lines: block.lines }] });
+      const kept = state.scan.pages[state.nav.page - 1][state.mode === "line" ? "lines" : "paragraphs"][Number(block.id.split("_")[1].slice(1))];
+      state.scanUndo.push({ item: kept, text: kept.text });
+      kept.text = text.replace(/\s+/g, " ").trim();
+    } else result = await pdfJob("editText", before, { edits: [{ page: state.nav.page - 1, id: block.id, text }], mode: state.mode });
     if (state.file !== file) return;
     state.history.push(before);
     state.edits += 1;
@@ -170,7 +272,7 @@ $("#teApply").addEventListener("click", async () => {
     $("#teDownload").scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (error) {
     console.error("Edit PDF text failed:", error);
-    status(error.code === "glyphs" ? T("teNoGlyph", { letters: error.message }) : error.code === "overflow" ? T("teOverflow") : error.code === "block" ? T("teGone") : pdfError(error));
+    status(error.code === "rotated" ? T("teScanRotated") : error.code === "glyphs" ? T("teNoGlyph", { letters: error.message }) : error.code === "overflow" ? T("teOverflow") : error.code === "block" ? T("teGone") : pdfError(error));
   } finally {
     state.busy = false;
     $("#teApply").disabled = false;
@@ -182,6 +284,7 @@ $("#teUndo").addEventListener("click", async () => {
   state.busy = true;
   try {
     state.edits = Math.max(0, state.edits - 1);
+    if (state.scan) { const undone = state.scanUndo.pop(); if (undone) undone.item.text = undone.text; }
     await reload(state.history.pop());
     status("");
   } catch (error) {
