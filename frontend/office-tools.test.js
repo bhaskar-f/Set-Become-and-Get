@@ -69,3 +69,32 @@ test('dates and column names', () => {
   assert.equal(serialToDate(45292.5), '01-01-2024 12:00');
   assert.deepEqual([0, 25, 26, 701, 702].map(columnName), ['A', 'Z', 'AA', 'ZZ', 'AAA']);
 });
+
+test('docx model: styles, list numbering, table, picture, page break and page size', () => {
+  const { docxModel } = require('./tools/workers/docx-model.js');
+  const { makeDocx } = require('./e2e/fixtures/make-docx.js');
+  const model = docxModel(new Uint8Array(makeDocx()));
+  assert.equal(Math.round(model.page.width), 595);
+  assert.equal(model.page.left, 72);
+  const [heading, mixed, one, two, table, picture, second] = model.blocks;
+  assert.equal(heading.align, 'center');
+  assert.equal(heading.runs[0].b, true);
+  assert.equal(heading.runs[0].size, 18);
+  assert.equal(heading.runs[0].color, '1F3864');
+  assert.equal(heading.before, 12);
+  assert.deepEqual(mixed.runs.map((run) => !!run.b), [true, false]);
+  assert.equal(mixed.runs[1].size, 11);
+  assert.equal(one.list.fmt, 'decimal');
+  assert.equal(one.list.text, '%1.');
+  assert.equal(two.left, 36);
+  assert.equal(two.first, -18);
+  assert.equal(table.type, 'table');
+  assert.equal(table.lined, true);
+  assert.deepEqual(table.grid, [150, 150]);
+  assert.equal(table.rows[1].cells[1].blocks[0].runs[0].text, '120');
+  assert.equal(picture.runs[0].picture.width, 100);
+  assert.equal(picture.runs[0].picture.height, 50);
+  assert.equal(model.images[picture.runs[0].picture.id].type, 'image/png');
+  assert.equal(second.runs[0].brk, 'page');
+  assert.throws(() => docxModel(new Uint8Array([1, 2, 3])), { code: 'unreadable' });
+});

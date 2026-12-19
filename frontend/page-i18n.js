@@ -1292,7 +1292,7 @@
   // Word and Excel tools.
   Object.assign(D.en, {
     catOffice: "Word and Excel",
-    toolWordToText: "Word to text", toolWordToTextBlurb: "Take the text out of a .docx and count its words",
+    toolWordViewer: "Word viewer", toolWordViewerBlurb: "Read a .docx file as pages", toolWordToPdf: "Word to PDF", toolWordToPdfBlurb: "Save a .docx file as a PDF", wvPickHint: "A .docx file, for example a notice, a form or your bio-data.", wvPdfLabel: "PDF", wvWaiting: "Choose a Word file to read it here or save it as a PDF.", wvToPdf: "Save as PDF", wvPages: "{n} pages", wvPagesOne: "1 page", wvPageLabel: "Page {n}", wvDrawing: "Drawing the pages…", wvDone: "Ready: {n} pages, {size} KB.", wvCut: "Only the first {max} pages are shown.", wvTooLong: "This file is too long to open here.", wvNote: "The pages look close to the Word file but not exactly the same: fonts are replaced, and headers, footers, text boxes and columns are not shown. For an exact copy, use Save as PDF in Word. Old .doc files cannot be opened here; save them as .docx first.", toolWordToText: "Word to text", toolWordToTextBlurb: "Take the text out of a .docx and count its words",
     toolExcelViewer: "Open Excel or CSV", toolExcelViewerBlurb: "See a merit list and find your name or roll number",
     toolExcelCsv: "Excel and CSV", toolExcelCsvBlurb: "Excel to CSV, or CSV to Excel",
     toolExcelToPdf: "Excel to PDF", toolExcelToPdfBlurb: "A sheet as a printable PDF, header on every page",
@@ -1328,7 +1328,7 @@
   });
   Object.assign(D.hi, {
     catOffice: "Word और Excel",
-    toolWordToText: "Word से टेक्स्ट", toolWordToTextBlurb: ".docx से टेक्स्ट निकालें और शब्द गिनें",
+    toolWordViewer: "Word व्यूअर", toolWordViewerBlurb: ".docx फ़ाइल को पेज की तरह पढ़ें", toolWordToPdf: "Word से PDF", toolWordToPdfBlurb: ".docx फ़ाइल को PDF में सेव करें", wvPickHint: "एक .docx फ़ाइल, जैसे नोटिस, फ़ॉर्म या बायो-डेटा।", wvPdfLabel: "PDF", wvWaiting: "यहाँ पढ़ने या PDF बनाने के लिए Word फ़ाइल चुनें।", wvToPdf: "PDF के रूप में सेव करें", wvPages: "{n} पेज", wvPagesOne: "1 पेज", wvPageLabel: "पेज {n}", wvDrawing: "पेज बन रहे हैं…", wvDone: "तैयार: {n} पेज, {size} KB।", wvCut: "केवल पहले {max} पेज दिखाए गए हैं।", wvTooLong: "यह फ़ाइल यहाँ खोलने के लिए बहुत लंबी है।", wvNote: "पेज Word फ़ाइल जैसे दिखते हैं, पर बिल्कुल वैसे नहीं: फ़ॉन्ट बदल जाते हैं, और हेडर, फ़ुटर, टेक्स्ट बॉक्स व कॉलम नहीं दिखते। हू-ब-हू कॉपी के लिए Word में \"PDF के रूप में सेव करें\" इस्तेमाल करें। पुरानी .doc फ़ाइलें यहाँ नहीं खुलतीं; पहले उन्हें .docx में सेव करें।", toolWordToText: "Word से टेक्स्ट", toolWordToTextBlurb: ".docx से टेक्स्ट निकालें और शब्द गिनें",
     toolExcelViewer: "Excel या CSV खोलें", toolExcelViewerBlurb: "मेरिट लिस्ट देखें और अपना नाम या रोल नंबर खोजें",
     toolExcelCsv: "Excel और CSV", toolExcelCsvBlurb: "Excel से CSV, या CSV से Excel",
     toolExcelToPdf: "Excel से PDF", toolExcelToPdfBlurb: "शीट को प्रिंट होने लायक PDF बनाएँ, हर पेज पर हेडर",
@@ -1362,7 +1362,7 @@
   });
   Object.assign(D.bn, {
     catOffice: "Word ও Excel",
-    toolWordToText: "Word থেকে লেখা", toolWordToTextBlurb: ".docx থেকে লেখা বের করুন ও শব্দ গুনুন",
+    toolWordViewer: "Word ভিউয়ার", toolWordViewerBlurb: ".docx ফাইল পাতার মতো পড়ুন", toolWordToPdf: "Word থেকে PDF", toolWordToPdfBlurb: ".docx ফাইল PDF হিসেবে সেভ করুন", wvPickHint: "একটি .docx ফাইল, যেমন নোটিস, ফর্ম বা বায়ো-ডেটা।", wvPdfLabel: "PDF", wvWaiting: "এখানে পড়তে বা PDF করতে একটি Word ফাইল বেছে নিন।", wvToPdf: "PDF হিসেবে সেভ করুন", wvPages: "{n}টি পাতা", wvPagesOne: "১টি পাতা", wvPageLabel: "পাতা {n}", wvDrawing: "পাতা তৈরি হচ্ছে…", wvDone: "তৈরি: {n}টি পাতা, {size} KB।", wvCut: "শুধু প্রথম {max}টি পাতা দেখানো হয়েছে।", wvTooLong: "এই ফাইলটি এখানে খোলার জন্য খুব বড়।", wvNote: "পাতাগুলো Word ফাইলের কাছাকাছি দেখায়, হুবহু নয়: ফন্ট বদলে যায়, আর হেডার, ফুটার, টেক্সট বক্স ও কলাম দেখানো হয় না। হুবহু কপির জন্য Word-এ \"PDF হিসেবে সেভ করুন\" ব্যবহার করুন। পুরনো .doc ফাইল এখানে খোলে না; আগে .docx হিসেবে সেভ করুন।", toolWordToText: "Word থেকে লেখা", toolWordToTextBlurb: ".docx থেকে লেখা বের করুন ও শব্দ গুনুন",
     toolExcelViewer: "Excel বা CSV খুলুন", toolExcelViewerBlurb: "মেধা তালিকা দেখুন ও নিজের নাম বা রোল নম্বর খুঁজুন",
     toolExcelCsv: "Excel ও CSV", toolExcelCsvBlurb: "Excel থেকে CSV, বা CSV থেকে Excel",
     toolExcelToPdf: "Excel থেকে PDF", toolExcelToPdfBlurb: "শিট থেকে প্রিন্টযোগ্য PDF, প্রতি পাতায় হেডার",

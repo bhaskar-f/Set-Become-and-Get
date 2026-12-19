@@ -180,6 +180,28 @@ test('Image to PDF and Merge PDF keep a sideways phone photo the right way up', 
   await context.close();
 });
 
+test('Word viewer draws a .docx as pages and Word to PDF saves them', async () => {
+  const { context, page } = await watchedPage();
+  const { PDFDocument } = require('pdf-lib');
+  const { makeDocx } = require('./fixtures/make-docx.js');
+  for (const slug of ['word-viewer', 'word-to-pdf']) {
+    await page.goto(`${base}/tools/${slug}/`);
+    await upload(page, '#wvFile', [{ name: 'notice.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: makeDocx() }]);
+    await page.waitForFunction(() => document.querySelectorAll('#wvPages canvas').length === 2, null, { timeout: 30000 });
+    assert.match(await page.textContent('#wvSummary'), /2/);
+    // The first page is drawn when it is on screen: it is no longer the 10-pixel stand-in.
+    await page.waitForFunction(() => document.querySelector('#wvPages canvas').width > 100, null, { timeout: 15000 });
+    const ink = await page.evaluate(() => { const c = document.querySelector('#wvPages canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 120) dark++; return dark; });
+    assert.ok(ink > 500, 'the first page has text on it');
+    await page.click('#wvRun');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.waitForSelector('#wvDownload:not([hidden])').then(() => page.click('#wvDownload'))]);
+    assert.equal((await PDFDocument.load(fs.readFileSync(await download.path()))).getPageCount(), 2);
+  }
+  assert.deepEqual(page.violations, []);
+  assert.deepEqual(offSite(page), []);
+  await context.close();
+});
+
 test('merge PDF and convert image work under the CSP', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/merge-pdf/`);
@@ -573,7 +595,11 @@ test('a tool opened once works with the site unreachable', async () => {
   await page.waitForFunction(() => navigator.serviceWorker.getRegistration().then(r => r && r.active));
   await page.reload();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-  await page.waitForTimeout(500);
+  // Offline use needs everything the page loaded kept first; wait for that instead of a fixed pause.
+  await page.waitForFunction(async () => {
+    const urls = [location.href.split('#')[0], ...performance.getEntriesByType('resource').map((entry) => entry.name)].filter((url) => new URL(url).origin === location.origin && !url.includes('/_vercel/'));
+    return (await Promise.all(urls.map((url) => caches.match(url, { ignoreSearch: false })))).every(Boolean);
+  }, null, { timeout: 15000 });
   state.up = false;
   await context.setOffline(true);
   await page.reload();
