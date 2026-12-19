@@ -165,3 +165,17 @@ test('drawShapes adds shapes without changing the page text or count', async () 
   assert.deepEqual(await widths(result.bytes), [200, 201]);
   await assert.rejects(ops.drawShapes(source, { shapes: [{ page: 5, type: 'rect', rect: { u: 0, v: 0, w: 1, h: 1 } }] }), { code: 'pages' });
 });
+
+test('insertPages puts blank pages or pages of another PDF where asked', async () => {
+  const source = await makePdf(3);
+  const blank = await ops.insertPages(source, { after: 0, blank: { count: 2, width: 595, height: 842 } });
+  assert.equal(blank.inserted, 2);
+  assert.deepEqual(await widths(blank.bytes), [200, 595, 595, 201, 202]);
+  const start = await ops.insertPages(source, { after: -1, blank: { count: 1, width: 100, height: 100 } });
+  assert.deepEqual(await widths(start.bytes), [100, 200, 201, 202]);
+  const other = await ops.insertPages(source, { after: 2, other: await makePdf(2) });
+  assert.deepEqual(await widths(other.bytes), [200, 201, 202, 200, 201]);
+  await assert.rejects(ops.insertPages(source, { after: 3, blank: { count: 1, width: 100, height: 100 } }), { code: 'pages' });
+  await assert.rejects(ops.insertPages(source, { after: 0 }), { code: 'pages' });
+  await assert.rejects(ops.insertPages(source, { after: 0, blank: { count: 99, width: 100, height: 100 } }), { code: 'pages' });
+});

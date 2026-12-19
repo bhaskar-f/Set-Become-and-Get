@@ -17,6 +17,7 @@
               <button type="button" class="tool-chip" data-edit="watermark" aria-pressed="false" data-t="editModeWatermark">Watermark</button>
               <button type="button" class="tool-chip" data-edit="picture" aria-pressed="false" data-t="editModePicture">Picture</button>
               <button type="button" class="tool-chip" data-edit="shapes" aria-pressed="false" data-t="editModeShapes">Shapes</button>
+              <button type="button" class="tool-chip" data-edit="pages" aria-pressed="false" data-t="editModePages">Add pages</button>
             </div>
             <div class="edit-group" data-group="text">
               <label class="tool-field"><span data-t="editText">Text</span><textarea id="editText" rows="2"></textarea></label>
@@ -50,6 +51,18 @@
                 <label class="tool-field"><span data-t="editColor">Colour</span><select id="editShapeColor"><option value="#d9480f" data-t="inkRed">Red</option><option value="#1a3fa6" data-t="inkBlue">Blue</option><option value="#111111" data-t="inkBlack">Black</option><option value="#ffe600" data-t="inkYellow">Yellow</option></select></label>
               </div>
               <p class="tool-note" data-t="editShapeHint">Drag on the page to draw where the shape goes. Tap a box to remove it.</p>
+            </div>
+            <div class="edit-group" data-group="pages" hidden>
+              <div class="tool-numbers">
+                <label class="tool-field"><span data-t="editPagesWhat">Add</span><select id="editPagesKind"><option value="blank" data-t="editPagesBlank">Blank pages</option><option value="pdf" data-t="editPagesPdf">Pages from another PDF</option></select></label>
+                <label class="tool-field"><span data-t="editPagesWhere">Where</span><select id="editPagesWhere"><option value="after" data-t="editPagesAfter">After this page</option><option value="before" data-t="editPagesBefore">Before this page</option><option value="end" data-t="editPagesEnd">At the end</option></select></label>
+              </div>
+              <div class="tool-numbers" id="editBlankOptions">
+                <label class="tool-field"><span data-t="editPagesCount">How many</span><input id="editPagesCount" type="number" min="1" max="50" value="1" inputmode="numeric" /></label>
+                <label class="tool-field"><span data-t="editPagesSize">Size</span><select id="editPagesSize"><option value="same" data-t="editPagesSame">Same as this page</option><option value="a4p" data-t="editPagesA4P">A4 upright</option><option value="a4l" data-t="editPagesA4L">A4 sideways</option></select></label>
+              </div>
+              <label class="tool-drop tool-drop-small" id="editOtherDrop" hidden><input id="editOtherFile" type="file" accept="application/pdf" class="visually-hidden" /><span id="editOtherLabel" data-t="editPagesPick">Choose the PDF to take pages from</span></label>
+              <button type="button" class="tool-action" id="editAddPages" data-t="editAddPages">Add the pages</button>
             </div>
             <p id="editStatus"></p>
             <a class="tool-download" id="editDownload" download hidden data-t="downloadPdf">Download PDF</a>

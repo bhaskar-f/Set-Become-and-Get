@@ -449,6 +449,27 @@ test('edit PDF: a filled box and a picture are added to the page', async () => {
   await context.close();
 });
 
+test('edit PDF: blank pages and pages of another PDF are added', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/edit-pdf/?mode=pages`);
+  await upload(page, '#editFile', [await pagesPdf(2)]);
+  await page.waitForSelector('#editStage canvas');
+  await page.selectOption('#editPagesSize', 'a4l');
+  await page.click('#editAddPages');
+  await page.waitForFunction(() => /1 page added/.test(document.querySelector('#editStatus').textContent));
+  await page.selectOption('#editPagesKind', 'pdf');
+  await upload(page, '#editOtherFile', [await pagesPdf(2, { name: 'other.pdf' })]);
+  await page.waitForFunction(() => !document.querySelector('#editAddPages').disabled);
+  await page.selectOption('#editPagesWhere', 'end');
+  await page.click('#editAddPages');
+  await page.waitForFunction(() => /2 pages added/.test(document.querySelector('#editStatus').textContent));
+  const edited = await downloaded(page, '#editDownload');
+  assert.deepEqual(await pageWidths(edited.bytes), [300, 842, 310, 300, 310]);
+  assert.match(await page.textContent('.page-nav-label'), /of 5/);
+  clean(page);
+  await context.close();
+});
+
 test('edit PDF text: the old words are removed from the file and the new ones are written', async () => {
   const { context, page } = await watchedPage();
   const { PDFDocument, StandardFonts, PDFName } = require('pdf-lib');

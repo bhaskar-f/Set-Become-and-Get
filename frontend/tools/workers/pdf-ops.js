@@ -238,6 +238,24 @@ const ops = {
     return { kind: 'pdf', bytes: await save(doc), shapes: count };
   },
 
+  /* New pages. after: the 0-based page to put them after (-1 = at the start). blank: { count, width, height } in points,
+     or other: the bytes of another PDF whose pages are all inserted. */
+  async insertPages(bytes, { after, blank, other }) {
+    const doc = await load(bytes);
+    const count = doc.getPageCount();
+    if (!Number.isInteger(after) || after < -1 || after >= count) throw new ToolError('pages');
+    let at = after + 1;
+    let inserted = 0;
+    if (blank) {
+      if (!(blank.count >= 1 && blank.count <= 50 && blank.width >= 20 && blank.height >= 20)) throw new ToolError('pages');
+      for (let n = 0; n < blank.count; n++) { doc.insertPage(at++, [blank.width, blank.height]); inserted++; }
+    } else if (other) {
+      const source = await load(other);
+      for (const page of await doc.copyPages(source, source.getPageIndices())) { doc.insertPage(at++, page); inserted++; }
+    } else throw new ToolError('pages');
+    return { kind: 'pdf', bytes: await save(doc), inserted, pages: count + inserted };
+  },
+
   async zip(_, { files }) {
     const entries = {};
     for (const { name, bytes } of files) entries[name] = [bytes, { level: 0 }];
