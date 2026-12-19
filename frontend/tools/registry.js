@@ -207,6 +207,14 @@
       icon: '<path d="M10 6h20l8 8v28H10z"></path><path d="M16 26h16M16 33h10"></path>',
     },
     {
+      slug: "excel-editor", category: "office",
+      nameKey: "toolExcelEditor", blurbKey: "toolExcelEditorBlurb",
+      title: "Edit an Excel or CSV file online and save it",
+      description: "Change cells of an Excel (.xlsx) or CSV file, add rows and save it again with its formatting kept. Free, and the file never leaves your device.",
+      keywords: "excel editor online edit xlsx edit csv change cell value online excel free spreadsheet editor",
+      icon: '<rect x="6" y="8" width="26" height="32" rx="2"></rect><path d="M6 18h26M6 28h26M16 8v32"></path><path d="M30 36l2-6 9-9 4 4-9 9z"></path>',
+    },
+    {
       slug: "excel-csv", category: "office",
       nameKey: "toolExcelCsv", blurbKey: "toolExcelCsvBlurb",
       title: "Convert Excel to CSV and CSV to Excel",

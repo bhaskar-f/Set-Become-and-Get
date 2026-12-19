@@ -181,6 +181,119 @@ function writeXlsx(sheets) {
   return zipSync(entries, { level: 6 });
 }
 
+
+/* ---------- Changing cells of an .xlsx in place ---------- */
+// The file's own XML is patched, so styles, widths, merged cells and other sheets stay as they are. A value that
+// replaces text is also removed from the shared strings when nothing else uses it, so the old words are gone.
+function sheetPaths(files) {
+  const workbook = xmlFile(files, 'xl/workbook.xml');
+  if (workbook === null) throw new ToolError(files['word/document.xml'] ? 'notExcel' : 'unreadable');
+  const rels = xmlFile(files, 'xl/_rels/workbook.xml.rels') || '';
+  const targets = new Map([...rels.matchAll(/<Relationship\b[^>]*>/g)].map(([tag]) => [attribute(tag, 'Id'), attribute(tag, 'Target')]));
+  const out = [];
+  for (const [tag] of workbook.matchAll(/<sheet\b[^>]*>/g)) {
+    let target = targets.get(attribute(tag, 'r:id')) || `worksheets/sheet${out.length + 1}.xml`;
+    target = target.startsWith('/') ? target.slice(1) : `xl/${target.replace(/^\.\//, '')}`;
+    out.push(target);
+  }
+  return out;
+}
+const cellXml = (ref, style, value) => {
+  const s = style ? ` s="${style}"` : '';
+  const text = String(value ?? '');
+  if (text === '') return `<c r="${ref}"${s}/>`;
+  if (looksNumeric(text)) return `<c r="${ref}"${s}><v>${text}</v></c>`;
+  return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${encode(text)}</t></is></c>`;
+};
+// edits: [{ row, col, value }], zero-based. Returns the new XML, the shared strings it stopped using, and whether a formula was replaced.
+function patchSheet(xml, edits) {
+  const freed = new Set();
+  let formula = false;
+  const open = xml.match(/<sheetData\b[^>]*?(\/)?>/);
+  if (!open) throw new ToolError('unreadable');
+  const startAt = open.index;
+  let dataEnd, inner = '';
+  if (open[1]) dataEnd = startAt + open[0].length;
+  else { const close = xml.indexOf('</sheetData>', startAt); dataEnd = close + '</sheetData>'.length; inner = xml.slice(startAt + open[0].length, close); }
+  const rows = new Map();
+  for (const [, tag, body = ''] of inner.matchAll(/(<row\b[^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+    const number = Number(attribute(tag, 'r'));
+    const cells = [];
+    for (const [whole, cellTag] of body.matchAll(/(<c\b[^>]*?)(?:\/>|>[\s\S]*?<\/c>)/g)) cells.push({ col: columnIndex(attribute(cellTag, 'r') || 'A1'), xml: whole, tag: cellTag });
+    rows.set(number, { tag, cells });
+  }
+  let maxRow = 0, maxCol = 0;
+  for (const edit of edits) {
+    const number = edit.row + 1;
+    if (!rows.has(number)) rows.set(number, { tag: `<row r="${number}"`, cells: [] });
+    const row = rows.get(number);
+    row.tag = row.tag.replace(/\sspans="[^"]*"/, '');
+    const ref = `${columnName(edit.col)}${number}`;
+    const at = row.cells.findIndex((cell) => cell.col === edit.col);
+    let style = null;
+    if (at >= 0) {
+      const old = row.cells[at];
+      style = attribute(old.tag, 's');
+      if (attribute(old.tag, 't') === 's') { const index = (old.xml.match(/<v>(\d+)<\/v>/) || [])[1]; if (index !== undefined) freed.add(Number(index)); }
+      if (/<f\b/.test(old.xml)) formula = true;
+    }
+    const made = { col: edit.col, xml: cellXml(ref, style, edit.value) };
+    made.tag = made.xml.match(/<c\b[^>]*?(?=\/?>)/)[0];
+    if (at >= 0) row.cells[at] = made;
+    else { row.cells.push(made); row.cells.sort((a, b) => a.col - b.col); }
+    maxRow = Math.max(maxRow, number); maxCol = Math.max(maxCol, edit.col);
+  }
+  const body = [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, row]) => (row.cells.length ? `${row.tag}>${row.cells.map((cell) => cell.xml).join('')}</row>` : `${row.tag}/>`)).join('');
+  let out = `${xml.slice(0, startAt)}<sheetData>${body}</sheetData>${xml.slice(dataEnd)}`;
+  out = out.replace(/<dimension\b[^>]*ref="([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?"[^>]*\/>/, (whole, c1, r1, c2, r2) => {
+    const lastCol = Math.max(columnIndex(`${c2 || c1}1`), maxCol);
+    const lastRow = Math.max(Number(r2 || r1), maxRow);
+    return `<dimension ref="${c1}${r1}:${columnName(lastCol)}${lastRow}"/>`;
+  });
+  return { xml: out, freed, formula };
+}
+function editXlsx(bytes, { edits }) {
+  const files = openZip(bytes);
+  const paths = sheetPaths(files);
+  const bySheet = new Map();
+  for (const edit of edits) {
+    if (!paths[edit.sheet] || !(edit.row >= 0 && edit.row < 1048576 && edit.col >= 0 && edit.col < 16384)) throw new ToolError('range');
+    if (!bySheet.has(edit.sheet)) bySheet.set(edit.sheet, []);
+    bySheet.get(edit.sheet).push(edit);
+  }
+  const freed = new Set();
+  let formula = false;
+  for (const [sheet, list] of bySheet) {
+    const xml = xmlFile(files, paths[sheet]);
+    if (xml === null) throw new ToolError('unreadable');
+    const patched = patchSheet(xml, list);
+    files[paths[sheet]] = strToU8(patched.xml);
+    patched.freed.forEach((index) => freed.add(index));
+    formula = formula || patched.formula;
+  }
+  // Shared strings nothing points to any more are emptied.
+  const sharedXml = xmlFile(files, 'xl/sharedStrings.xml');
+  if (sharedXml && freed.size) {
+    const used = new Set();
+    for (const path of paths) for (const [whole] of (xmlFile(files, path) || '').matchAll(/<c\b[^>]*\bt="s"[^>]*>[\s\S]*?<\/c>/g)) { const index = (whole.match(/<v>(\d+)<\/v>/) || [])[1]; if (index !== undefined) used.add(Number(index)); }
+    let position = -1;
+    files['xl/sharedStrings.xml'] = strToU8(sharedXml.replace(/<si\b[^>]*?(?:\/>|>[\s\S]*?<\/si>)/g, (whole) => { position++; return freed.has(position) && !used.has(position) ? '<si><t></t></si>' : whole; }));
+  }
+  if (formula) {
+    // A replaced formula must not stay in the calculation chain, and Excel recalculates the rest when it opens the file.
+    delete files['xl/calcChain.xml'];
+    const types = xmlFile(files, '[Content_Types].xml');
+    if (types) files['[Content_Types].xml'] = strToU8(types.replace(/<Override\b[^>]*calcChain[^>]*\/>/g, ''));
+    const rels = xmlFile(files, 'xl/_rels/workbook.xml.rels');
+    if (rels) files['xl/_rels/workbook.xml.rels'] = strToU8(rels.replace(/<Relationship\b[^>]*calcChain[^>]*\/>/g, ''));
+    let book = xmlFile(files, 'xl/workbook.xml');
+    if (/<calcPr\b/.test(book)) book = book.replace(/<calcPr\b([^>]*?)(\/?)>/, (whole, attrs, end) => `<calcPr${attrs.replace(/\sfullCalcOnLoad="[^"]*"/, '')} fullCalcOnLoad="1"${end}>`);
+    else book = book.replace(/(<oleSize\b|<customWorkbookViews\b|<pivotCaches\b|<extLst\b|<\/workbook>)/, '<calcPr fullCalcOnLoad="1"/>$1');
+    files['xl/workbook.xml'] = strToU8(book);
+  }
+  return { bytes: zipSync(files, { level: 6 }), formula };
+}
+
 /* ---------- CSV ---------- */
 // Reads CSV text (comma, semicolon or tab, guessed from the first line); quotes as in RFC 4180.
 function readCsv(text) {
@@ -224,6 +337,7 @@ const ops = {
   },
   toCsv(_, { rows }) { return { bytes: strToU8(writeCsv(rows)) }; },
   toXlsx(_, { sheets }) { return { bytes: writeXlsx(sheets) }; },
+  editXlsx(bytes, args) { return editXlsx(bytes, args); },
 };
 
-module.exports = { ops, docxText, docxModel, readXlsx, writeXlsx, readCsv, writeCsv, serialToDate, columnName, ToolError };
+module.exports = { editXlsx, ops, docxText, docxModel, readXlsx, writeXlsx, readCsv, writeCsv, serialToDate, columnName, ToolError };

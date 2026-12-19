@@ -98,3 +98,42 @@ test('docx model: styles, list numbering, table, picture, page break and page si
   assert.equal(second.runs[0].brk, 'page');
   assert.throws(() => docxModel(new Uint8Array([1, 2, 3])), { code: 'unreadable' });
 });
+
+test('xlsx editing patches cells in place: styles stay, old text leaves the file, formulas are recalculated', () => {
+  const { editXlsx } = require('./tools/workers/office-ops.js');
+  const files = {
+    '[Content_Types].xml': '<Types><Override PartName="/xl/calcChain.xml" ContentType="x"/><Override PartName="/xl/workbook.xml" ContentType="y"/></Types>',
+    'xl/workbook.xml': '<workbook><sheets><sheet name="A" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId9" Target="calcChain.xml"/></Relationships>',
+    'xl/calcChain.xml': '<calcChain><c r="C2"/></calcChain>',
+    'xl/sharedStrings.xml': '<sst><si><t>Name</t></si><si><t>SECRET-ROLL</t></si><si><t>Keep me</t></si></sst>',
+    'xl/worksheets/sheet1.xml': '<worksheet><dimension ref="A1:C2"/><sheetData><row r="1" spans="1:3"><c r="A1" t="s"><v>0</v></c><c r="B1" s="4" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c></row><row r="2"><c r="A2"><v>5</v></c><c r="C2"><f>A2*2</f><v>10</v></c></row></sheetData></worksheet>',
+  };
+  const source = zip(files);
+  const result = editXlsx(source, { edits: [
+    { sheet: 0, row: 0, col: 1, value: 'New <name> & co' },
+    { sheet: 0, row: 1, col: 0, value: '8' },
+    { sheet: 0, row: 4, col: 3, value: '0071' },
+  ] });
+  const read = readXlsx(result.bytes).sheets[0];
+  assert.equal(read.rows[0][1], 'New <name> & co');
+  assert.equal(read.rows[0][2], 'Keep me');
+  assert.equal(read.rows[1][0], '8');
+  assert.deepEqual(read.rows[4], ['', '', '', '0071']);
+  const { unzipSync, strFromU8 } = require('fflate');
+  const out = unzipSync(result.bytes);
+  const sheet = strFromU8(out['xl/worksheets/sheet1.xml']);
+  assert.match(sheet, /<c r="B1" s="4" t="inlineStr">/, 'the cell keeps its style');
+  assert.match(sheet, /<dimension ref="A1:D5"\/>/);
+  assert.ok(!strFromU8(out['xl/sharedStrings.xml']).includes('SECRET-ROLL'), 'the old text is gone from the shared strings');
+  assert.ok(strFromU8(out['xl/sharedStrings.xml']).includes('Keep me'));
+  assert.equal(result.formula, false);
+  // Replacing a formula cell drops the calculation chain and asks Excel to recalculate.
+  const second = editXlsx(source, { edits: [{ sheet: 0, row: 1, col: 2, value: '3' }] });
+  const files2 = unzipSync(second.bytes);
+  assert.equal(second.formula, true);
+  assert.ok(!files2['xl/calcChain.xml']);
+  assert.ok(!strFromU8(files2['[Content_Types].xml']).includes('calcChain'));
+  assert.ok(strFromU8(files2['xl/workbook.xml']).includes('fullCalcOnLoad="1"'));
+  assert.throws(() => editXlsx(source, { edits: [{ sheet: 3, row: 0, col: 0, value: 'x' }] }), { code: 'range' });
+});

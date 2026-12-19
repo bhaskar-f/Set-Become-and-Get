@@ -357,7 +357,7 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
   per-letter styles inside a block are kept by matching old and new letters, not by a style editor; no kerning in
   new text; a single short line can grow up to its neighbour or the page margin; Noto fonts are not embedded yet
   (needs fontkit plus static Noto files), so Hindi, Bengali and the rupee sign cannot be typed into English PDFs.
-- Next steps (separate pull requests): Excel and Word editors.
+- Next steps (separate pull requests): Word editor.
 
 ## PDF editor step 2: pictures and shapes (built, in `edit-pdf`)
 
@@ -372,6 +372,15 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
 - "Add pages" mode: blank pages (same size as this page, A4 upright or sideways, 1 to 50) or all pages of a second
   PDF, before or after this page or at the end. Worker job `insertPages`. `?mode=pages`. Deleting and reordering
   pages stays in `organize-pdf`.
+
+## Excel editor (built, `excel-editor`)
+
+- Open .xlsx or CSV, tap a cell, type a value, add rows at the end, undo, save. Worker job `editXlsx` patches the
+  file's own sheet XML, so styles, widths, merged cells and other sheets are untouched. Replaced text is also emptied
+  in the shared strings when nothing else uses it (the old words are gone from the file, tested). Replacing a formula
+  cell drops the calculation chain and sets `fullCalcOnLoad`, so Excel recalculates when it opens the file.
+- Not yet: inserting or deleting rows and columns in the middle (formulas and merged cells would need shifting),
+  adding sheets, formulas typed in the page, formatting changes.
 
 ## Where to start next (notes of 7 Dec 2026)
 
