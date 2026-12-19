@@ -2075,6 +2075,18 @@
     teOcrRun: "এই স্ক্যান পড়ুন", teScanReady: "স্ক্যান পড়া হয়েছে। বদলাতে লেখার টুকরোয় ট্যাপ করুন।", teScanInfo: "স্ক্যান থেকে: পুরনো শব্দের ওপর কাগজের রঙের প্রলেপ পড়ে এবং আপনার নতুন শব্দ সাধারণ ফন্টে লেখা হিসেবে বসে।",
     teScanRotated: "কাত করা পাতা এখানে বদলানো যায় না। আগে পাতা সোজা করুন।",
   });
+  Object.assign(D.en, {
+    opInstallTitle: "Add to your home screen", opInstall: "Install the app",
+    opInstallHow: "Install the tools as an app: open your browser's menu and choose Add to Home screen (on iPhone: Share, then Add to Home Screen). With the tools saved above, the app works without internet.",
+  });
+  Object.assign(D.hi, {
+    opInstallTitle: "होम स्क्रीन पर जोड़ें", opInstall: "ऐप इंस्टॉल करें",
+    opInstallHow: "टूल को ऐप की तरह इंस्टॉल करें: ब्राउज़र का मेन्यू खोलकर \u201Cहोम स्क्रीन पर जोड़ें\u201D चुनें (iPhone पर: शेयर, फिर \u201CAdd to Home Screen\u201D)। ऊपर टूल सहेजने के बाद ऐप बिना इंटरनेट चलता है।",
+  });
+  Object.assign(D.bn, {
+    opInstallTitle: "হোম স্ক্রিনে যোগ করুন", opInstall: "অ্যাপ ইনস্টল করুন",
+    opInstallHow: "টুলগুলো অ্যাপের মতো ইনস্টল করুন: ব্রাউজারের মেনু খুলে \u201Cহোম স্ক্রিনে যোগ করুন\u201D বেছে নিন (iPhone-এ: শেয়ার, তারপর \u201CAdd to Home Screen\u201D)। ওপরে টুল সংরক্ষণ করলে অ্যাপ ইন্টারনেট ছাড়া চলে।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";
