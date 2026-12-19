@@ -153,8 +153,8 @@
     {
       slug: "edit-pdf", category: "pdf",
       nameKey: "toolEditPdf", blurbKey: "toolEditPdfBlurb",
-      title: "Add text, pictures, shapes or a watermark to a PDF",
-      description: "Write text, add a picture or stamp, draw boxes, circles and highlights, number pages or add a watermark on a PDF. Free, and the file stays on your device.",
+      title: "Edit a PDF: add text, pictures, shapes and pages",
+      description: "Write text, add a picture or stamp, draw boxes and highlights, add blank pages or pages from another PDF, number pages or add a watermark. Free and private.",
       keywords: "edit pdf add text to pdf add image to pdf highlight pdf draw on pdf page numbers watermark write on pdf",
       icon: '<path d="M10 6h20l8 8v28H10z"></path><path d="M17 22h14M24 22v14"></path>',
     },

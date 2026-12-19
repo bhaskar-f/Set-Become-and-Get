@@ -1493,6 +1493,21 @@
     editShapeHint: "পাতায় টেনে আকারের জায়গা আঁকুন। বাক্স সরাতে তাতে চাপুন।", editAddShapes: "এই পাতায় আকার যোগ করুন", editShapesDone: "আকার যোগ হয়েছে।",
     shapeBoxAria: "আকারের জায়গা। সরাতে Delete চাপুন।",
   });
+  Object.assign(D.en, {
+    editModePages: "Add pages", editPagesWhat: "Add", editPagesBlank: "Blank pages", editPagesPdf: "Pages from another PDF", editPagesWhere: "Where", editPagesAfter: "After this page", editPagesBefore: "Before this page", editPagesEnd: "At the end",
+    editPagesCount: "How many", editPagesSize: "Size", editPagesSame: "Same as this page", editPagesA4P: "A4 upright", editPagesA4L: "A4 sideways", editPagesPick: "Choose the PDF to take pages from",
+    editAddPages: "Add the pages", editPagesDone: "{n} pages added.", editPagesDoneOne: "1 page added.",
+  });
+  Object.assign(D.hi, {
+    editModePages: "पेज जोड़ें", editPagesWhat: "जोड़ें", editPagesBlank: "खाली पेज", editPagesPdf: "दूसरी PDF के पेज", editPagesWhere: "कहाँ", editPagesAfter: "इस पेज के बाद", editPagesBefore: "इस पेज से पहले", editPagesEnd: "अंत में",
+    editPagesCount: "कितने", editPagesSize: "आकार", editPagesSame: "इस पेज जितना", editPagesA4P: "A4 खड़ा", editPagesA4L: "A4 आड़ा", editPagesPick: "जिस PDF से पेज लेने हैं उसे चुनें",
+    editAddPages: "पेज जोड़ें", editPagesDone: "{n} पेज जुड़ गए।", editPagesDoneOne: "1 पेज जुड़ गया।",
+  });
+  Object.assign(D.bn, {
+    editModePages: "পাতা যোগ", editPagesWhat: "যোগ করুন", editPagesBlank: "ফাঁকা পাতা", editPagesPdf: "অন্য PDF-এর পাতা", editPagesWhere: "কোথায়", editPagesAfter: "এই পাতার পরে", editPagesBefore: "এই পাতার আগে", editPagesEnd: "শেষে",
+    editPagesCount: "কতগুলো", editPagesSize: "মাপ", editPagesSame: "এই পাতার মতো", editPagesA4P: "A4 সোজা", editPagesA4L: "A4 আড়াআড়ি", editPagesPick: "যে PDF থেকে পাতা নেবেন সেটি বাছুন",
+    editAddPages: "পাতা যোগ করুন", editPagesDone: "{n}টি পাতা যোগ হয়েছে।", editPagesDoneOne: "১টি পাতা যোগ হয়েছে।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";

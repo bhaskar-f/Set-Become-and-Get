@@ -23,7 +23,7 @@ function setMode(mode) {
   state.mode = mode;
   $$("[data-edit]").forEach((item) => item.setAttribute("aria-pressed", String(item.dataset.edit === mode)));
   $$(".edit-group").forEach((group) => { group.hidden = group.dataset.group !== mode; });
-  useStage(mode);
+  useStage(mode === "pages" ? "text" : mode);
   stage.clear();
   $("#editAddText").hidden = true;
   $("#editAddPicture").hidden = true;
@@ -38,6 +38,7 @@ function ready() {
   $("#editAddNumbers").disabled = !open;
   $("#editAddWatermark").disabled = !open || !$("#editWatermark").value.trim();
   $("#editAddShapes").disabled = !open || !stage.boxes().length;
+  $("#editAddPages").disabled = !open || ($("#editPagesKind").value === "pdf" && !state.other);
 }
 ["#editText", "#editWatermark"].forEach((id) => $(id).addEventListener("input", ready));
 // Changing the text or its look after placing it redraws it where it is.
@@ -90,7 +91,14 @@ async function replaceBytes(bytes, message) {
   state.edits += 1;
   state.pdf.close();
   state.pdf = await openPdf(state.bytes);
-  await showPage(state.nav.page);
+  const pages = (await pdfJob("info", state.bytes)).pages;
+  if (pages.length !== state.pages.length) {
+    const wanted = state.pendingPage || state.nav.page;
+    state.pages = pages;
+    state.nav = pageNav($("#editNav"), pages.length, async (number) => { await showPage(number); if (!$("#editAddText").hidden) placeText(); });
+    state.nav.set(Math.min(wanted, pages.length));
+  } else await showPage(state.nav.page);
+  state.pendingPage = 0;
   const blob = new Blob([state.bytes], { type: "application/pdf" });
   const link = $("#editDownload");
   link.href = setUrl("edit", blob);
@@ -219,9 +227,54 @@ $("#editAddShapes").addEventListener("click", () => run($("#editAddShapes"), asy
   stage.clear();
 }));
 
+/* ---------- Add pages ---------- */
+$("#editPagesKind").addEventListener("change", () => {
+  const other = $("#editPagesKind").value === "pdf";
+  $("#editOtherDrop").hidden = !other;
+  $("#editBlankOptions").hidden = other;
+  ready();
+});
+$("#editOtherFile").addEventListener("change", async (event) => {
+  const [file] = event.target.files;
+  state.other = null;
+  if (file) {
+    try {
+      if (!/pdf/i.test(file.type) && !/\.pdf$/i.test(file.name)) throw Object.assign(new Error("not-pdf"), { code: "notPdf" });
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const info = await pdfJob("info", bytes);
+      state.other = bytes;
+      $("#editOtherLabel").textContent = `${file.name} · ${T("pagesCount", { n: info.pages.length })}`;
+      $("#editOtherLabel").removeAttribute("data-t");
+    } catch (error) {
+      console.error("Edit PDF could not read the second PDF:", error);
+      status(pdfError(error));
+    }
+  }
+  ready();
+});
+$("#editAddPages").addEventListener("click", () => run($("#editAddPages"), async () => {
+  const current = state.nav.page;
+  const where = $("#editPagesWhere").value;
+  const after = where === "end" ? state.pages.length - 1 : where === "before" ? current - 2 : current - 1;
+  const args = { after };
+  if ($("#editPagesKind").value === "pdf") args.other = state.other;
+  else {
+    const size = $("#editPagesSize").value;
+    const here = state.pages[current - 1];
+    const dims = size === "a4p" ? [595.28, 841.89] : size === "a4l" ? [841.89, 595.28] : [here.width, here.height];
+    args.blank = { count: Math.max(1, Math.min(50, Math.round(Number($("#editPagesCount").value) || 1))), width: dims[0], height: dims[1] };
+  }
+  status(T("pdfBusy"));
+  const file = state.file;
+  const result = await pdfJob("insertPages", state.bytes, args);
+  if (state.file !== file) return;
+  state.pendingPage = after + 2;
+  await replaceBytes(result.bytes, result.inserted === 1 ? T("editPagesDoneOne") : T("editPagesDone", { n: result.inserted }));
+}));
+
 // ?mode=numbers or ?mode=watermark opens that part.
 {
-  const mode = textParam("mode", ["text", "numbers", "watermark", "picture", "shapes"]);
+  const mode = textParam("mode", ["text", "numbers", "watermark", "picture", "shapes", "pages"]);
   if (mode) setMode(mode);
 }
 offerSave($("#editDownload"), "edit");
