@@ -600,6 +600,29 @@ test('bio-data maker: a real-text PDF in Hindi and English, fonts from this site
   await context.close();
 });
 
+test('document scanner: corners are set, the page is straightened, and one A4 PDF is made', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/scan-document/`);
+  await upload(page, '#scFile', [await canaryPng(page), await canaryPng(page)]);
+  await page.waitForSelector('#scStage .sc-handle');
+  assert.match(await page.textContent('#scPageLabel'), /1 of 2/);
+  const before = await page.getAttribute('#scQuad polygon', 'points');
+  await page.locator('#scStage .sc-handle').first().scrollIntoViewIfNeeded();
+  const handle = await page.locator('#scStage .sc-handle').first().boundingBox();
+  await page.mouse.move(handle.x + 16, handle.y + 16);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + 60, handle.y + 50, { steps: 4 });
+  await page.mouse.up();
+  assert.notEqual(await page.getAttribute('#scQuad polygon', 'points'), before);
+  await page.click('[data-sc-look="bw"]');
+  await page.click('#scMake');
+  const saved = await downloaded(page, '#scDownload');
+  assert.equal(saved.name, 'scan.pdf');
+  assert.deepEqual(await pageWidths(saved.bytes), [595, 595]);
+  clean(page);
+  await context.close();
+});
+
 test('edit PDF text: the old words are removed from the file and the new ones are written', async () => {
   const { context, page } = await watchedPage();
   const { PDFDocument, StandardFonts, PDFName } = require('pdf-lib');

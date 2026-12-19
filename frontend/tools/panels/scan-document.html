@@ -1,0 +1,32 @@
+      <section class="tool-panel" id="panel-scan-document">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="scFile" type="file" multiple accept="image/*" class="visually-hidden" />
+            <span class="tool-drop-empty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 16V8h8M32 8h8v8M40 32v8h-8M16 40H8v-8"></path><path d="M16 18h16M16 24h16M16 30h10"></path></svg>
+              <strong data-t="scPick">Take or choose photos of pages</strong>
+              <span data-t="scPickHint">On a phone this opens the camera. Lay the paper flat in good light.</span>
+            </span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="scLabel">SCAN</span>
+            <p class="tool-waiting" id="scSummary" data-t="scHow">Choose photos. Drag the four round corners onto the corners of the paper.</p>
+            <div class="tool-chips" role="group" data-t-aria="scLabel">
+              <button type="button" class="tool-chip" data-sc-look="clean" aria-pressed="true" data-t="scClean">Clean page</button>
+              <button type="button" class="tool-chip" data-sc-look="bw" aria-pressed="false" data-t="scBw">Black and white</button>
+              <button type="button" class="tool-chip" data-sc-look="color" aria-pressed="false" data-t="scColor">As photographed</button>
+            </div>
+            <div class="page-actions">
+              <button type="button" class="tool-chip" id="scPrev" disabled data-t="tePrev">Previous</button>
+              <span id="scPageLabel"></span>
+              <button type="button" class="tool-chip" id="scNext" disabled data-t="teNext">Next</button>
+              <button type="button" class="tool-chip" id="scRemove" disabled data-t="scRemove">Remove this page</button>
+            </div>
+            <p id="scStatus"></p>
+            <button type="button" class="tool-action" id="scMake" disabled data-t="scMake">Make the PDF</button>
+            <a class="tool-download" id="scDownload" download hidden data-t="downloadPdf">Download PDF</a>
+          </section>
+        </div>
+        <div class="sc-stage-host" id="scStageHost" hidden><div class="sc-stage" id="scStage"><canvas id="scCanvas"></canvas><svg id="scQuad" class="sc-quad" aria-hidden="true"><polygon></polygon></svg></div></div>
+        <p class="tool-note" data-t="scNote">Each page is straightened to a flat A4 sheet from the four corners you set. Photos never leave your device.</p>
+      </section>

@@ -429,6 +429,14 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
   further pages. Details can be remembered in this browser (localStorage, never uploaded); pictures are not.
 - Labels come from the page language, so changing the language and making the PDF again gives that language's labels.
 
+## Document scanner (built, `scan-document`)
+
+- Photos of pages (camera on a phone), four draggable or arrow-key corners per page, a perspective warp to a flat A4
+  sheet (homography solved in the page, bilinear sampling), looks: clean page (paper made white), black and white,
+  as photographed; all pages into one A4 PDF through the existing `imagesToPdf` job. The PDF is pictures, not text
+  (OCR is Phase 3). Not yet: automatic corner detection, live camera preview.
+- With this, every item of "Next work" 1 to 6 is built.
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF

@@ -1691,6 +1691,30 @@
     rbMake: "PDF তৈরি করুন", rbNeedName: "আগে আপনার পুরো নাম লিখুন।", rbDone: "হয়ে গেছে: {pages}টি পাতা, {size} KB। দেখে নিয়ে ডাউনলোড করুন।", rbFonts: "এই PDF-এর ফন্ট লোড হয়নি। একবার ইন্টারনেট দেখে আবার চেষ্টা করুন।",
     rbNote: "PDF-এ আসল লেখা থাকে যা বাছাই ও খোঁজা যায়, ইংরেজি, হিন্দি বা বাংলায়। কাগজে যে ভাষায় চান সেই ভাষায় তথ্য লিখুন। সবকিছু আপনার ডিভাইসেই থাকে।",
   });
+  Object.assign(D.en, {
+    toolScan: "Document scanner", toolScanBlurb: "Phone photos of pages into a clean PDF",
+    scPick: "Take or choose photos of pages", scPickHint: "On a phone this opens the camera. Lay the paper flat in good light.", scLabel: "SCAN",
+    scHow: "Choose photos. Drag the four round corners onto the corners of the paper.", scClean: "Clean page", scBw: "Black and white", scColor: "As photographed",
+    scRemove: "Remove this page", scMake: "Make the PDF", scCorner: "Corner {n} of the paper. Arrow keys move it.", scReady: "{n} photos ready. Set the corners of each page.",
+    scBadImage: "A photo could not be opened. Choose a JPG, PNG or similar picture.", scWorking: "Straightening page {page} of {total}…", scDone: "Done: {n} pages, {size} KB.",
+    scNote: "Each page is straightened to a flat A4 sheet from the four corners you set. Photos never leave your device.",
+  });
+  Object.assign(D.hi, {
+    toolScan: "डॉक्यूमेंट स्कैनर", toolScanBlurb: "पन्नों की फ़ोन फ़ोटो से साफ़ PDF",
+    scPick: "पन्नों की फ़ोटो लें या चुनें", scPickHint: "फ़ोन पर यह कैमरा खोलता है। कागज़ सीधा रखें और अच्छी रोशनी में।", scLabel: "स्कैन",
+    scHow: "फ़ोटो चुनें। चारों गोल कोनों को कागज़ के कोनों पर खींचकर रखें।", scClean: "साफ़ पन्ना", scBw: "काला-सफ़ेद", scColor: "जैसी फ़ोटो है",
+    scRemove: "यह पन्ना हटाएँ", scMake: "PDF बनाएँ", scCorner: "कागज़ का कोना {n}। तीर वाली कुंजियों से हिलाएँ।", scReady: "{n} फ़ोटो तैयार। हर पन्ने के कोने तय करें।",
+    scBadImage: "एक फ़ोटो खुल नहीं सकी। JPG, PNG जैसी तस्वीर चुनें।", scWorking: "पन्ना {page} / {total} सीधा हो रहा है…", scDone: "हो गया: {n} पन्ने, {size} KB।",
+    scNote: "आपके तय किए चार कोनों से हर पन्ना सीधा A4 पन्ना बनता है। फ़ोटो आपके डिवाइस से बाहर नहीं जातीं।",
+  });
+  Object.assign(D.bn, {
+    toolScan: "ডকুমেন্ট স্ক্যানার", toolScanBlurb: "পাতার ফোন-ছবি থেকে পরিষ্কার PDF",
+    scPick: "পাতার ছবি তুলুন বা বাছুন", scPickHint: "ফোনে এটি ক্যামেরা খোলে। কাগজ সমান করে ভালো আলোয় রাখুন।", scLabel: "স্ক্যান",
+    scHow: "ছবি বাছুন। চারটি গোল কোণ টেনে কাগজের কোণে বসান।", scClean: "পরিষ্কার পাতা", scBw: "সাদা-কালো", scColor: "যেমন তোলা",
+    scRemove: "এই পাতা সরান", scMake: "PDF তৈরি করুন", scCorner: "কাগজের কোণ {n}। তীর চিহ্নের কী দিয়ে সরান।", scReady: "{n}টি ছবি তৈরি। প্রতিটি পাতার কোণ ঠিক করুন।",
+    scBadImage: "একটি ছবি খোলা গেল না। JPG, PNG-র মতো ছবি বাছুন।", scWorking: "পাতা {page} / {total} সোজা হচ্ছে…", scDone: "হয়ে গেছে: {n}টি পাতা, {size} KB।",
+    scNote: "আপনার ঠিক করা চার কোণ থেকে প্রতিটি পাতা সোজা A4 পাতা হয়। ছবি আপনার ডিভাইস ছেড়ে যায় না।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";
