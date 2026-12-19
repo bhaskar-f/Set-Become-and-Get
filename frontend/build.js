@@ -122,6 +122,11 @@ fs.copyFileSync(path.join(root, 'node_modules', '@dloizides', 'background-remova
 fs.copyFileSync(path.join(root, 'node_modules', '@dloizides', 'background-removal', 'models', 'NOTICE.md'), path.join(output, 'tools', 'lib', 'bg', 'NOTICE-model.txt'));
 for (const name of ['ort.wasm.min.js', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'])
   fs.copyFileSync(path.join(root, 'node_modules', 'onnxruntime-web', 'dist', name), path.join(output, 'tools', 'lib', 'bg', name));
+// Face finding for "Blur faces": the tracking.js Viola-Jones code and its face data (BSD-3-Clause, Eduardo A. Lundgren Melo), plain scripts with no WebAssembly. Loaded only on that page.
+fs.mkdirSync(path.join(output, 'tools', 'lib', 'face'), { recursive: true });
+fs.copyFileSync(path.join(root, 'node_modules', 'tracking', 'build', 'tracking-min.js'), path.join(output, 'tools', 'lib', 'face', 'tracking-min.js'));
+fs.copyFileSync(path.join(root, 'node_modules', 'tracking', 'build', 'data', 'face-min.js'), path.join(output, 'tools', 'lib', 'face', 'face-min.js'));
+fs.copyFileSync(path.join(root, 'node_modules', 'tracking', 'LICENSE.md'), path.join(output, 'tools', 'lib', 'face', 'LICENSE-tracking.txt'));
 // PDF rendering for "Compress PDF" (patched pdfjs-dist), loaded only when used.
 fs.mkdirSync(path.join(output, 'tools', 'pdfjs'), { recursive: true });
 for (const name of ['pdf.min.mjs', 'pdf.worker.min.mjs'])

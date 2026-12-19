@@ -551,6 +551,16 @@ Not built: face blur and upscale (need a model each), OCR inside Edit PDF text, 
 - Limits: pages turned sideways are refused; a plain font replaces the scan's own letters; photographs of uneven paper (shadows, folds) show a visible patch; the invisible
   text of a searchable scan (Tr 3) is still not treated as editable text, which is why the reading step is used.
 
+## Blur faces and Make a photo bigger (built, `face-blur`, `photo-upscale`)
+
+- Blur faces: faces are found on the device by Viola-Jones face data from tracking.js (BSD-3-Clause; copyright notice kept in `/tools/lib/face/LICENSE-tracking.txt`), plain scripts
+  of about 200 KB with no WebAssembly and no eval. Each face gets a box (a little bigger than the detector's square); tap a box to remove it, drag to add one; then pixelate
+  (default, irreversible), blur or cover. Found 3 of 3 faces in the sample group photo in under 100 ms. Frontal faces work best; sideways or shadowed faces can be missed, which the page says
+  (that is why boxes can be added by hand).
+- Rejected for face finding: MediaPipe's browser runtime (its glue code needs `eval`, which the tools pages forbid) and a TF.js model stack (large).
+- Make a photo bigger: Lanczos resampling (`tools/core/resample.js`, tested in Node) at 2x, 3x or 4x, with optional unsharp sharpening; output limited to 24 million pixels; progress shown. It does not
+  invent detail and the page says so. A neural upscaler (Real-ESRGAN class) was not added: no verified browser-ready weights with a clear licence and a small download; revisit if one turns up.
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF

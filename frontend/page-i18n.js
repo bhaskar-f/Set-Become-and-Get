@@ -2075,6 +2075,45 @@
     teOcrRun: "এই স্ক্যান পড়ুন", teScanReady: "স্ক্যান পড়া হয়েছে। বদলাতে লেখার টুকরোয় ট্যাপ করুন।", teScanInfo: "স্ক্যান থেকে: পুরনো শব্দের ওপর কাগজের রঙের প্রলেপ পড়ে এবং আপনার নতুন শব্দ সাধারণ ফন্টে লেখা হিসেবে বসে।",
     teScanRotated: "কাত করা পাতা এখানে বদলানো যায় না। আগে পাতা সোজা করুন।",
   });
+  Object.assign(D.en, {
+    toolFaceBlur: "Blur faces in a photo", toolFaceBlurBlurb: "Find faces and hide them before you share a photo",
+    fbPick: "Choose a photo", fbPickHint: "Faces are found on your device. JPG, PNG or WEBP.", fbLabel: "HIDE FACES", fbHow: "Choose a photo. Faces are boxed automatically. Tap a box to remove it, drag on the photo to add one.",
+    fbEffectLabel: "How to hide", fbPixel: "Pixelate", fbRun: "Hide the faces", fbFinding: "Looking for faces…", fbFailed: "The photo could not be opened or searched.",
+    fbCount: "{n} faces boxed. Tap a box to remove it, or drag to add one.", fbCountOne: "1 face boxed. Tap the box to remove it, or drag to add one.", fbNone: "No faces boxed. Drag on the photo to draw a box over a face.",
+    fbDone: "Hidden {n} places. Download the picture below.", fbBoxAria: "A box over a face. Press Delete to remove it.",
+    fbNote: "Faces looking at the camera are found best; check the boxes before saving, since a face turned sideways or in shadow can be missed. Pixelate hides a face for good; a light blur can sometimes be undone. Keep your original.",
+    toolUpscale: "Make a photo bigger", toolUpscaleBlurb: "Enlarge a small photo 2, 3 or 4 times with clean edges",
+    upPick: "Choose a small photo", upPickHint: "JPG, PNG or WEBP.", upLabel: "MAKE BIGGER", upHow: "Choose a photo, then how many times bigger.", upScaleLabel: "How much bigger", upSharpLabel: "Sharpness",
+    upSharp0: "Smooth", upSharp1: "Crisper", upSharp2: "Sharpest", upRun: "Make it bigger", upPlan: "From {from} px to {to} px.", upTooBig: "{w} × {h} px is too big for this device. Choose a smaller photo or a smaller step.",
+    upWorking: "Working: {percent}%", upDone: "Done: {size} px.", upFailed: "The photo could not be made bigger. Try a smaller step.",
+    upNote: "This makes the picture bigger with a careful method, so edges stay clean. It cannot add detail that was never in the photo: a very small or blurry photo will still look soft. Use Photo and signature afterwards for an exact size or KB range.",
+  });
+  Object.assign(D.hi, {
+    toolFaceBlur: "फ़ोटो में चेहरे छिपाएँ", toolFaceBlurBlurb: "फ़ोटो साझा करने से पहले चेहरे ढूँढकर छिपाएँ",
+    fbPick: "फ़ोटो चुनें", fbPickHint: "चेहरे आपके डिवाइस पर ही ढूँढे जाते हैं। JPG, PNG या WEBP।", fbLabel: "चेहरे छिपाएँ", fbHow: "फ़ोटो चुनें। चेहरों पर अपने आप बॉक्स बनते हैं। हटाने के लिए बॉक्स पर टैप करें, जोड़ने के लिए फ़ोटो पर खींचें।",
+    fbEffectLabel: "कैसे छिपाएँ", fbPixel: "पिक्सेल", fbRun: "चेहरे छिपाएँ", fbFinding: "चेहरे ढूँढे जा रहे हैं…", fbFailed: "फ़ोटो खुल या खोजी नहीं जा सकी।",
+    fbCount: "{n} चेहरों पर बॉक्स हैं। हटाने के लिए बॉक्स पर टैप करें, या जोड़ने के लिए खींचें।", fbCountOne: "1 चेहरे पर बॉक्स है। हटाने के लिए टैप करें, या जोड़ने के लिए खींचें।", fbNone: "कोई बॉक्स नहीं। चेहरे पर बॉक्स बनाने के लिए फ़ोटो पर खींचें।",
+    fbDone: "{n} जगहें छिपाई गईं। नीचे से तस्वीर डाउनलोड करें।", fbBoxAria: "चेहरे पर बॉक्स। हटाने के लिए Delete दबाएँ।",
+    fbNote: "कैमरे की ओर देखते चेहरे सबसे अच्छे मिलते हैं; सहेजने से पहले बॉक्स जाँच लें, क्योंकि आड़ा या छाया में चेहरा छूट सकता है। पिक्सेल चेहरा हमेशा के लिए छिपाता है; हल्का ब्लर कभी-कभी वापस लाया जा सकता है। अपनी मूल फ़ोटो रखें।",
+    toolUpscale: "फ़ोटो बड़ी करें", toolUpscaleBlurb: "छोटी फ़ोटो को साफ़ किनारों के साथ 2, 3 या 4 गुना बड़ा करें",
+    upPick: "छोटी फ़ोटो चुनें", upPickHint: "JPG, PNG या WEBP।", upLabel: "बड़ी करें", upHow: "फ़ोटो चुनें, फिर कितनी गुना बड़ी करनी है।", upScaleLabel: "कितनी बड़ी", upSharpLabel: "तीखापन",
+    upSharp0: "नरम", upSharp1: "थोड़ी तीखी", upSharp2: "सबसे तीखी", upRun: "बड़ी करें", upPlan: "{from} px से {to} px।", upTooBig: "{w} × {h} px इस डिवाइस के लिए बहुत बड़ा है। छोटी फ़ोटो या छोटा कदम चुनें।",
+    upWorking: "काम चल रहा है: {percent}%", upDone: "हो गया: {size} px।", upFailed: "फ़ोटो बड़ी नहीं की जा सकी। छोटा कदम आज़माएँ।",
+    upNote: "यह सावधान तरीक़े से तस्वीर बड़ी करता है, इसलिए किनारे साफ़ रहते हैं। जो बारीकी फ़ोटो में थी ही नहीं वह जोड़ नहीं सकता: बहुत छोटी या धुँधली फ़ोटो फिर भी नरम दिखेगी। सही साइज़ या KB सीमा के लिए बाद में \u201Cफ़ोटो और हस्ताक्षर\u201D इस्तेमाल करें।",
+  });
+  Object.assign(D.bn, {
+    toolFaceBlur: "ছবিতে মুখ লুকান", toolFaceBlurBlurb: "ছবি শেয়ারের আগে মুখ খুঁজে লুকিয়ে দিন",
+    fbPick: "ছবি বেছে নিন", fbPickHint: "মুখ আপনার ডিভাইসেই খোঁজা হয়। JPG, PNG বা WEBP।", fbLabel: "মুখ লুকান", fbHow: "ছবি বেছে নিন। মুখে নিজে থেকে বাক্স বসে। সরাতে বাক্সে ট্যাপ করুন, যোগ করতে ছবির ওপর টানুন।",
+    fbEffectLabel: "কীভাবে লুকাবেন", fbPixel: "পিক্সেল", fbRun: "মুখ লুকান", fbFinding: "মুখ খোঁজা হচ্ছে…", fbFailed: "ছবি খোলা বা খোঁজা যায়নি।",
+    fbCount: "{n}টি মুখে বাক্স আছে। সরাতে বাক্সে ট্যাপ করুন, বা যোগ করতে টানুন।", fbCountOne: "১টি মুখে বাক্স আছে। সরাতে ট্যাপ করুন, বা যোগ করতে টানুন।", fbNone: "কোনো বাক্স নেই। মুখের ওপর বাক্স আঁকতে ছবির ওপর টানুন।",
+    fbDone: "{n}টি জায়গা লুকানো হয়েছে। নিচ থেকে ছবি ডাউনলোড করুন।", fbBoxAria: "মুখের ওপর বাক্স। সরাতে Delete চাপুন।",
+    fbNote: "ক্যামেরার দিকে তাকানো মুখ সবচেয়ে ভালো পাওয়া যায়; সংরক্ষণের আগে বাক্স দেখে নিন, কারণ কাত বা ছায়ায় থাকা মুখ বাদ যেতে পারে। পিক্সেল মুখ চিরতরে লুকায়; হালকা ঝাপসা কখনও ফেরানো যায়। মূল ছবি রেখে দিন।",
+    toolUpscale: "ছবি বড় করুন", toolUpscaleBlurb: "ছোট ছবি পরিষ্কার কিনারা সহ ২, ৩ বা ৪ গুণ বড় করুন",
+    upPick: "ছোট ছবি বেছে নিন", upPickHint: "JPG, PNG বা WEBP।", upLabel: "বড় করুন", upHow: "ছবি বেছে নিন, তারপর কত গুণ বড় করবেন।", upScaleLabel: "কত বড়", upSharpLabel: "ধার",
+    upSharp0: "নরম", upSharp1: "একটু ধারালো", upSharp2: "সবচেয়ে ধারালো", upRun: "বড় করুন", upPlan: "{from} px থেকে {to} px।", upTooBig: "{w} × {h} px এই ডিভাইসের জন্য খুব বড়। ছোট ছবি বা ছোট ধাপ বেছে নিন।",
+    upWorking: "কাজ চলছে: {percent}%", upDone: "হয়েছে: {size} px।", upFailed: "ছবি বড় করা যায়নি। ছোট ধাপ চেষ্টা করুন।",
+    upNote: "এটি যত্নের সঙ্গে ছবি বড় করে, তাই কিনারা পরিষ্কার থাকে। ছবিতে যে খুঁটিনাটি ছিলই না তা যোগ করতে পারে না: খুব ছোট বা ঝাপসা ছবি তবুও নরম দেখাবে। ঠিক মাপ বা KB সীমার জন্য পরে \u201Cছবি ও স্বাক্ষর\u201D ব্যবহার করুন।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";

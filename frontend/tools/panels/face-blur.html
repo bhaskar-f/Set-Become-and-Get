@@ -1,0 +1,29 @@
+      <section class="tool-panel" id="panel-face-blur">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="fbFile" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
+            <span class="tool-drop-empty" id="fbEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="20" r="10"></circle><path d="M10 42c2-9 8-12 14-12s12 3 14 12"></path><path d="M16 16l16 8"></path></svg>
+              <strong data-t="fbPick">Choose a photo</strong>
+              <span data-t="fbPickHint">Faces are found on your device. JPG, PNG or WEBP.</span>
+            </span>
+            <span class="tool-drop-info" id="fbInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="fbLabel">HIDE FACES</span>
+            <p class="tool-waiting" id="fbSummary" data-t="fbHow">Choose a photo. Faces are boxed automatically. Tap a box to remove it, drag on the photo to add one.</p>
+            <div class="tool-chips" role="group" data-t-aria="fbEffectLabel">
+              <button type="button" class="tool-chip" data-fb-effect="pixel" aria-pressed="true" data-t="fbPixel">Pixelate</button>
+              <button type="button" class="tool-chip" data-fb-effect="blur" aria-pressed="false" data-t="peBlur">Blur</button>
+              <button type="button" class="tool-chip" data-fb-effect="cover" aria-pressed="false" data-t="peCover">Cover</button>
+            </div>
+            <button type="button" class="tool-action" id="fbRun" disabled data-t="fbRun">Hide the faces</button>
+            <p id="fbStatus"></p>
+            <a class="tool-download" id="fbDownload" download hidden data-t="downloadImage">Download picture</a>
+          </section>
+        </div>
+        <section class="page-editor" id="fbEditor" hidden>
+          <div class="page-stage-host" id="fbStage"></div>
+        </section>
+        <p class="tool-note" data-t="fbNote">Faces looking at the camera are found best; check the boxes before saving, since a face turned sideways or in shadow can be missed. Pixelate hides a face for good; a light blur can sometimes be undone. Keep your original.</p>
+      </section>
