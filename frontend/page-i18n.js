@@ -1715,6 +1715,51 @@
     scBadImage: "একটি ছবি খোলা গেল না। JPG, PNG-র মতো ছবি বাছুন।", scWorking: "পাতা {page} / {total} সোজা হচ্ছে…", scDone: "হয়ে গেছে: {n}টি পাতা, {size} KB।",
     scNote: "আপনার ঠিক করা চার কোণ থেকে প্রতিটি পাতা সোজা A4 পাতা হয়। ছবি আপনার ডিভাইস ছেড়ে যায় না।",
   });
+  Object.assign(D.en, {
+    toolOcr: "Read text from scans (OCR)", toolOcrBlurb: "Photos and scanned PDFs into text and a searchable PDF",
+    ocrPick: "Choose a scanned PDF or photos", ocrPickHint: "PDF, JPG, PNG and more. Reads English, Hindi and Bengali.",
+    ocrLabel: "READ TEXT", ocrHow: "Choose a scan, pick the language, then tap Read the text.",
+    ocrLang: "Language in the scan", ocrLangEn: "English", ocrLangHi: "Hindi and English", ocrLangBn: "Bengali and English",
+    ocrRun: "Read the text", ocrStop: "Stop", ocrStopped: "Stopped.",
+    ocrLoading: "Getting the reader ready. This is slow only the first time.",
+    ocrProgress: "Reading page {n} of {total}: {percent}%",
+    ocrDone: "Found {words} words on {pages} pages.", ocrDoneOne: "Found {words} words on 1 page.",
+    ocrNoText: "No text was found. Try a sharper, straighter photo, or pick the other language.",
+    ocrTooMany: "Choose a PDF of up to {max} pages, or split it first.",
+    ocrTextLabel: "Text found", ocrCopy: "Copy text", ocrCopied: "Copied", ocrTxt: "Download text (.txt)", ocrPdfDownload: "Download searchable PDF",
+    ocrErrLoad: "The reader could not be loaded. Check your connection and try again.",
+    ocrNote: "Everything is read on your device. Printed text works best; handwriting does not. Check names and numbers before you use them. Hindi and Bengali are less exact than English.",
+  });
+  Object.assign(D.hi, {
+    toolOcr: "स्कैन से लिखावट पढ़ें (OCR)", toolOcrBlurb: "फ़ोटो और स्कैन किए PDF से लिखावट और खोजने लायक PDF",
+    ocrPick: "स्कैन किया PDF या फ़ोटो चुनें", ocrPickHint: "PDF, JPG, PNG और अन्य। अंग्रेज़ी, हिंदी और बंगला पढ़ता है।",
+    ocrLabel: "लिखावट पढ़ें", ocrHow: "स्कैन चुनें, भाषा चुनें, फिर \u201Cलिखावट पढ़ें\u201D दबाएँ।",
+    ocrLang: "स्कैन की भाषा", ocrLangEn: "अंग्रेज़ी", ocrLangHi: "हिंदी और अंग्रेज़ी", ocrLangBn: "बंगला और अंग्रेज़ी",
+    ocrRun: "लिखावट पढ़ें", ocrStop: "रोकें", ocrStopped: "रोक दिया।",
+    ocrLoading: "पाठक तैयार हो रहा है। यह सिर्फ़ पहली बार धीमा है।",
+    ocrProgress: "पन्ना {n} / {total} पढ़ रहे हैं: {percent}%",
+    ocrDone: "{pages} पन्नों पर {words} शब्द मिले।", ocrDoneOne: "1 पन्ने पर {words} शब्द मिले।",
+    ocrNoText: "कोई लिखावट नहीं मिली। साफ़, सीधी फ़ोटो आज़माएँ, या दूसरी भाषा चुनें।",
+    ocrTooMany: "{max} पन्नों तक का PDF चुनें, या पहले उसे बाँट लें।",
+    ocrTextLabel: "मिली लिखावट", ocrCopy: "लिखावट कॉपी करें", ocrCopied: "कॉपी हो गया", ocrTxt: "लिखावट डाउनलोड करें (.txt)", ocrPdfDownload: "खोजने लायक PDF डाउनलोड करें",
+    ocrErrLoad: "पाठक लोड नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें।",
+    ocrNote: "सब कुछ आपके डिवाइस पर पढ़ा जाता है। छपी लिखावट सबसे अच्छी पढ़ी जाती है, हाथ की लिखावट नहीं। इस्तेमाल से पहले नाम और अंक जाँच लें। हिंदी और बंगला अंग्रेज़ी जितनी सटीक नहीं हैं।",
+  });
+  Object.assign(D.bn, {
+    toolOcr: "স্ক্যান থেকে লেখা পড়ুন (OCR)", toolOcrBlurb: "ছবি ও স্ক্যান করা PDF থেকে লেখা ও খোঁজার উপযোগী PDF",
+    ocrPick: "স্ক্যান করা PDF বা ছবি বেছে নিন", ocrPickHint: "PDF, JPG, PNG ও আরও। ইংরেজি, হিন্দি ও বাংলা পড়ে।",
+    ocrLabel: "লেখা পড়ুন", ocrHow: "স্ক্যান বেছে ভাষা ঠিক করুন, তারপর \u201Cলেখা পড়ুন\u201D চাপুন।",
+    ocrLang: "স্ক্যানের ভাষা", ocrLangEn: "ইংরেজি", ocrLangHi: "হিন্দি ও ইংরেজি", ocrLangBn: "বাংলা ও ইংরেজি",
+    ocrRun: "লেখা পড়ুন", ocrStop: "থামান", ocrStopped: "থামানো হয়েছে।",
+    ocrLoading: "পাঠক তৈরি হচ্ছে। শুধু প্রথমবার ধীর।",
+    ocrProgress: "পাতা {n} / {total} পড়া হচ্ছে: {percent}%",
+    ocrDone: "{pages}টি পাতায় {words}টি শব্দ পাওয়া গেছে।", ocrDoneOne: "১টি পাতায় {words}টি শব্দ পাওয়া গেছে।",
+    ocrNoText: "কোনো লেখা পাওয়া যায়নি। পরিষ্কার, সোজা ছবি চেষ্টা করুন, বা অন্য ভাষা বেছে নিন।",
+    ocrTooMany: "{max} পাতা পর্যন্ত PDF বেছে নিন, বা আগে ভাগ করুন।",
+    ocrTextLabel: "পাওয়া লেখা", ocrCopy: "লেখা কপি করুন", ocrCopied: "কপি হয়েছে", ocrTxt: "লেখা ডাউনলোড করুন (.txt)", ocrPdfDownload: "খোঁজার উপযোগী PDF ডাউনলোড করুন",
+    ocrErrLoad: "পাঠক লোড করা যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    ocrNote: "সবকিছু আপনার ডিভাইসেই পড়া হয়। ছাপা লেখা সবচেয়ে ভালো পড়া যায়, হাতের লেখা নয়। ব্যবহারের আগে নাম ও সংখ্যা মিলিয়ে নিন। হিন্দি ও বাংলা ইংরেজির মতো নির্ভুল নয়।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";

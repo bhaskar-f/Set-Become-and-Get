@@ -6,6 +6,7 @@ const { zipSync } = require('fflate');
 const textEdit = require('./pdf-textedit.js');
 const crypt = require('./pdf-crypt.js');
 const resume = require('./pdf-resume.js');
+const ocr = require('./pdf-ocr.js');
 // Errors of the lock tools keep their own codes (password, objstm, unsupported ...).
 const lockJob = async (work) => { try { return await work(); } catch (error) { if (error instanceof crypt.CryptError) throw new ToolError(error.code, error.message); throw error; } };
 
@@ -262,6 +263,9 @@ const ops = {
 
   // A bio-data or resume as a real-text A4 PDF (see pdf-resume.js for the input).
   async makeResume(_, input) { try { return { kind: 'pdf', ...(await resume.makeResume(input)) }; } catch (error) { if (error instanceof resume.ResumeError) throw new ToolError(error.code, error.message); throw error; } },
+
+  // A searchable PDF: the words an OCR run found, written as invisible text on the page (see pdf-ocr.js).
+  async ocrPdf(bytes, input) { try { return { kind: 'pdf', ...(await ocr.ocrPdf(bytes, input)) }; } catch (error) { if (error instanceof ocr.OcrError) throw new ToolError(error.code, error.message); throw error; } },
 
   // Is the PDF locked, and does it open without a password?
   async lockInfo(bytes) { return lockJob(() => crypt.inspect(bytes)); },
