@@ -2503,3 +2503,7 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 #viewerMore { margin-top: 12px; }
 #viewerMore[hidden] { display: none; }
 .tool-result > .office-counts:not([hidden]) { flex-direction: row; gap: 8px 20px; }
+
+/* Word viewer: pages stacked, each as wide as the screen allows. */
+.doc-pages { display: grid; gap: 14px; margin-top: 22px; justify-items: center; }
+.doc-page { width: min(100%, 820px); height: auto; background: #fff; border: 1px solid #c9c4b8; box-shadow: 0 8px 22px rgba(0, 0, 0, .12); }

@@ -3,6 +3,7 @@
    library and nothing that needs eval (the tools pages forbid it). Plain functions on bytes, so tests run
    them in Node. Bundled by build.js into /tools/workers/office.worker.js. */
 const { unzipSync, zipSync, strFromU8, strToU8 } = require('fflate');
+const { docxModel } = require('./docx-model.js');
 
 class ToolError extends Error {
   constructor(code, message) { super(message || code); this.code = code; }
@@ -214,6 +215,8 @@ function writeCsv(rows) {
 /* ---------- Jobs the worker runs ---------- */
 const ops = {
   docx(bytes) { return docxText(bytes); },
+  // The document as styled paragraphs, tables and pictures, for drawing pages.
+  docModel(bytes) { return docxModel(bytes); },
   // kind: "xlsx" or "csv"; returns sheets of rows.
   table(bytes, { kind }) {
     if (kind === 'csv') { const { rows, columns } = readCsv(new TextDecoder().decode(bytes)); return { sheets: [{ name: 'CSV', rows, columns, truncated: false }] }; }
@@ -223,4 +226,4 @@ const ops = {
   toXlsx(_, { sheets }) { return { bytes: writeXlsx(sheets) }; },
 };
 
-module.exports = { ops, docxText, readXlsx, writeXlsx, readCsv, writeCsv, serialToDate, columnName, ToolError };
+module.exports = { ops, docxText, docxModel, readXlsx, writeXlsx, readCsv, writeCsv, serialToDate, columnName, ToolError };

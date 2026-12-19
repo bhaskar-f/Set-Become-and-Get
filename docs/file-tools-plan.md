@@ -320,7 +320,7 @@ files: different worker, different tool modules).
 
 Order:
 1. ~~More image formats~~ done: BMP and ICO out; GIF, BMP, AVIF, SVG, HEIC and TIFF in (libheif-js, utif2; loaded only when needed).
-2. Word viewer and Word to PDF, built together: one .docx-to-pages renderer used by both. Close to Word's
+2. ~~Word viewer and Word to PDF~~ done (word-viewer, word-to-pdf): one .docx-to-pages renderer used by both. Close to Word's
    layout, not exact; the page says so. No upload and no server conversion.
 3. Image editor (adjust, text, erase / blur, draw, undo).
 4. Real PDF editor: change the existing text itself, not a box drawn over it. Group letters back into lines
@@ -336,7 +336,9 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF
   (#49). All 23 tool pages answered on the live site on 7 Dec 2026 (load check only).
-- Next: item 2 above, the Word viewer with Word to PDF. Start from the latest `origin/main`.
+- Next: item 3 above, the image editor. Start from the latest `origin/main`. Word pages are drawn by
+  `tools/core/docpages.js` from `tools/workers/docx-model.js` (headers, footers, text boxes and columns not
+  drawn; the PDF is made of page pictures, so its text cannot be selected).
 - Not yet tried on a real phone: Android opening a shared room link in the app (release 1.0.11), Android
   offline use, and a real iPhone HEIC photo in Convert Image.
 - iPhone link opening waits for a paid Apple Developer team (see `mobile/README.md`).

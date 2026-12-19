@@ -175,6 +175,22 @@
       icon: '<rect x="6" y="8" width="36" height="32" rx="2"></rect><path d="M6 18h36M6 28h36M18 8v32M30 8v32"></path>',
     },
     {
+      slug: "word-viewer", category: "office", uses: ["docpages", "pages"],
+      nameKey: "toolWordViewer", blurbKey: "toolWordViewerBlurb",
+      title: "Word viewer: open a .docx file on your phone",
+      description: "Read a Word (.docx) file as pages, with its pictures and tables, even on a phone with no Word app. Free, and the file is never uploaded.",
+      keywords: "word viewer docx viewer open docx file read word document online",
+      icon: '<path d="M10 6h20l8 8v28H10z"></path><path d="M15 20l3 12 3-9 3 9 3-12"></path>',
+    },
+    {
+      slug: "word-to-pdf", category: "office", base: "word-viewer", uses: ["docpages", "pages"],
+      nameKey: "toolWordToPdf", blurbKey: "toolWordToPdfBlurb",
+      title: "Word to PDF: turn a .docx file into a PDF",
+      description: "Save a Word (.docx) file as a PDF in your browser. Best for letters, forms and bio-data. Free, and the file is never uploaded.",
+      keywords: "word to pdf docx to pdf convert word document to pdf bio-data pdf",
+      icon: '<path d="M10 6h20l8 8v28H10z"></path><path d="M16 26h16M16 33h10"></path>',
+    },
+    {
       slug: "excel-csv", category: "office",
       nameKey: "toolExcelCsv", blurbKey: "toolExcelCsvBlurb",
       title: "Convert Excel to CSV and CSV to Excel",

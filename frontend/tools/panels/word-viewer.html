@@ -1,0 +1,22 @@
+      <section class="tool-panel" id="panel-word-viewer">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="wvFile" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden" />
+            <span class="tool-drop-empty" id="wvEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><path d="M15 20l3 12 3-9 3 9 3-12"></path></svg>
+              <strong data-t="wordPick">Choose a Word file</strong>
+              <span data-t="wvPickHint">A .docx file, for example a notice, a form or your bio-data.</span>
+            </span>
+            <span class="tool-drop-info" id="wvInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="wvPdfLabel">PDF</span>
+            <p class="tool-waiting" id="wvSummary" data-t="wvWaiting">Choose a Word file to read it here or save it as a PDF.</p>
+            <button type="button" class="tool-action" id="wvRun" disabled data-t="wvToPdf">Save as PDF</button>
+            <p id="wvStatus"></p>
+            <a class="tool-download" id="wvDownload" download hidden data-t="downloadPdf">Download PDF</a>
+          </section>
+        </div>
+        <div class="doc-pages" id="wvPages" aria-label="Pages"></div>
+        <p class="tool-note" data-t="wvNote">The pages look close to the Word file but not exactly the same: fonts are replaced, and headers, footers, text boxes and columns are not shown. For an exact copy, use Save as PDF in Word. Old .doc files cannot be opened here; save them as .docx first.</p>
+      </section>
