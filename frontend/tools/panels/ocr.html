@@ -1,0 +1,34 @@
+      <section class="tool-panel" id="panel-ocr">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="ocFile" type="file" multiple accept="application/pdf,image/*" class="visually-hidden" />
+            <span class="tool-drop-empty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 16V8h8M32 8h8v8M40 32v8h-8M16 40H8v-8"></path><path d="M15 17h18M15 24h18M15 31h10"></path></svg>
+              <strong data-t="ocrPick">Choose a scanned PDF or photos</strong>
+              <span data-t="ocrPickHint">PDF, JPG, PNG and more. Reads English, Hindi and Bengali.</span>
+            </span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="ocrLabel">READ TEXT</span>
+            <p class="tool-waiting" id="ocSummary" data-t="ocrHow">Choose a scan, pick the language, then tap Read the text.</p>
+            <div class="tool-chips" role="group" data-t-aria="ocrLang">
+              <button type="button" class="tool-chip" data-oc-lang="eng" aria-pressed="true" data-t="ocrLangEn">English</button>
+              <button type="button" class="tool-chip" data-oc-lang="hin+eng" aria-pressed="false" data-t="ocrLangHi">Hindi and English</button>
+              <button type="button" class="tool-chip" data-oc-lang="ben+eng" aria-pressed="false" data-t="ocrLangBn">Bengali and English</button>
+            </div>
+            <p id="ocStatus"></p>
+            <button type="button" class="tool-action" id="ocRun" disabled data-t="ocrRun">Read the text</button>
+            <button type="button" class="tool-chip" id="ocStop" hidden data-t="ocrStop">Stop</button>
+            <div id="ocOut" hidden>
+              <label for="ocText" data-t="ocrTextLabel">Text found</label>
+              <textarea id="ocText" rows="10" spellcheck="false"></textarea>
+              <div class="page-actions">
+                <button type="button" class="tool-chip" id="ocCopy" data-t="ocrCopy">Copy text</button>
+                <a class="tool-download" id="ocTxt" download hidden data-t="ocrTxt">Download text (.txt)</a>
+                <a class="tool-download" id="ocPdf" download hidden data-t="ocrPdfDownload">Download searchable PDF</a>
+              </div>
+            </div>
+          </section>
+        </div>
+        <p class="tool-note" data-t="ocrNote">Everything is read on your device. Printed text works best; handwriting does not.</p>
+      </section>

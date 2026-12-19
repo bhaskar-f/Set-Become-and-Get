@@ -111,6 +111,14 @@
       icon: '<path d="M8 16V8h8M32 8h8v8M40 32v8h-8M16 40H8v-8"></path><path d="M16 18h16M16 24h16M16 30h10"></path>',
     },
     {
+      slug: "ocr", category: "pdf",
+      nameKey: "toolOcr", blurbKey: "toolOcrBlurb",
+      title: "Read text from scanned PDFs and photos (OCR), free",
+      description: "Turn a scanned PDF or a photo into text you can copy, and a searchable PDF. Reads English, Hindi and Bengali. Free, and your files never leave your device.",
+      keywords: "ocr scanned pdf to text image to text hindi ocr bengali ocr searchable pdf extract text from photo",
+      icon: '<path d="M8 16V8h8M32 8h8v8M40 32v8h-8M16 40H8v-8"></path><path d="M15 17h18M15 24h18M15 31h10"></path>',
+    },
+    {
       slug: "merge-pdf", category: "pdf", legacyHash: "pdf", uses: ["images"],
       nameKey: "toolMergePdf", blurbKey: "toolMergePdfBlurb",
       title: "Merge PDFs and photos into one PDF",

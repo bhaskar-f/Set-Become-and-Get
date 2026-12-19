@@ -437,6 +437,18 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
   (OCR is Phase 3). Not yet: automatic corner detection, live camera preview.
 - With this, every item of "Next work" 1 to 6 is built.
 
+## OCR: read text from scans (built, `ocr`)
+
+- Photos or one scanned PDF (up to 30 pages) in English, Hindi + English or Bengali + English. The result is the text (copy, .txt) and a
+  searchable PDF: the original page stays as it is and the words are written on top as invisible text (`pdf-ocr.js`, job `ocrPdf`;
+  each word carries its exact text as ActualText so Hindi and Bengali search properly).
+- Engine: tesseract.js 7 and tesseract.js-core (Apache-2.0), language files from tessdata_best, integer models (MIT packages
+  `@tesseract.js-data/*`, Apache-2.0 data), all served from `/tools/lib/ocr/` and loaded only on the OCR page (about 4 MB of engine
+  plus 1.4-3 MB per language, fetched once). The site's CSP already allows this (`wasm-unsafe-eval`, `worker-src 'self'`, no blob needed).
+- Rejected: `@imgly/background-removal` for the next tool (AGPL-3.0).
+- Limits: printed text only; Hindi and Bengali are less exact than English; pages are read at about 200 dpi, long side at most 3000 px.
+- Not done yet: using OCR inside "Edit PDF text" for scanned PDFs.
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF

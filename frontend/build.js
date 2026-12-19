@@ -105,6 +105,15 @@ for (const [pkg, middle] of [['noto-sans', 'noto-sans-latin'], ['noto-sans', 'no
     fs.copyFileSync(path.join(root, 'node_modules', '@fontsource', pkg, 'files', name), path.join(output, 'tools', 'fonts', name));
   }
 fs.copyFileSync(path.join(root, 'node_modules', '@fontsource', 'noto-sans', 'LICENSE'), path.join(output, 'tools', 'fonts', 'LICENSE-OFL.txt'));
+// OCR (tesseract.js and its WebAssembly core, Apache-2.0; language files from tessdata_best, Apache-2.0), loaded only on the OCR page.
+fs.mkdirSync(path.join(output, 'tools', 'lib', 'ocr', 'lang'), { recursive: true });
+fs.copyFileSync(path.join(root, 'node_modules', 'tesseract.js', 'dist', 'tesseract.min.js'), path.join(output, 'tools', 'lib', 'ocr', 'tesseract.min.js'));
+fs.copyFileSync(path.join(root, 'node_modules', 'tesseract.js', 'dist', 'worker.min.js'), path.join(output, 'tools', 'lib', 'ocr', 'worker.min.js'));
+for (const name of ['tesseract-core-lstm.wasm.js', 'tesseract-core-simd-lstm.wasm.js', 'tesseract-core-relaxedsimd-lstm.wasm.js'])
+  fs.copyFileSync(path.join(root, 'node_modules', 'tesseract.js-core', name), path.join(output, 'tools', 'lib', 'ocr', name));
+fs.copyFileSync(path.join(root, 'node_modules', 'tesseract.js-core', 'LICENSE'), path.join(output, 'tools', 'lib', 'ocr', 'LICENSE-tesseract-core.txt'));
+for (const lang of ['eng', 'hin', 'ben'])
+  fs.copyFileSync(path.join(root, 'node_modules', '@tesseract.js-data', lang, '4.0.0_best_int', `${lang}.traineddata.gz`), path.join(output, 'tools', 'lib', 'ocr', 'lang', `${lang}.traineddata.gz`));
 // PDF rendering for "Compress PDF" (patched pdfjs-dist), loaded only when used.
 fs.mkdirSync(path.join(output, 'tools', 'pdfjs'), { recursive: true });
 for (const name of ['pdf.min.mjs', 'pdf.worker.min.mjs'])

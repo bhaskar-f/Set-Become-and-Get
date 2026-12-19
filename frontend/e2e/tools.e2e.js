@@ -907,6 +907,41 @@ test('Excel to PDF: the sheet becomes a printable PDF', async () => {
   await context.close();
 });
 
+test('OCR: a photo of printed words becomes text and a searchable PDF, all on this device', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/ocr/`);
+  const dataUrl = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200; canvas.height = 500;
+    const c = canvas.getContext('2d');
+    c.fillStyle = '#fff'; c.fillRect(0, 0, 1200, 500);
+    c.fillStyle = '#000'; c.font = 'bold 90px Arial, Helvetica, sans-serif';
+    c.fillText('ADMIT CARD 2026', 80, 190);
+    c.font = '70px Arial, Helvetica, sans-serif';
+    c.fillText('Roll number 48213', 80, 340);
+    return canvas.toDataURL('image/png');
+  });
+  await upload(page, '#ocFile', [{ name: 'card.png', mimeType: 'image/png', buffer: Buffer.from(dataUrl.split(',')[1], 'base64') }]);
+  await page.waitForFunction(() => !document.querySelector('#ocRun').disabled);
+  await page.click('#ocRun');
+  await page.waitForSelector('#ocOut:not([hidden])', { timeout: 90000 });
+  const text = await page.inputValue('#ocText');
+  assert.match(text, /ADMIT/i);
+  assert.match(text, /48213/);
+  await page.waitForSelector('#ocPdf:not([hidden])');
+  const saved = await downloaded(page, '#ocPdf');
+  assert.equal(saved.name, 'card-searchable.pdf');
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const loaded = await pdfjs.getDocument({ data: new Uint8Array(saved.bytes), isEvalSupported: false, verbosity: 0 }).promise;
+  const words = (await (await loaded.getPage(1)).getTextContent()).items.map((item) => item.str).join(' ');
+  assert.match(words, /48213/);
+  await loaded.loadingTask.destroy();
+  // Nothing about the photo was sent anywhere.
+  assert.ok(page.requests.every((url) => url.startsWith(base) || url.startsWith('data:') || url.startsWith('blob:')));
+  clean(page);
+  await context.close();
+});
+
 test('old /tools/#tab links open the tool page', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/#compress`);
