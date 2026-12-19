@@ -1,0 +1,21 @@
+      <section class="tool-panel" id="panel-pdf-images">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="imgsFile" type="file" accept="application/pdf" class="visually-hidden" />
+            <span class="tool-drop-empty" id="imgsEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="10" width="32" height="28" rx="2"></rect><circle cx="18" cy="20" r="3"></circle><path d="M8 34l10-9 8 7 6-5 8 7"></path></svg>
+              <strong data-t="pdfPick">Choose a PDF</strong>
+              <span data-t="imgsPickHint">Photos and pictures inside the PDF come out as their own files.</span>
+            </span>
+            <span class="tool-drop-info" id="imgsInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="imgsLabel">PICTURES</span>
+            <p class="tool-waiting" id="imgsSummary" data-t="imgsHow">Choose a PDF, then tap Get the pictures.</p>
+            <button type="button" class="tool-action" id="imgsRun" disabled data-t="imgsRun">Get the pictures</button>
+            <p id="imgsStatus"></p>
+            <a class="tool-download" id="imgsDownload" download hidden data-t="imgsDownload">Download pictures</a>
+          </section>
+        </div>
+        <p class="tool-note" data-t="imgsNote">Pictures are saved as they are stored in the file (JPG, or PNG). Tiny pictures, transparency masks and some special picture types are left out. Pages that are scans are one picture each.</p>
+      </section>

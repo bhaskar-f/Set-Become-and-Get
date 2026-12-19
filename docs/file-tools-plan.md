@@ -493,6 +493,14 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
   script and style tags, all on this site. Nothing is sent anywhere.
 - Not done: an installable web app (home-screen icon) for the tools; a "saved" mark that is only per tool, not per engine.
 
+## Crop PDF, PDF details, Pictures from PDF (built, `crop-pdf`, `pdf-info`, `pdf-images`; jobs in `pdf-extras.js`)
+
+- Crop: draw a box on the page; applied to all pages (the box as a share of each page) or one. Sets CropBox and MediaBox (rotated pages handled) and removes
+  Trim/Bleed/Art boxes. The rest of the page is hidden, not erased (the page says so and points to Hide parts of a PDF).
+- Details: read and change title, author, subject and keywords, or remove everything (also Creator, Producer, dates, XMP).
+- Pictures: JPEG taken out byte for byte; 8-bit grey, RGB and palette pictures stored with Flate become PNG with the same pixels (PNG-predictor pictures reuse their data
+  as it is). CMYK JPEG, other bit depths, other filters and transparency masks are left out and counted. Pictures under 24 px are ignored. Several come as one ZIP.
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF
