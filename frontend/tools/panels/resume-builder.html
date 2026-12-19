@@ -1,0 +1,52 @@
+      <section class="tool-panel" id="panel-resume-builder">
+        <form class="rb-form" id="rbForm" autocomplete="off">
+          <section class="tool-result">
+            <span class="tool-result-label" data-t="rbTemplate">LOOK</span>
+            <div class="tool-numbers">
+              <label class="tool-field"><span data-t="rbTemplateLabel">Kind</span><select id="rbKind"><option value="biodata" data-t="rbBiodata">Bio-data (personal details first)</option><option value="resume" data-t="rbResume">Resume (objective and experience first)</option></select></label>
+              <label class="tool-field"><span data-t="rbPostFor">Post applied for (optional)</span><input id="rbPost" type="text" /></label>
+            </div>
+          </section>
+          <section class="tool-result">
+            <span class="tool-result-label" data-t="rbPersonal">PERSONAL DETAILS</span>
+            <div class="tool-numbers">
+              <label class="tool-field"><span data-t="rbName">Full name</span><input id="rbName" type="text" /></label>
+              <label class="tool-field"><span data-t="rbFather">Father's name</span><input id="rbFather" type="text" /></label>
+              <label class="tool-field"><span data-t="rbDob">Date of birth</span><input id="rbDob" type="text" placeholder="DD/MM/YYYY" /></label>
+              <label class="tool-field"><span data-t="rbGender">Gender</span><input id="rbGender" type="text" /></label>
+              <label class="tool-field"><span data-t="rbCategory">Category</span><input id="rbCategory" type="text" /></label>
+              <label class="tool-field"><span data-t="rbNationality">Nationality</span><input id="rbNationality" type="text" value="Indian" /></label>
+              <label class="tool-field"><span data-t="rbPhone">Mobile number</span><input id="rbPhone" type="tel" inputmode="tel" /></label>
+              <label class="tool-field"><span data-t="rbEmail">Email</span><input id="rbEmail" type="email" /></label>
+            </div>
+            <label class="tool-field"><span data-t="rbAddress">Address</span><textarea id="rbAddress" rows="2"></textarea></label>
+            <label class="tool-field"><span data-t="rbObjective">Objective (optional)</span><textarea id="rbObjective" rows="2"></textarea></label>
+          </section>
+          <section class="tool-result">
+            <span class="tool-result-label" data-t="rbEducation">EDUCATION</span>
+            <div class="rb-rows" id="rbEducation"></div>
+            <button type="button" class="tool-chip" id="rbAddEducation" data-t="rbAddRow">Add a row</button>
+          </section>
+          <section class="tool-result">
+            <span class="tool-result-label" data-t="rbExperience">EXPERIENCE (optional)</span>
+            <div class="rb-rows" id="rbExperience"></div>
+            <button type="button" class="tool-chip" id="rbAddExperience" data-t="rbAddRow">Add a row</button>
+          </section>
+          <section class="tool-result">
+            <span class="tool-result-label" data-t="rbMore">SKILLS, DECLARATION, PICTURES</span>
+            <label class="tool-field"><span data-t="rbSkills">Skills (one on each line)</span><textarea id="rbSkills" rows="3"></textarea></label>
+            <label class="tool-field"><span data-t="rbDeclaration">Declaration</span><textarea id="rbDeclaration" rows="2"></textarea></label>
+            <div class="tool-numbers">
+              <label class="tool-field"><span data-t="rbPlace">Place</span><input id="rbPlace" type="text" /></label>
+              <label class="tool-field"><span data-t="rbDate">Date</span><input id="rbDate" type="text" /></label>
+              <label class="tool-field"><span data-t="rbPhoto">Photo (optional)</span><input id="rbPhoto" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+              <label class="tool-field"><span data-t="rbSignature">Signature picture (optional)</span><input id="rbSignature" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+            </div>
+            <label class="tool-check"><input type="checkbox" id="rbRemember" /> <span data-t="rbRemember">Remember my details on this device</span></label>
+            <p id="rbStatus" aria-live="polite"></p>
+            <button type="submit" class="tool-action" id="rbMake" data-t="rbMake">Make the PDF</button>
+            <a class="tool-download" id="rbDownload" download hidden data-t="downloadPdf">Download PDF</a>
+          </section>
+        </form>
+        <p class="tool-note" data-t="rbNote">The PDF has real text that can be selected and searched, in English, Hindi or Bengali. Write the details in the language you want on the paper. Everything stays on your device.</p>
+      </section>

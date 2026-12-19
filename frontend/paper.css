@@ -2559,3 +2559,10 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 .vw-page { position: relative; flex: none; background: #fff; box-shadow: var(--sheet-shadow, 0 2px 8px rgba(0, 0, 0, 0.2)); line-height: 0; }
 .vw-page canvas { display: block; }
 .vw-hit { position: absolute; background: rgba(255, 213, 0, 0.45); mix-blend-mode: multiply; pointer-events: none; }
+
+/* ---------- File tools: bio-data and resume maker ---------- */
+.rb-form { display: flex; flex-direction: column; gap: 16px; }
+.rb-rows { display: flex; flex-direction: column; gap: 8px; }
+.rb-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 6px; align-items: center; }
+.rb-row input { min-width: 0; width: 100%; min-height: 44px; font-size: 16px; padding: 0 8px; border: 1.5px solid var(--ink); border-radius: 8px; background: #fff; box-sizing: border-box; }
+@media (max-width: 640px) { .rb-row { grid-template-columns: 1fr 1fr auto; } }

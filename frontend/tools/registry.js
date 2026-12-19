@@ -175,6 +175,14 @@
       icon: '<path d="M10 6h20l8 8v28H10z"></path><rect x="15" y="20" width="18" height="6" rx="1"></rect><path d="M15 33h4l2 3 5-6"></path>',
     },
     {
+      slug: "resume-builder", category: "pdf", uses: [],
+      nameKey: "toolResume", blurbKey: "toolResumeBlurb",
+      title: "Bio-data and resume maker as a PDF, in Hindi or English",
+      description: "Fill in your details and get a clean A4 bio-data or resume as a PDF with real text, with photo and signature, in English, Hindi or Bengali. Free and private.",
+      keywords: "bio data maker resume maker biodata format for government job cv maker hindi biodata pdf",
+      icon: '<path d="M10 6h20l8 8v28H10z"></path><circle cx="21" cy="20" r="4"></circle><path d="M14 32c1-5 12-5 14 0M28 19h6M28 25h6"></path>',
+    },
+    {
       slug: "edit-pdf", category: "pdf",
       nameKey: "toolEditPdf", blurbKey: "toolEditPdfBlurb",
       title: "Edit a PDF: add text, pictures, shapes and pages",

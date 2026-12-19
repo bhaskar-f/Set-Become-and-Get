@@ -420,6 +420,15 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
 - Limit: encrypted PDFs that pack their objects in object streams cannot be read by pdf-lib; they are refused with a
   clear message (open in a reader with the password and print to a new PDF).
 
+## Bio-data and resume maker (built, `resume-builder`)
+
+- A form (personal details, objective, education and experience rows, skills, declaration, place and date, photo and
+  signature pictures) makes an A4 PDF with real, searchable text. Worker job `makeResume` (`pdf-resume.js`) writes
+  everything in Noto Sans (embedded subset, shaped by fontkit), so Hindi and Bengali are real text, not pictures. Two
+  arrangements: bio-data (personal details first) and resume (objective and experience first); long tables go on to
+  further pages. Details can be remembered in this browser (localStorage, never uploaded); pictures are not.
+- Labels come from the page language, so changing the language and making the PDF again gives that language's labels.
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF
