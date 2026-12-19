@@ -1562,6 +1562,15 @@
     weSave: "বদলানো Word ফাইল সেভ করুন", weDownload: ".docx ডাউনলোড করুন", weSaved: "{n}টি বদলানো অনুচ্ছেদসহ সেভ হয়েছে, {size} KB। নিচ থেকে ডাউনলোড করুন।",
     weNote: "শুধু শব্দ বদলায়: প্রতিটি অনুচ্ছেদের ফন্ট, মাপ, রং, বোল্ড আর লেআউট যেমন ছিল তেমনই থাকে। ছবি, হেডার, ফুটার ও টেক্সট বক্স এখানে দেখানো হয় না, যেমন আছে তেমনই থাকে। পুরনো .doc ফাইল এখানে খোলে না; আগে .docx হিসেবে সেভ করুন।",
   });
+  Object.assign(D.en, {
+    teFontNoto: "Noto Sans",
+  });
+  Object.assign(D.hi, {
+    teFontNoto: "Noto Sans",
+  });
+  Object.assign(D.bn, {
+    teFontNoto: "Noto Sans",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";

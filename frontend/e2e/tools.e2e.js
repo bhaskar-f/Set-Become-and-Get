@@ -553,6 +553,28 @@ test('edit PDF text: the old words are removed from the file and the new ones ar
   await context.close();
 });
 
+test('edit PDF text: the rupee sign and Hindi are written with Noto Sans fetched from this site', async () => {
+  const { context, page } = await watchedPage();
+  const { PDFDocument, StandardFonts } = require('pdf-lib');
+  const made = await PDFDocument.create();
+  made.addPage([420, 300]).drawText('Fee: 500 only', { x: 40, y: 240, size: 16, font: await made.embedFont(StandardFonts.Helvetica) });
+  await page.goto(`${base}/tools/edit-pdf-text/`);
+  await upload(page, '#teFile', [{ name: 'fee.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await made.save()) }]);
+  await page.waitForSelector('#teStage .text-block');
+  await page.locator('#teStage .text-block').first().click();
+  await page.fill('#teText', 'Fee: ₹500 शुल्क');
+  await page.click('#teApply');
+  const edited = await downloaded(page, '#teDownload');
+  assert.match(await page.textContent('#teStatus'), /Noto Sans/);
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const loaded = await pdfjs.getDocument({ data: new Uint8Array(edited.bytes), verbosity: 0 }).promise;
+  const text = (await (await loaded.getPage(1)).getTextContent()).items.map((item) => item.str).join(' ');
+  assert.ok(text.includes('₹') && text.includes('शुल्क'), text);
+  assert.ok(page.requests.some((url) => url.includes('/tools/fonts/noto-sans-')), 'the Noto font files come from this site');
+  clean(page);
+  await context.close();
+});
+
 test('edit PDF text: a scanned PDF is refused with a reason', async () => {
   const { context, page } = await watchedPage();
   const { PDFDocument } = require('pdf-lib');
