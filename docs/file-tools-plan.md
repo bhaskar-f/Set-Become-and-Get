@@ -551,6 +551,13 @@ Not built: face blur and upscale (need a model each), OCR inside Edit PDF text, 
 - Limits: pages turned sideways are refused; a plain font replaces the scan's own letters; photographs of uneven paper (shadows, folds) show a visible patch; the invisible
   text of a searchable scan (Tr 3) is still not treated as editable text, which is why the reading step is used.
 
+## Installable app (built, on every tools page)
+
+- `build-tools.js` writes `/tools/manifest.webmanifest` (scope, start address and id follow the tools base path, so they move with the tools to their own address) and every tools
+  page links it, with a theme colour and an iPhone icon. Icons are the existing 192 and 512 pixel favicons. The hub's "Use offline" section gains an install button that appears
+  when the browser offers installing, and explains Add to Home Screen otherwise (including iPhone). With the offline pack saved, the installed app works without internet.
+- Checked with the browser's own installability test (only the "private window" reason remains in the test browser). Not checked: a real phone's Add to Home Screen.
+
 ## Blur faces and Make a photo bigger (built, `face-blur`, `photo-upscale`)
 
 - Blur faces: faces are found on the device by Viola-Jones face data from tracking.js (BSD-3-Clause; copyright notice kept in `/tools/lib/face/LICENSE-tracking.txt`), plain scripts

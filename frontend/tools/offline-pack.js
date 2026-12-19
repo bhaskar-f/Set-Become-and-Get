@@ -110,6 +110,12 @@ async function remove() {
 }
 $("#opSave").addEventListener("click", save);
 $("#opRemove").addEventListener("click", remove);
+// Install as an app: browsers that offer it send a prompt we keep for the button; the rest show how to do it by hand.
+let installPrompt = null;
+window.addEventListener("beforeinstallprompt", (event) => { event.preventDefault(); installPrompt = event; $("#opInstall").hidden = false; });
+window.addEventListener("appinstalled", () => { installPrompt = null; $("#opInstall").hidden = true; $("#opInstallBox").hidden = true; });
+$("#opInstall").addEventListener("click", async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice.catch(() => {}); installPrompt = null; $("#opInstall").hidden = true; });
+if (window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone) $("#opInstallBox").hidden = true;
 document.addEventListener("setbget:localechange", render);
 loadManifest().then(render).catch(() => { $("#offlinePack").hidden = true; });
 })();

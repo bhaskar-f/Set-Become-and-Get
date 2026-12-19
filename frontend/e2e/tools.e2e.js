@@ -1310,6 +1310,29 @@ test('edit PDF text: a scan is read first, then a word in it is changed and writ
   await context.close();
 });
 
+test('the tools can be installed as an app: a valid manifest, icons, and an install button when the browser offers it', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/`);
+  await page.waitForFunction(() => navigator.serviceWorker.getRegistration().then((r) => r && r.active));
+  await page.reload();
+  const link = await page.getAttribute('link[rel="manifest"]', 'href');
+  assert.equal(link, '/tools/manifest.webmanifest');
+  const manifest = await page.evaluate(async (href) => (await fetch(href)).json(), link);
+  assert.deepEqual([manifest.scope, manifest.display, manifest.start_url], ['/tools/', 'standalone', '/tools/?source=app']);
+  for (const icon of manifest.icons) assert.equal((await page.request.get(base + icon.src)).status(), 200);
+  const client = await context.newCDPSession(page);
+  const problems = await client.send('Page.getInstallabilityErrors');
+  // A test browser window is private, which browsers report as the one reason it cannot be installed; nothing about the page itself.
+  assert.deepEqual(problems.installabilityErrors.map((error) => error.errorId).filter((id) => id !== 'in-incognito'), []);
+  assert.equal(await page.isHidden('#opInstall'), true);
+  await page.evaluate(() => { const event = new Event('beforeinstallprompt'); event.prompt = () => { window.__prompted = true; }; event.userChoice = Promise.resolve({ outcome: 'dismissed' }); window.dispatchEvent(event); });
+  await page.click('#opInstall');
+  assert.equal(await page.evaluate(() => window.__prompted), true);
+  assert.equal(await page.getAttribute('link[rel="manifest"]', 'href').then(() => page.goto(`${base}/tools/qr-code/`)).then(() => page.getAttribute('link[rel="manifest"]', 'href')), '/tools/manifest.webmanifest');
+  clean(page);
+  await context.close();
+});
+
 test('face blur finds the faces in a group photo and hides them, and the photo can be made bigger', async () => {
   const { context, page } = await watchedPage();
   // A group photo shipped (BSD-licensed) with the face-finding package.

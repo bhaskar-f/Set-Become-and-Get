@@ -51,7 +51,14 @@ ${tools.map((tool) => cardHtml(tool, en)).join('\n')}
         </div>
       </section>`;
   }).filter(Boolean).join('\n\n');
-  const hubHtml = fill(fs.readFileSync(path.join(toolsDir, 'index.html'), 'utf8'), { CANONICAL: `${canonicalHost}${hub}`, HUB: hub, CARDS: groups });
+  // The tools as an installable app: its own address space (scope) is the tools folder, wherever it is served from.
+  const manifestUrl = `${hub}manifest.webmanifest`;
+  fs.writeFileSync(path.join(outDir, 'manifest.webmanifest'), `${JSON.stringify({
+    id: hub, name: 'Set Become Get tools', short_name: 'SBG tools', description: 'Free file tools that work on your device, with or without internet.',
+    start_url: `${hub}?source=app`, scope: hub, display: 'standalone', orientation: 'any', background_color: '#f6f1e6', theme_color: '#ea4a1f', lang: 'en',
+    icons: [{ src: '/favicon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/favicon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }],
+  }, null, 2)}\n`);
+  const hubHtml = fill(fs.readFileSync(path.join(toolsDir, 'index.html'), 'utf8'), { CANONICAL: `${canonicalHost}${hub}`, HUB: hub, CARDS: groups, MANIFEST: manifestUrl });
   fs.writeFileSync(path.join(outDir, 'index.html'), hubHtml);
   pages.push(path.join('tools', 'index.html'));
 
@@ -70,7 +77,7 @@ ${tools.map((tool) => cardHtml(tool, en)).join('\n')}
       publisher: { '@type': 'Organization', name: 'Set Become Get', url: canonicalHost },
     }).replace(/</g, '\\u003c');
     const html = fill(template, {
-      SLUG: tool.slug, TITLE: escapeHtml(tool.title), DESCRIPTION: escapeHtml(tool.description), CANONICAL: canonical, JSONLD: jsonLd, HUB: hub,
+      SLUG: tool.slug, TITLE: escapeHtml(tool.title), DESCRIPTION: escapeHtml(tool.description), CANONICAL: canonical, JSONLD: jsonLd, HUB: hub, MANIFEST: manifestUrl,
       NAME_KEY: tool.nameKey, NAME: escapeHtml(en(tool.nameKey)), BLURB_KEY: tool.blurbKey, BLURB: escapeHtml(en(tool.blurbKey)), PANEL: panel.trimEnd(),
       // PDF tools also get the page helpers (background PDF jobs, page pictures, page ranges).
       // Helpers by kind of tool: page tools for PDFs (and any tool that asks for them), picture helpers for images.
