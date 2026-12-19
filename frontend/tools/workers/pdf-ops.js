@@ -3,6 +3,7 @@
    them in Node. Nothing here touches the network. */
 const { PDFDocument, PDFName, PDFBool, degrees, PDFTextField, PDFCheckBox, PDFDropdown, PDFRadioGroup, PDFOptionList } = require('pdf-lib');
 const { zipSync } = require('fflate');
+const textEdit = require('./pdf-textedit.js');
 
 class ToolError extends Error {
   constructor(code, message) { super(message || code); this.code = code; }
@@ -172,6 +173,24 @@ const ops = {
       doc.addPage([width, height]).drawImage(embedded, { x: 0, y: 0, width, height });
     }
     return { kind: 'pdf', bytes: await save(doc), pages: pages.length };
+  },
+
+  /* Real text editing. textBlocks finds the text blocks of every page (or says why the file cannot be edited);
+     editText takes the old letters out of the page and writes the new text in the same font, size and colour.
+     edits: [{ page (0-based), id, text }]. */
+  async textBlocks(bytes, { mode } = {}) {
+    return textEdit.analyze(await load(bytes), { mode });
+  },
+  async editText(bytes, { edits, mode }) {
+    const doc = await load(bytes);
+    let notes;
+    try {
+      notes = await textEdit.editText(doc, edits, { mode });
+    } catch (error) {
+      if (error && error.code && !(error instanceof ToolError)) throw Object.assign(new ToolError(error.code, error.message), { chars: error.chars });
+      throw error;
+    }
+    return { kind: 'pdf', bytes: await save(doc), notes };
   },
 
   async zip(_, { files }) {

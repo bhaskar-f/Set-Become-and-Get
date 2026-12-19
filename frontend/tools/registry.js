@@ -159,6 +159,14 @@
       icon: '<path d="M10 6h20l8 8v28H10z"></path><path d="M17 22h14M24 22v14"></path>',
     },
     {
+      slug: "edit-pdf-text", category: "pdf",
+      nameKey: "toolEditText", blurbKey: "toolEditTextBlurb",
+      title: "Edit text in a PDF: change the words, not cover them",
+      description: "Change the words already in a PDF made from Word or typed, with the same font, size and colour. The old text is removed from the file. Free, and nothing is uploaded.",
+      keywords: "edit pdf text change text in pdf edit pdf online free pdf editor change name date in pdf",
+      icon: '<path d="M10 6h20l8 8v28H10z"></path><path d="M16 22h16M16 28h8"></path><path d="M26 36l2-6 9-9 4 4-9 9z"></path>',
+    },
+    {
       slug: "redact-pdf", category: "pdf",
       nameKey: "toolRedactPdf", blurbKey: "toolRedactPdfBlurb",
       title: "Hide parts of a PDF before you share it",

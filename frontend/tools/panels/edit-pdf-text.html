@@ -1,0 +1,46 @@
+      <section class="tool-panel" id="panel-edit-text">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="teFile" type="file" accept="application/pdf" class="visually-hidden" />
+            <span class="tool-drop-empty" id="teEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><path d="M16 22h16M16 28h8"></path><path d="M26 36l2-6 9-9 4 4-9 9z"></path></svg>
+              <strong data-t="pdfPick">Choose a PDF</strong>
+              <span data-t="tePickHint">A PDF made from Word or typed, such as a notice, a form or a letter.</span>
+            </span>
+            <span class="tool-drop-info" id="teInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="teLabel">CHANGE TEXT</span>
+            <p class="tool-waiting" id="teHow" data-t="teHow">Tap a piece of text on the page, change it in the box, then tap Change text.</p>
+            <div class="te-group" id="teGroup" hidden>
+              <span class="tool-result-label" data-t="teGroup">Pick text by</span>
+              <div class="tool-chips" role="group" data-t-aria="teGroup">
+                <button type="button" class="tool-chip" data-te-mode="paragraph" aria-pressed="true" data-t="teParagraphs">Paragraphs</button>
+                <button type="button" class="tool-chip" data-te-mode="line" aria-pressed="false" data-t="teLines">Lines</button>
+              </div>
+            </div>
+            <div class="te-box" id="teBox" hidden>
+              <label class="tool-field"><span data-t="teFieldLabel">Text</span><textarea id="teText" rows="5"></textarea></label>
+              <p class="tool-note" id="teFontInfo"></p>
+              <div class="page-actions">
+                <button type="button" class="tool-action" id="teApply" data-t="teApply">Change text</button>
+                <button type="button" class="tool-chip" id="teCancel" data-t="teCancel">Cancel</button>
+              </div>
+            </div>
+            <p id="teStatus"></p>
+            <div class="page-actions">
+              <button type="button" class="tool-chip" id="teUndo" disabled data-t="teUndo">Undo last change</button>
+            </div>
+            <a class="tool-download" id="teDownload" download hidden data-t="downloadPdf">Download PDF</a>
+          </section>
+        </div>
+        <section class="page-editor" id="teEditor" hidden>
+          <div class="page-nav" id="teNav"></div>
+          <div class="page-nav" id="teBlockNav">
+            <button type="button" class="tool-chip" id="tePrev" data-t="tePrev">Previous text</button>
+            <button type="button" class="tool-chip" id="teNext" data-t="teNext">Next text</button>
+          </div>
+          <div class="page-stage-host" id="teStage"></div>
+        </section>
+        <p class="tool-note" data-t="teNote">Works best on PDFs made from Word or typed forms.</p>
+      </section>

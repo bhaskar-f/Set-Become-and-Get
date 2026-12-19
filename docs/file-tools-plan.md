@@ -323,7 +323,7 @@ Order:
 2. ~~Word viewer and Word to PDF~~ done (word-viewer, word-to-pdf): one .docx-to-pages renderer used by both. Close to Word's
    layout, not exact; the page says so. No upload and no server conversion.
 3. ~~Image editor~~ done (photo-editor: brightness / contrast / colour, text, draw, blur or cover, undo; pictures over 2800 px are shrunk to edit).
-4. Real PDF editor: change the existing text itself, not a box drawn over it. Group letters back into lines
+4. Real PDF editor (**step 1, text editing, built**: see "PDF editor step 1" below): change the existing text itself, not a box drawn over it. Group letters back into lines
    and paragraphs, keep font, size, colour and alignment, remove the old glyphs from the content stream,
    re-wrap in the same box, and say so when a near-match font has to be used. Scanned PDFs need OCR first;
    some Hindi / Bengali PDFs cannot be edited reliably. About 4-6 weeks, shipped in steps.
@@ -331,6 +331,33 @@ Order:
 6. Scanner, resume / bio-data builder, unlock / protect PDF, merge Excel sheets and a PDF viewer in between.
 
 Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, OnlyOffice).
+
+## PDF editor step 1: text editing (built, `edit-pdf-text`)
+
+- Page `/tools/edit-pdf-text/`. The person taps a piece of text on the page (paragraphs, or "Lines"), edits it in
+  a box, and the old letters are taken out of the page content stream. The new text is written on the same page
+  with the same font, size, colour and alignment, wrapped inside the same box. Undo keeps earlier versions.
+- Code: `tools/workers/pdf-text.js` (content stream parser, following the text operators, font reading, grouping
+  into lines and paragraphs), `tools/workers/pdf-textedit.js` (blocks for the page, taking letters out, laying
+  out and writing new text), two worker jobs in `pdf-ops.js` (`textBlocks`, `editText`). Tests:
+  `frontend/pdf-text.test.js` (reads the saved file with pdf.js to prove the old text is not extractable and not
+  in the raw file) and two cases in `e2e/tools.e2e.js`.
+- We read the text with our own small reader instead of pdf.js text items: removal has to rewrite the exact
+  operators, so every letter must be tied to its operator. pdf.js still draws the pages and checks the result in
+  tests. Letters of other blocks that share an operator (a table row in one TJ) stay exactly where they were:
+  removed letters are replaced by an equal move in the same TJ. Old content streams are deleted from the file, and
+  `/ActualText` marked content is turned into plain marked content on edited pages.
+- Same font when the PDF's font has the typed letter. An embedded font is a subset, so only letters the file
+  really shows count. A missing letter is written in the closest standard font (Helvetica, Times or Courier, by
+  name and flags) and the page names the letters. A letter that no standard font has (for example the rupee sign)
+  is refused with the letter named.
+- Refused with a reason: scanned (picture-only) PDFs, no text, password-protected, Hindi and Bengali text (left as
+  it is and marked), and text in form objects, turned text, Type 3 and vertical fonts.
+- Known limits for the next steps: new text goes on top of the page (not at the old place in the drawing order);
+  per-letter styles inside a block are kept by matching old and new letters, not by a style editor; no kerning in
+  new text; a single short line can grow up to its neighbour or the page margin; Noto fonts are not embedded yet
+  (needs fontkit plus static Noto files), so Hindi, Bengali and the rupee sign cannot be typed into English PDFs.
+- Next steps (separate pull requests): images and shapes, adding pages, Excel and Word editors.
 
 ## Where to start next (notes of 7 Dec 2026)
 
