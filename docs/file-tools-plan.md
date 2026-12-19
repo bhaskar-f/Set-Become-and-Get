@@ -409,6 +409,17 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
   text marked in yellow). A locked PDF asks for its password (pdf.js opens it; nothing is saved without the password,
   see "Unlock and protect PDF" below).
 
+## Unlock and protect PDF (built, `unlock-pdf` and `protect-pdf`)
+
+- No qpdf or MuPDF: `tools/workers/pdf-crypt.js` writes the PDF standard security handler itself (MD5, RC4, key rules,
+  revisions 2 to 6) with Web Crypto for AES and SHA. Unlock takes a password (or none, for files that only restrict
+  printing or copying) and rewrites the file without protection; protect writes AES-128 (V4, R4) with optional no copy
+  and no print. `protect-pdf` is the same page as `unlock-pdf` opened in the other mode.
+- Tests use real locked files made by pypdf (RC4 40 and 128, AES 128, AES 256 R5 and R6, owner-only; kept in
+  `e2e/fixtures/encrypted/`), and pdf.js as the independent reader of what we protect.
+- Limit: encrypted PDFs that pack their objects in object streams cannot be read by pdf-lib; they are refused with a
+  clear message (open in a reader with the password and print to a new PDF).
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF

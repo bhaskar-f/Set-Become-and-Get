@@ -549,6 +549,38 @@ test('PDF viewer: pages, zoom and a word search that marks the word', async () =
   await context.close();
 });
 
+test('unlock and protect PDF: a locked PDF opens with its password, and a protected one needs it', async () => {
+  const { context, page } = await watchedPage();
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const textOf = async (bytes, password) => {
+    const loaded = await pdfjs.getDocument({ data: new Uint8Array(bytes), password, verbosity: 0 }).promise;
+    return (await (await loaded.getPage(1)).getTextContent()).items.map((item) => item.str).join(' ');
+  };
+  await page.goto(`${base}/tools/unlock-pdf/`);
+  await upload(page, '#lkFile', [{ name: 'locked.pdf', mimeType: 'application/pdf', buffer: fs.readFileSync(path.join(__dirname, 'fixtures', 'encrypted', 'aes-256.pdf')) }]);
+  await page.waitForSelector('#lkOpenField:not([hidden])');
+  await page.fill('#lkOpenPassword', 'wrong');
+  await page.click('#lkUnlockRun');
+  await page.waitForFunction(() => /not right/.test(document.querySelector('#lkStatus').textContent));
+  await page.fill('#lkOpenPassword', 'open123');
+  await page.click('#lkUnlockRun');
+  const open = await downloaded(page, '#lkDownload');
+  assert.equal(open.name, 'locked-unlocked.pdf');
+  assert.equal(await textOf(open.bytes), 'Hello locked world 1');
+  // Protect the plain copy.
+  await page.goto(`${base}/tools/protect-pdf/`);
+  await upload(page, '#lkFile', [{ name: 'plain.pdf', mimeType: 'application/pdf', buffer: open.bytes }]);
+  await page.waitForFunction(() => /Type a password/.test(document.querySelector('#lkSummary').textContent));
+  await page.fill('#lkNewPassword', 'my pass 1');
+  await page.click('#lkProtectRun');
+  const locked = await downloaded(page, '#lkDownload');
+  assert.equal(locked.name, 'plain-protected.pdf');
+  await assert.rejects(textOf(locked.bytes), (error) => error.name === 'PasswordException');
+  assert.equal(await textOf(locked.bytes, 'my pass 1'), 'Hello locked world 1');
+  clean(page);
+  await context.close();
+});
+
 test('edit PDF text: the old words are removed from the file and the new ones are written', async () => {
   const { context, page } = await watchedPage();
   const { PDFDocument, StandardFonts, PDFName } = require('pdf-lib');

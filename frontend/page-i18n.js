@@ -1616,6 +1616,45 @@
     vwZoomOut: "ছোট করুন", vwZoomIn: "বড় করুন", vwGoto: "পাতায় যান", vwSearch: "একটি শব্দ খুঁজুন", vwNoMatch: "এই শব্দ এই PDF-এ নেই।",
     vwNote: "কিছুই আপলোড হয় না। PDF বদলাতে \"PDF-এর লেখা বদলান\" বা \"PDF-এ লেখা যোগ\" ব্যবহার করুন।",
   });
+  Object.assign(D.en, {
+    toolUnlockPdf: "Unlock PDF", toolUnlockPdfBlurb: "Take the password off a PDF", toolProtectPdf: "Protect PDF", toolProtectPdfBlurb: "Put a password on a PDF",
+    lkPickHint: "Take the password off a PDF you can open, or put a password on one.", lkLabel: "PASSWORD", lkWaiting: "Choose a PDF first.",
+    lkUnlock: "Take password off", lkProtect: "Put a password on", lkPassword: "Password of this PDF", lkUnlockRun: "Take the password off",
+    lkNewPassword: "Password to open the PDF", lkShow: "Show the password", lkNoCopy: "Do not allow copying text", lkNoPrint: "Do not allow printing",
+    lkForget: "Remember this password. It cannot be found again, and nobody here can reset it.", lkProtectRun: "Put the password on",
+    lkNotLocked: "This PDF has no password.", lkNeedsPassword: "This PDF asks for a password. Type it below.", lkOnlyRestricted: "This PDF opens without a password but blocks things like copying or printing. You can take those limits off.",
+    lkAlready: "This PDF already has a password. Take it off first.", lkReadyProtect: "Type a password below. Only people who know it can open the PDF.",
+    lkWrongPassword: "That password is not right. Check it and try again.", lkPacked: "This PDF keeps its data in packed, locked parts that cannot be unlocked here. Open it in a PDF reader with the password and print it to a new PDF instead.",
+    lkUnsupported: "This PDF uses a kind of protection that is not supported here.",
+    lkUnlockedDone: "Done. The password is removed, {size} KB.", lkProtectedDone: "Done. The PDF now needs the password to open, {size} KB.",
+    lkNote: "The password is used only on this device to lock or unlock the file. A locked PDF is protected with AES 128 bit. Some locked PDFs from other programs cannot be opened here and you will be told so.",
+  });
+  Object.assign(D.hi, {
+    toolUnlockPdf: "PDF अनलॉक करें", toolUnlockPdfBlurb: "PDF से पासवर्ड हटाएँ", toolProtectPdf: "PDF सुरक्षित करें", toolProtectPdfBlurb: "PDF पर पासवर्ड लगाएँ",
+    lkPickHint: "जो PDF आप खोल सकते हैं उसका पासवर्ड हटाएँ, या किसी PDF पर पासवर्ड लगाएँ।", lkLabel: "पासवर्ड", lkWaiting: "पहले PDF चुनें।",
+    lkUnlock: "पासवर्ड हटाएँ", lkProtect: "पासवर्ड लगाएँ", lkPassword: "इस PDF का पासवर्ड", lkUnlockRun: "पासवर्ड हटाएँ",
+    lkNewPassword: "PDF खोलने का पासवर्ड", lkShow: "पासवर्ड दिखाएँ", lkNoCopy: "टेक्स्ट कॉपी करने की अनुमति न दें", lkNoPrint: "प्रिंट करने की अनुमति न दें",
+    lkForget: "यह पासवर्ड याद रखें। यह दोबारा नहीं मिल सकता, और यहाँ कोई इसे रीसेट नहीं कर सकता।", lkProtectRun: "पासवर्ड लगाएँ",
+    lkNotLocked: "इस PDF पर पासवर्ड नहीं है।", lkNeedsPassword: "इस PDF को पासवर्ड चाहिए। नीचे लिखें।", lkOnlyRestricted: "यह PDF बिना पासवर्ड खुलती है पर कॉपी या प्रिंट जैसी चीज़ें रोकती है। आप ये रोक हटा सकते हैं।",
+    lkAlready: "इस PDF पर पहले से पासवर्ड है। पहले उसे हटाएँ।", lkReadyProtect: "नीचे पासवर्ड लिखें। केवल पासवर्ड जानने वाले ही PDF खोल सकेंगे।",
+    lkWrongPassword: "यह पासवर्ड सही नहीं है। जाँचकर फिर कोशिश करें।", lkPacked: "इस PDF का डेटा बंद पैक किए हिस्सों में है जिन्हें यहाँ खोला नहीं जा सकता। इसे पासवर्ड से किसी PDF रीडर में खोलकर नई PDF में प्रिंट करें।",
+    lkUnsupported: "इस PDF में ऐसी सुरक्षा है जो यहाँ समर्थित नहीं है।",
+    lkUnlockedDone: "हो गया। पासवर्ड हट गया, {size} KB।", lkProtectedDone: "हो गया। अब PDF खोलने के लिए पासवर्ड चाहिए, {size} KB।",
+    lkNote: "पासवर्ड केवल इसी डिवाइस पर फ़ाइल को लॉक या अनलॉक करने में इस्तेमाल होता है। लॉक की गई PDF AES 128 बिट से सुरक्षित होती है। दूसरे प्रोग्राम की कुछ लॉक PDF यहाँ नहीं खुलतीं और आपको बता दिया जाएगा।",
+  });
+  Object.assign(D.bn, {
+    toolUnlockPdf: "PDF আনলক", toolUnlockPdfBlurb: "PDF থেকে পাসওয়ার্ড সরান", toolProtectPdf: "PDF সুরক্ষিত করুন", toolProtectPdfBlurb: "PDF-এ পাসওয়ার্ড দিন",
+    lkPickHint: "যে PDF খুলতে পারেন তার পাসওয়ার্ড সরান, বা কোনো PDF-এ পাসওয়ার্ড দিন।", lkLabel: "পাসওয়ার্ড", lkWaiting: "আগে একটি PDF বেছে নিন।",
+    lkUnlock: "পাসওয়ার্ড সরান", lkProtect: "পাসওয়ার্ড দিন", lkPassword: "এই PDF-এর পাসওয়ার্ড", lkUnlockRun: "পাসওয়ার্ড সরান",
+    lkNewPassword: "PDF খোলার পাসওয়ার্ড", lkShow: "পাসওয়ার্ড দেখান", lkNoCopy: "লেখা কপির অনুমতি দেবেন না", lkNoPrint: "প্রিন্টের অনুমতি দেবেন না",
+    lkForget: "এই পাসওয়ার্ড মনে রাখুন। এটি আর খুঁজে পাওয়া যাবে না, এখানে কেউ রিসেটও করতে পারবে না।", lkProtectRun: "পাসওয়ার্ড দিন",
+    lkNotLocked: "এই PDF-এ পাসওয়ার্ড নেই।", lkNeedsPassword: "এই PDF পাসওয়ার্ড চায়। নিচে লিখুন।", lkOnlyRestricted: "এই PDF পাসওয়ার্ড ছাড়াই খোলে কিন্তু কপি বা প্রিন্টের মতো কাজ আটকায়। আপনি সেই বাধা সরাতে পারেন।",
+    lkAlready: "এই PDF-এ আগে থেকেই পাসওয়ার্ড আছে। আগে সেটি সরান।", lkReadyProtect: "নিচে পাসওয়ার্ড লিখুন। শুধু যারা জানে তারাই PDF খুলতে পারবে।",
+    lkWrongPassword: "এই পাসওয়ার্ড ঠিক নয়। দেখে আবার চেষ্টা করুন।", lkPacked: "এই PDF-এর তথ্য বন্ধ প্যাক করা অংশে আছে যা এখানে খোলা যায় না। পাসওয়ার্ড দিয়ে PDF রিডারে খুলে নতুন PDF-এ প্রিন্ট করুন।",
+    lkUnsupported: "এই PDF-এ এমন সুরক্ষা আছে যা এখানে সমর্থিত নয়।",
+    lkUnlockedDone: "হয়ে গেছে। পাসওয়ার্ড সরানো হয়েছে, {size} KB।", lkProtectedDone: "হয়ে গেছে। এখন PDF খুলতে পাসওয়ার্ড লাগবে, {size} KB।",
+    lkNote: "পাসওয়ার্ড শুধু এই ডিভাইসেই ফাইল লক বা আনলক করতে ব্যবহার হয়। লক করা PDF AES 128 বিট দিয়ে সুরক্ষিত। অন্য প্রোগ্রামের কিছু লক করা PDF এখানে খোলে না এবং আপনাকে জানানো হবে।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";

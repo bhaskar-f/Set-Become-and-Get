@@ -143,6 +143,22 @@
       icon: '<path d="M10 6h20l8 8v28H10z"></path><circle cx="20" cy="22" r="3"></circle><path d="M14 36l8-8 5 5 4-4 5 7"></path>',
     },
     {
+      slug: "unlock-pdf", category: "pdf",
+      nameKey: "toolUnlockPdf", blurbKey: "toolUnlockPdfBlurb",
+      title: "Unlock a PDF: remove the password online",
+      description: "Take the password off a PDF you can open, so it opens without one, or put a password on a PDF. Free, and the file and password never leave your device.",
+      keywords: "unlock pdf remove pdf password remove password from pdf pdf password remover decrypt pdf",
+      icon: '<path d="M10 6h20l8 8v28H10z"></path><rect x="17" y="26" width="14" height="10" rx="2"></rect><path d="M20 26v-4a4 4 0 0 1 8 0"></path>',
+    },
+    {
+      slug: "protect-pdf", category: "pdf", base: "unlock-pdf",
+      nameKey: "toolProtectPdf", blurbKey: "toolProtectPdfBlurb",
+      title: "Protect a PDF with a password online",
+      description: "Put a password on a PDF so only people who know it can open it, and stop copying or printing if you want. Free, and the file never leaves your device.",
+      keywords: "protect pdf password protect pdf lock pdf encrypt pdf add password to pdf",
+      icon: '<path d="M10 6h20l8 8v28H10z"></path><rect x="17" y="26" width="14" height="10" rx="2"></rect><path d="M20 26v-4a4 4 0 0 1 8 0"></path><path d="M24 29v4"></path>',
+    },
+    {
       slug: "sign-pdf", category: "pdf",
       nameKey: "toolSignPdf", blurbKey: "toolSignPdfBlurb",
       title: "Sign a PDF with your signature, free and private",

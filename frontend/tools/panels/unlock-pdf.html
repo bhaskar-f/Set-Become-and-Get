@@ -1,0 +1,36 @@
+      <section class="tool-panel" id="panel-unlock-pdf">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="lkFile" type="file" accept="application/pdf" class="visually-hidden" />
+            <span class="tool-drop-empty" id="lkEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><rect x="17" y="26" width="14" height="10" rx="2"></rect><path d="M20 26v-4a4 4 0 0 1 8 0"></path></svg>
+              <strong data-t="pdfPick">Choose a PDF</strong>
+              <span data-t="lkPickHint">Take the password off a PDF you can open, or put a password on one.</span>
+            </span>
+            <span class="tool-drop-info" id="lkInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="lkLabel">PASSWORD</span>
+            <div class="tool-chips" role="group" data-t-aria="lkLabel">
+              <button type="button" class="tool-chip" data-lk-mode="unlock" aria-pressed="true" data-t="lkUnlock">Take password off</button>
+              <button type="button" class="tool-chip" data-lk-mode="protect" aria-pressed="false" data-t="lkProtect">Put a password on</button>
+            </div>
+            <p class="tool-waiting" id="lkSummary" data-t="lkWaiting">Choose a PDF first.</p>
+            <div class="edit-group" data-group="unlock">
+              <label class="tool-field" id="lkOpenField" hidden><span data-t="lkPassword">Password of this PDF</span><input id="lkOpenPassword" type="password" autocomplete="off" /></label>
+              <button type="button" class="tool-action" id="lkUnlockRun" disabled data-t="lkUnlockRun">Take the password off</button>
+            </div>
+            <div class="edit-group" data-group="protect" hidden>
+              <label class="tool-field"><span data-t="lkNewPassword">Password to open the PDF</span><input id="lkNewPassword" type="password" autocomplete="new-password" /></label>
+              <label class="tool-check"><input type="checkbox" id="lkShow" /> <span data-t="lkShow">Show the password</span></label>
+              <label class="tool-check"><input type="checkbox" id="lkNoCopy" /> <span data-t="lkNoCopy">Do not allow copying text</span></label>
+              <label class="tool-check"><input type="checkbox" id="lkNoPrint" /> <span data-t="lkNoPrint">Do not allow printing</span></label>
+              <p class="tool-note" data-t="lkForget">Remember this password. It cannot be found again, and nobody here can reset it.</p>
+              <button type="button" class="tool-action" id="lkProtectRun" disabled data-t="lkProtectRun">Put the password on</button>
+            </div>
+            <p id="lkStatus"></p>
+            <a class="tool-download" id="lkDownload" download hidden data-t="downloadPdf">Download PDF</a>
+          </section>
+        </div>
+        <p class="tool-note" data-t="lkNote">The password is used only on this device to lock or unlock the file. A locked PDF is protected with AES 128 bit. Some locked PDFs from other programs cannot be opened here and you will be told so.</p>
+      </section>
