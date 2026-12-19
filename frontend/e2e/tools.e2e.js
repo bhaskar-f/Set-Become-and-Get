@@ -1012,6 +1012,32 @@ test('document scanner: the corners of a sheet are found by themselves, and page
   await context.close();
 });
 
+test('form file checker: a photo is checked against pixels, KB and format, with a link to fix it', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/file-checker/`);
+  const dataUrl = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 350; canvas.height = 450;
+    const c = canvas.getContext('2d');
+    for (let y = 0; y < 450; y += 10) for (let x = 0; x < 350; x += 10) { c.fillStyle = `rgb(${(x * 7) % 256},${(y * 5) % 256},${(x + y) % 256})`; c.fillRect(x, y, 10, 10); }
+    return canvas.toDataURL('image/jpeg', 0.8);
+  });
+  await upload(page, '#fcFile', [{ name: 'me.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(dataUrl.split(',')[1], 'base64') }]);
+  await page.waitForFunction(() => !document.querySelector('#fcRun').disabled);
+  await page.fill('#fcW', '350'); await page.fill('#fcH', '450'); await page.fill('#fcMin', '1'); await page.fill('#fcMax', '500');
+  await page.selectOption('#fcFormat', 'jpg');
+  await page.click('#fcRun');
+  assert.equal(await page.locator('#fcList li.fc-ok').count(), 3);
+  assert.match(await page.textContent('#fcVerdict'), /ready to upload/);
+  assert.equal(await page.isHidden('#fcFix'), true);
+  await page.fill('#fcW', '200'); await page.fill('#fcH', '230'); await page.fill('#fcMax', '2');
+  await page.click('#fcRun');
+  assert.equal(await page.locator('#fcList li.fc-bad').count(), 2);
+  assert.match(await page.getAttribute('#fcFix', 'href'), /\/tools\/photo-resize\/\?w=200&h=230&min=1&max=2/);
+  clean(page);
+  await context.close();
+});
+
 test('old /tools/#tab links open the tool page', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/#compress`);

@@ -95,6 +95,14 @@
       icon: '<circle cx="24" cy="17" r="7"></circle><path d="M10 40c2-9 8-13 14-13s12 4 14 13"></path><path d="M6 6h6M36 6h6M6 42h6M36 42h6"></path>',
     },
     {
+      slug: "file-checker", category: "image",
+      nameKey: "toolCheck", blurbKey: "toolCheckBlurb",
+      title: "Check photo and PDF size for a form, free",
+      description: "See in plain words whether your photo or PDF meets a form's pixel size, KB range and format, and fix it in one tap. Free, and your file never leaves your device.",
+      keywords: "check photo size kb form upload photo size checker pdf size check exam form photo requirements signature size",
+      icon: '<rect x="10" y="6" width="28" height="36" rx="2"></rect><path d="M17 25l5 5 9-11"></path>',
+    },
+    {
       slug: "image-to-pdf", category: "pdf", uses: ["images"],
       nameKey: "toolImageToPdf", blurbKey: "toolImageToPdfBlurb",
       title: "Image to PDF: turn photos into one PDF",

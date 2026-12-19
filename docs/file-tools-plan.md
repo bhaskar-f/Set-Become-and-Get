@@ -470,6 +470,13 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
   Needs the camera allowed for the site (`Permissions-Policy: camera=(self)` was already set). Tested with Chromium's fake camera.
 - Limits: curled or very shadowed sheets and a sheet the same colour as the table can fool the guess; there is no edge-by-edge live outline.
 
+## Form file checker (built, `file-checker`)
+
+- Choose a photo or PDF, fill the form's rules (pixels, KB range, format; presets as in the photo tools) and read, line by line, what passes
+  and what does not, in plain words. When something fails, one tap opens Photo and signature with the rules filled in
+  (`/tools/photo-resize/?w=&h=&min=&max=`), or Compress PDF for a PDF. Nothing is uploaded.
+- Not built, because it already exists: PDF watermark and page numbers (both are modes of "Edit PDF").
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF

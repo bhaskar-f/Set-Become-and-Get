@@ -1802,6 +1802,27 @@
     scCamera: "ক্যামেরা ব্যবহার করুন", scShot: "ছবি তুলুন", scCamDone: "হয়েছে", scShots: "{n}টি তোলা হয়েছে", scAuto: "কোণ নিজে থেকে পাওয়া গেছে। যেগুলো ঠিক নয় টেনে ঠিক করুন।",
     scCamDenied: "ক্যামেরা খোলা যায়নি। এই সাইটের জন্য ক্যামেরার অনুমতি দিন, বা ছবি বেছে নিন।",
   });
+  Object.assign(D.en, {
+    toolCheck: "Form file checker", toolCheckBlurb: "Does your photo or PDF meet the form's size rules?",
+    chkPick: "Choose the file to check", chkPickHint: "A photo (JPG, PNG, WEBP) or a PDF.", chkLabel: "THE FORM'S RULES", chkFormat: "Format the form accepts", chkAny: "Any",
+    chkRun: "Check my file", chkMet: "This is fine", chkNeeds: "The form needs {need}", chkFormat2: "Format", chkPixels: "Picture size", chkKb: "File size", chkUnknown: "unknown",
+    chkOk: "All the rules are met. This file is ready to upload.", chkBad: "{n} rule(s) not met. See the lines above.", chkNoRules: "Fill in at least one rule from the form first.",
+    chkFix: "Fix the size and KB", chkFixPdf: "Make the PDF smaller", chkNote: "Leave a box empty if the form does not ask for it. The check happens on your device; nothing is uploaded.",
+  });
+  Object.assign(D.hi, {
+    toolCheck: "फ़ॉर्म फ़ाइल जाँच", toolCheckBlurb: "क्या आपकी फ़ोटो या PDF फ़ॉर्म के साइज़ नियमों पर खरी है?",
+    chkPick: "जाँचने की फ़ाइल चुनें", chkPickHint: "फ़ोटो (JPG, PNG, WEBP) या PDF।", chkLabel: "फ़ॉर्म के नियम", chkFormat: "फ़ॉर्म में मान्य फ़ॉर्मेट", chkAny: "कोई भी",
+    chkRun: "मेरी फ़ाइल जाँचें", chkMet: "यह ठीक है", chkNeeds: "फ़ॉर्म को {need} चाहिए", chkFormat2: "फ़ॉर्मेट", chkPixels: "फ़ोटो का साइज़", chkKb: "फ़ाइल का साइज़", chkUnknown: "पता नहीं",
+    chkOk: "सारे नियम पूरे हैं। यह फ़ाइल अपलोड के लिए तैयार है।", chkBad: "{n} नियम पूरे नहीं हुए। ऊपर की पंक्तियाँ देखें।", chkNoRules: "पहले फ़ॉर्म का कम से कम एक नियम भरें।",
+    chkFix: "साइज़ और KB ठीक करें", chkFixPdf: "PDF छोटा करें", chkNote: "जो नियम फ़ॉर्म में नहीं है उसका बॉक्स खाली छोड़ें। जाँच आपके डिवाइस पर होती है; कुछ अपलोड नहीं होता।",
+  });
+  Object.assign(D.bn, {
+    toolCheck: "ফর্ম ফাইল পরীক্ষা", toolCheckBlurb: "আপনার ছবি বা PDF কি ফর্মের মাপের নিয়ম মানছে?",
+    chkPick: "পরীক্ষার ফাইল বেছে নিন", chkPickHint: "ছবি (JPG, PNG, WEBP) বা PDF।", chkLabel: "ফর্মের নিয়ম", chkFormat: "ফর্মে গ্রহণযোগ্য ফরম্যাট", chkAny: "যেকোনো",
+    chkRun: "আমার ফাইল পরীক্ষা করুন", chkMet: "এটি ঠিক আছে", chkNeeds: "ফর্মে {need} লাগবে", chkFormat2: "ফরম্যাট", chkPixels: "ছবির মাপ", chkKb: "ফাইলের মাপ", chkUnknown: "জানা নেই",
+    chkOk: "সব নিয়ম মানা হয়েছে। ফাইলটি আপলোডের জন্য তৈরি।", chkBad: "{n}টি নিয়ম মানা হয়নি। ওপরের লাইনগুলো দেখুন।", chkNoRules: "আগে ফর্মের অন্তত একটি নিয়ম লিখুন।",
+    chkFix: "মাপ ও KB ঠিক করুন", chkFixPdf: "PDF ছোট করুন", chkNote: "ফর্মে যে নিয়ম নেই তার ঘর ফাঁকা রাখুন। পরীক্ষা আপনার ডিভাইসেই হয়; কিছু আপলোড হয় না।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";
