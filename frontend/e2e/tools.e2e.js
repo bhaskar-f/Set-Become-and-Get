@@ -1238,6 +1238,38 @@ test('PDF to Word takes the words out in order, and PDF to Excel takes a table o
   await context.close();
 });
 
+test('signature maker saves the ink trimmed, text compare marks the change, and the word counter counts Hindi', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/signature-maker/`);
+  const pad = page.locator('#sgPad');
+  await pad.scrollIntoViewIfNeeded();
+  const box = await pad.boundingBox();
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.4);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.6, { steps: 6 });
+  await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.4, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForSelector('#sgPng:not([hidden])');
+  const signature = await downloaded(page, '#sgPng');
+  assert.equal(signature.name, 'signature.png');
+  const size = await page.evaluate(async (b64) => { const image = new Image(); image.src = `data:image/png;base64,${b64}`; await image.decode(); return [image.width, image.height]; }, signature.bytes.toString('base64'));
+  assert.ok(size[0] < 1000 && size[0] > 200 && size[1] < 360, `trimmed to the ink: ${size}`);
+  await page.click('#sgClear');
+  await page.waitForSelector('#sgPng', { state: 'hidden' });
+  await page.goto(`${base}/tools/text-compare/`);
+  await page.fill('#tcA', 'Last date is 5 March for all');
+  await page.fill('#tcB', 'Last date is 12 March for all');
+  await page.click('#tcRun');
+  assert.equal(await page.textContent('#tcOut del'), '5');
+  assert.equal(await page.textContent('#tcOut ins'), '12');
+  await page.goto(`${base}/tools/word-counter/`);
+  await page.fill('#wcBox', 'अंतिम तिथि 5 मार्च है। जल्दी आवेदन करें।');
+  assert.equal(await page.textContent('#wcWordsN'), '8');
+  assert.equal(await page.textContent('#wcSentencesN'), '2');
+  clean(page);
+  await context.close();
+});
+
 test('old /tools/#tab links open the tool page', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/#compress`);

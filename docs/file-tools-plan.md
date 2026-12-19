@@ -527,6 +527,20 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
 - PDF to Excel: each page that looks like a table (most lines with two or more cells) becomes a sheet; a preview is shown. No merged cells or lines.
 - Both refuse a PDF with no words and point to the OCR tool. Not done: multi-column page ordering, tables that wrap across pages.
 
+## Signature maker, Compare two texts and Word counter (built, `signature-maker`, `text-compare`, `word-counter`)
+
+- Signature maker: draw on a pad (smoothed strokes, black or blue, three pen widths, undo and clear); the download is trimmed to the ink as a clear PNG or on white as a
+  JPG, with a link to Photo and signature for the exact size a form wants.
+- Compare two texts: the same word-by-word engine as Compare PDFs, on pasted text.
+- Word counter (`tools/core/textstats.js`): words, letters as a reader sees them (Hindi and Bengali signs do not count as letters), sentences (also the danda),
+  paragraphs, reading time and typing time at 40 words a minute.
+
+## Where this leaves the list of "more tools"
+
+Built since the file-tools plan: OCR, Photo background, scanner corners and camera, Form file checker, QR code, Use offline, Crop PDF, PDF details, Pictures from
+PDF, Repair PDF, Compare PDFs, Watermark on photos, Join photos, PDF to Word (text), PDF table to Excel, Signature maker, Compare two texts, Word counter.
+Not built: face blur and upscale (need a model each), OCR inside Edit PDF text, an installable app for the tools, grayscale PDF, PDF/A.
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF

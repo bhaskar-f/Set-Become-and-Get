@@ -2603,3 +2603,9 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 .wm-stage-host { display: flex; justify-content: center; margin-top: 16px; }
 .wm-stage-host[hidden] { display: none; }
 .wm-canvas { display: block; width: 100%; max-width: 560px; height: auto; background: repeating-conic-gradient(#e6e6e6 0 25%, #fff 0 50%) 0 0 / 16px 16px; box-shadow: var(--sheet-shadow, 0 2px 8px rgba(0, 0, 0, 0.2)); }
+.sg-pad-host { display: flex; justify-content: center; margin-top: 16px; }
+.sg-pad { display: block; width: 100%; max-width: 640px; height: auto; aspect-ratio: 1000 / 360; touch-action: none; cursor: crosshair; background: #fff; border: 2px dashed var(--rule, #bbb); }
+.wc-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 12px 0 0; }
+.wc-list div { border: 1px solid var(--rule, #ccc); padding: 8px 10px; }
+.wc-list dt { font-size: 0.85rem; opacity: 0.75; }
+.wc-list dd { margin: 2px 0 0; font-size: 1.3rem; font-weight: 700; }
