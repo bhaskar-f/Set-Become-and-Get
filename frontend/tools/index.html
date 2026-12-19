@@ -8,6 +8,9 @@
     <title>File tools for job applications | Set Become Get</title>
     <link rel="stylesheet" href="/fonts/fonts.css" />
     <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+    <link rel="manifest" href="{{MANIFEST}}" />
+    <link rel="apple-touch-icon" sizes="192x192" href="/favicon-192x192.png" />
+    <meta name="theme-color" content="#ea4a1f" />
     <link rel="stylesheet" href="/paper.css" />
     <script defer src="/analytics.js"></script>
     <script defer src="/page-i18n.js"></script>
@@ -95,6 +98,11 @@
           <button type="button" class="tool-chip" id="opRemove" hidden data-t="opRemove">Remove saved copy</button>
         </div>
         <p id="opStatus" aria-live="polite"></p>
+        <div class="op-install" id="opInstallBox">
+          <h3 data-t="opInstallTitle">Add to your home screen</h3>
+          <p class="tool-note" id="opInstallNote" data-t="opInstallHow">Install the tools as an app: open your browser's menu and choose Add to Home screen (on iPhone: Share, then Add to Home Screen). With the tools saved above, the app works without internet.</p>
+          <button type="button" class="tool-action" id="opInstall" hidden data-t="opInstall">Install the app</button>
+        </div>
       </section>
 
       <section class="tool-group tool-trust" aria-labelledby="trustTitle">
