@@ -55,6 +55,14 @@
       icon: '<path d="M14 6v28h28M6 14h28v28"></path>',
     },
     {
+      slug: "photo-editor", category: "image",
+      nameKey: "toolPhotoEditor", blurbKey: "toolPhotoEditorBlurb",
+      title: "Photo editor: adjust, add text, draw, blur or hide parts",
+      description: "Brighten a photo, add text, draw on it, or blur or cover a part such as an ID number, then save it as JPG or PNG. Free, and the photo never leaves your device.",
+      keywords: "photo editor online edit photo add text to image blur image hide part draw on image brightness contrast",
+      icon: '<path d="M8 40l4-12L34 6l8 8-22 22z"></path><path d="M30 10l8 8"></path>',
+    },
+    {
       slug: "set-dpi", category: "image",
       nameKey: "toolSetDpi", blurbKey: "toolSetDpiBlurb",
       title: "Change image DPI to 200 or 300 without losing quality",
