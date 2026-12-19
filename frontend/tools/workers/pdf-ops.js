@@ -5,6 +5,7 @@ const { PDFDocument, PDFName, PDFBool, degrees, pushGraphicsState, popGraphicsSt
 const { zipSync } = require('fflate');
 const textEdit = require('./pdf-textedit.js');
 const crypt = require('./pdf-crypt.js');
+const resume = require('./pdf-resume.js');
 // Errors of the lock tools keep their own codes (password, objstm, unsupported ...).
 const lockJob = async (work) => { try { return await work(); } catch (error) { if (error instanceof crypt.CryptError) throw new ToolError(error.code, error.message); throw error; } };
 
@@ -258,6 +259,9 @@ const ops = {
     } else throw new ToolError('pages');
     return { kind: 'pdf', bytes: await save(doc), inserted, pages: count + inserted };
   },
+
+  // A bio-data or resume as a real-text A4 PDF (see pdf-resume.js for the input).
+  async makeResume(_, input) { try { return { kind: 'pdf', ...(await resume.makeResume(input)) }; } catch (error) { if (error instanceof resume.ResumeError) throw new ToolError(error.code, error.message); throw error; } },
 
   // Is the PDF locked, and does it open without a password?
   async lockInfo(bytes) { return lockJob(() => crypt.inspect(bytes)); },

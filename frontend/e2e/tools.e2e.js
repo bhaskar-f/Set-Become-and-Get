@@ -581,6 +581,25 @@ test('unlock and protect PDF: a locked PDF opens with its password, and a protec
   await context.close();
 });
 
+test('bio-data maker: a real-text PDF in Hindi and English, fonts from this site', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/resume-builder/`);
+  await page.fill('#rbName', 'आशा Kumari');
+  await page.fill('#rbFather', 'Ramesh Kumar');
+  await page.fill('#rbAddress', 'ग्राम रामपुर, पटना, बिहार');
+  await page.fill('#rbSkills', 'Typing\nMS Office');
+  await page.click('#rbMake');
+  const made = await downloaded(page, '#rbDownload');
+  assert.equal(made.name, 'आशा Kumari.pdf');
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const loaded = await pdfjs.getDocument({ data: new Uint8Array(made.bytes), verbosity: 0 }).promise;
+  const text = (await (await loaded.getPage(1)).getTextContent()).items.map((item) => item.str).join(' ');
+  assert.ok(text.includes('आशा') && text.includes('Ramesh Kumar') && text.includes('रामपुर') && text.includes('MS Office'), text);
+  assert.ok(page.requests.some((url) => url.includes('/tools/fonts/noto-sans-')));
+  clean(page);
+  await context.close();
+});
+
 test('edit PDF text: the old words are removed from the file and the new ones are written', async () => {
   const { context, page } = await watchedPage();
   const { PDFDocument, StandardFonts, PDFName } = require('pdf-lib');

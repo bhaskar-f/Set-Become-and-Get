@@ -1655,6 +1655,42 @@
     lkUnlockedDone: "হয়ে গেছে। পাসওয়ার্ড সরানো হয়েছে, {size} KB।", lkProtectedDone: "হয়ে গেছে। এখন PDF খুলতে পাসওয়ার্ড লাগবে, {size} KB।",
     lkNote: "পাসওয়ার্ড শুধু এই ডিভাইসেই ফাইল লক বা আনলক করতে ব্যবহার হয়। লক করা PDF AES 128 বিট দিয়ে সুরক্ষিত। অন্য প্রোগ্রামের কিছু লক করা PDF এখানে খোলে না এবং আপনাকে জানানো হবে।",
   });
+  Object.assign(D.en, {
+    toolResume: "Bio-data and resume maker", toolResumeBlurb: "A clean PDF bio-data in English, Hindi or Bengali",
+    rbTemplate: "LOOK", rbTemplateLabel: "Kind", rbBiodata: "Bio-data (personal details first)", rbResume: "Resume (objective and experience first)", rbPostFor: "Post applied for (optional)",
+    rbPersonal: "PERSONAL DETAILS", rbName: "Full name", rbFather: "Father's name", rbDob: "Date of birth", rbGender: "Gender", rbCategory: "Category", rbNationality: "Nationality", rbPhone: "Mobile number", rbEmail: "Email", rbAddress: "Address",
+    rbObjective: "Objective (optional)", rbObjectiveTitle: "Objective", rbEducation: "EDUCATION", rbExperience: "EXPERIENCE (optional)", rbAddRow: "Add a row", rbRemoveRow: "Remove this row",
+    rbExam: "Exam", rbBoard: "Board or university", rbYear: "Year", rbMarks: "Marks", rbOrg: "Organisation", rbRole: "Post", rbPeriod: "Period", rbDetails: "Work done",
+    rbMore: "SKILLS, DECLARATION, PICTURES", rbSkills: "Skills (one on each line)", rbSkillsTitle: "Skills", rbDeclaration: "Declaration",
+    rbDeclarationText: "I declare that the information given above is true and correct to the best of my knowledge and belief.",
+    rbPlace: "Place", rbDate: "Date", rbPhoto: "Photo (optional)", rbSignature: "Signature picture (optional)", rbSignatureCaption: "Signature", rbRemember: "Remember my details on this device",
+    rbMake: "Make the PDF", rbNeedName: "Type your full name first.", rbDone: "Done: {pages} page(s), {size} KB. Check it and download.", rbFonts: "The fonts for this PDF did not load. Check your internet once and try again.",
+    rbNote: "The PDF has real text that can be selected and searched, in English, Hindi or Bengali. Write the details in the language you want on the paper. Everything stays on your device.",
+  });
+  Object.assign(D.hi, {
+    toolResume: "बायो-डेटा और रिज़्यूमे बनाएँ", toolResumeBlurb: "अंग्रेज़ी, हिंदी या बंगाली में साफ़ PDF बायो-डेटा",
+    rbTemplate: "रूप", rbTemplateLabel: "प्रकार", rbBiodata: "बायो-डेटा (पहले निजी जानकारी)", rbResume: "रिज़्यूमे (पहले उद्देश्य और अनुभव)", rbPostFor: "जिस पद के लिए आवेदन (वैकल्पिक)",
+    rbPersonal: "निजी जानकारी", rbName: "पूरा नाम", rbFather: "पिता का नाम", rbDob: "जन्म तिथि", rbGender: "लिंग", rbCategory: "श्रेणी", rbNationality: "राष्ट्रीयता", rbPhone: "मोबाइल नंबर", rbEmail: "ईमेल", rbAddress: "पता",
+    rbObjective: "उद्देश्य (वैकल्पिक)", rbObjectiveTitle: "उद्देश्य", rbEducation: "शिक्षा", rbExperience: "अनुभव (वैकल्पिक)", rbAddRow: "पंक्ति जोड़ें", rbRemoveRow: "यह पंक्ति हटाएँ",
+    rbExam: "परीक्षा", rbBoard: "बोर्ड या विश्वविद्यालय", rbYear: "वर्ष", rbMarks: "अंक", rbOrg: "संस्था", rbRole: "पद", rbPeriod: "अवधि", rbDetails: "किया गया काम",
+    rbMore: "कौशल, घोषणा, तस्वीरें", rbSkills: "कौशल (हर पंक्ति में एक)", rbSkillsTitle: "कौशल", rbDeclaration: "घोषणा",
+    rbDeclarationText: "मैं घोषणा करता/करती हूँ कि ऊपर दी गई जानकारी मेरी जानकारी और विश्वास के अनुसार सही है।",
+    rbPlace: "स्थान", rbDate: "तारीख", rbPhoto: "फ़ोटो (वैकल्पिक)", rbSignature: "हस्ताक्षर की तस्वीर (वैकल्पिक)", rbSignatureCaption: "हस्ताक्षर", rbRemember: "मेरी जानकारी इस डिवाइस पर याद रखें",
+    rbMake: "PDF बनाएँ", rbNeedName: "पहले अपना पूरा नाम लिखें।", rbDone: "हो गया: {pages} पेज, {size} KB। जाँचें और डाउनलोड करें।", rbFonts: "इस PDF के फ़ॉन्ट लोड नहीं हुए। एक बार इंटरनेट जाँचकर फिर कोशिश करें।",
+    rbNote: "PDF में असली टेक्स्ट होता है जिसे चुना और खोजा जा सकता है, अंग्रेज़ी, हिंदी या बंगाली में। जानकारी उसी भाषा में लिखें जिसमें कागज़ पर चाहिए। सब कुछ आपके डिवाइस पर रहता है।",
+  });
+  Object.assign(D.bn, {
+    toolResume: "বায়ো-ডেটা ও রেজুমে তৈরি", toolResumeBlurb: "ইংরেজি, হিন্দি বা বাংলায় পরিষ্কার PDF বায়ো-ডেটা",
+    rbTemplate: "রূপ", rbTemplateLabel: "ধরন", rbBiodata: "বায়ো-ডেটা (আগে ব্যক্তিগত তথ্য)", rbResume: "রেজুমে (আগে উদ্দেশ্য ও অভিজ্ঞতা)", rbPostFor: "যে পদের জন্য আবেদন (ঐচ্ছিক)",
+    rbPersonal: "ব্যক্তিগত তথ্য", rbName: "পুরো নাম", rbFather: "বাবার নাম", rbDob: "জন্ম তারিখ", rbGender: "লিঙ্গ", rbCategory: "শ্রেণি", rbNationality: "জাতীয়তা", rbPhone: "মোবাইল নম্বর", rbEmail: "ইমেল", rbAddress: "ঠিকানা",
+    rbObjective: "উদ্দেশ্য (ঐচ্ছিক)", rbObjectiveTitle: "উদ্দেশ্য", rbEducation: "শিক্ষা", rbExperience: "অভিজ্ঞতা (ঐচ্ছিক)", rbAddRow: "সারি যোগ করুন", rbRemoveRow: "এই সারি সরান",
+    rbExam: "পরীক্ষা", rbBoard: "বোর্ড বা বিশ্ববিদ্যালয়", rbYear: "সাল", rbMarks: "নম্বর", rbOrg: "প্রতিষ্ঠান", rbRole: "পদ", rbPeriod: "সময়কাল", rbDetails: "কাজ",
+    rbMore: "দক্ষতা, ঘোষণা, ছবি", rbSkills: "দক্ষতা (প্রতি লাইনে একটি)", rbSkillsTitle: "দক্ষতা", rbDeclaration: "ঘোষণা",
+    rbDeclarationText: "আমি ঘোষণা করছি যে উপরের তথ্য আমার জ্ঞান ও বিশ্বাস অনুযায়ী সত্য ও সঠিক।",
+    rbPlace: "স্থান", rbDate: "তারিখ", rbPhoto: "ছবি (ঐচ্ছিক)", rbSignature: "স্বাক্ষরের ছবি (ঐচ্ছিক)", rbSignatureCaption: "স্বাক্ষর", rbRemember: "আমার তথ্য এই ডিভাইসে মনে রাখুন",
+    rbMake: "PDF তৈরি করুন", rbNeedName: "আগে আপনার পুরো নাম লিখুন।", rbDone: "হয়ে গেছে: {pages}টি পাতা, {size} KB। দেখে নিয়ে ডাউনলোড করুন।", rbFonts: "এই PDF-এর ফন্ট লোড হয়নি। একবার ইন্টারনেট দেখে আবার চেষ্টা করুন।",
+    rbNote: "PDF-এ আসল লেখা থাকে যা বাছাই ও খোঁজা যায়, ইংরেজি, হিন্দি বা বাংলায়। কাগজে যে ভাষায় চান সেই ভাষায় তথ্য লিখুন। সবকিছু আপনার ডিভাইসেই থাকে।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";
