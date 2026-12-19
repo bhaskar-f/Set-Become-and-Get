@@ -2514,3 +2514,14 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 .pe-stage #peCanvas { background: repeating-conic-gradient(#e6e1d6 0 25%, #fff 0 50%) 0 0 / 16px 16px; border: 1px solid #c9c4b8; }
 .pe-stage #peOverlay { position: absolute; inset: 0; touch-action: none; }
 .pe-color i { display: block; width: 18px; height: 18px; border-radius: 50%; border: 1px solid #8a8577; }
+
+/* ---------- File tools: edit PDF text ---------- */
+.te-group { display: flex; flex-direction: column; gap: 6px; }
+.te-group[hidden], .te-box[hidden] { display: none; }
+.te-box { display: flex; flex-direction: column; gap: 10px; }
+.te-box textarea { width: 100%; font-size: 16px; line-height: 1.4; }
+.text-block { position: absolute; box-sizing: border-box; padding: 0; border: 1.5px solid rgba(26, 63, 166, 0.6); border-radius: 2px; background: rgba(26, 63, 166, 0.08); cursor: pointer; }
+.text-block:hover { background: rgba(26, 63, 166, 0.2); }
+.text-block:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
+.text-block.is-selected { border: 2px solid var(--sindoor, #d9480f); background: rgba(217, 72, 15, 0.14); }
+.text-block.is-locked { border-style: dashed; border-color: rgba(0, 0, 0, 0.4); background: rgba(0, 0, 0, 0.06); cursor: help; }

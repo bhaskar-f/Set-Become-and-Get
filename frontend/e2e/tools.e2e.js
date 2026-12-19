@@ -413,6 +413,56 @@ test('edit PDF: page numbers and a watermark', async () => {
   await context.close();
 });
 
+test('edit PDF text: the old words are removed from the file and the new ones are written', async () => {
+  const { context, page } = await watchedPage();
+  const { PDFDocument, StandardFonts, PDFName } = require('pdf-lib');
+  const made = await PDFDocument.create();
+  const font = await made.embedFont(StandardFonts.Helvetica);
+  const sheet = made.addPage([420, 300]);
+  const key = sheet.node.newFontDictionary(font.name, font.ref).decodeText();
+  // Plain (uncompressed) page content, so the test can see the text inside the file.
+  const content = `0.1 0.2 0.6 rg BT /${key} 16 Tf 40 240 Td (Closing date ${CANARY}) Tj ET 0 g BT /${key} 12 Tf 40 190 Td (Keep this line as it is.) Tj ET`;
+  sheet.node.set(PDFName.of('Contents'), made.context.register(made.context.stream(content)));
+  const source = { name: 'notice.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await made.save({ useObjectStreams: false })) };
+  assert.ok(source.buffer.toString('latin1').includes(CANARY));
+  await page.goto(`${base}/tools/edit-pdf-text/`);
+  await upload(page, '#teFile', [source]);
+  await page.waitForSelector('#teStage canvas');
+  await page.waitForSelector('#teStage .text-block');
+  await page.locator('#teStage .text-block', { hasText: '' }).first().click();
+  await page.waitForSelector('#teBox:not([hidden])');
+  assert.ok((await page.inputValue('#teText')).includes(CANARY));
+  await page.fill('#teText', 'Closing date 30 April 2027');
+  await page.click('#teApply');
+  const edited = await downloaded(page, '#teDownload');
+  assert.equal(edited.name, 'notice-edited.pdf');
+  assert.ok(!edited.bytes.toString('latin1').includes(CANARY), 'the old text must be gone from the file');
+  assert.match(await page.textContent('#teStatus'), /old words are removed/);
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const loaded = await pdfjs.getDocument({ data: new Uint8Array(edited.bytes), verbosity: 0 }).promise;
+  const text = (await (await loaded.getPage(1)).getTextContent()).items.map((item) => item.str).join(' ');
+  assert.ok(text.includes('Closing date 30 April 2027') && text.includes('Keep this line as it is.') && !text.includes(CANARY), text);
+  // Undo brings the first version back.
+  await page.click('#teUndo');
+  await page.waitForFunction(() => document.querySelector('#teUndo').disabled);
+  clean(page);
+  await context.close();
+});
+
+test('edit PDF text: a scanned PDF is refused with a reason', async () => {
+  const { context, page } = await watchedPage();
+  const { PDFDocument } = require('pdf-lib');
+  const png = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64'));
+  const scan = await PDFDocument.create();
+  scan.addPage([300, 300]).drawImage(await scan.embedPng(png), { x: 0, y: 0, width: 300, height: 300 });
+  await page.goto(`${base}/tools/edit-pdf-text/`);
+  await upload(page, '#teFile', [{ name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await scan.save()) }]);
+  await page.waitForFunction(() => /scan/i.test(document.querySelector('#teStatus').textContent));
+  assert.ok(await page.locator('#teEditor').isHidden());
+  clean(page);
+  await context.close();
+});
+
 test('hide parts: the hidden text is gone from the file', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/redact-pdf/`);
