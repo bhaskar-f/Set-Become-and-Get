@@ -2581,3 +2581,6 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 .bg-stage-host { display: flex; justify-content: center; margin-top: 16px; }
 .bg-stage-host[hidden] { display: none; }
 .bg-canvas { display: block; width: 100%; max-width: 560px; height: auto; touch-action: none; cursor: crosshair; box-shadow: var(--sheet-shadow, 0 2px 8px rgba(0, 0, 0, 0.2)); }
+.sc-live { margin: 12px 0; }
+.sc-live[hidden] { display: none; }
+.sc-live video { display: block; width: 100%; max-width: 560px; background: #000; }

@@ -111,7 +111,7 @@
       icon: '<path d="M10 6h20l8 8v28H10z"></path><circle cx="23" cy="26" r="6"></circle><path d="M28 31l6 6"></path>',
     },
     {
-      slug: "scan-document", category: "pdf",
+      slug: "scan-document", category: "pdf", uses: ["corners"],
       nameKey: "toolScan", blurbKey: "toolScanBlurb",
       title: "Scan documents to PDF from phone photos, free",
       description: "Photograph pages, set the four corners, and get flat, clean A4 pages in one PDF, in colour or black and white. Free, and your photos never leave your device.",

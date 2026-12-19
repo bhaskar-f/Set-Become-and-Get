@@ -70,7 +70,7 @@ async function cutOut(canvas, onProgress, onThinking) {
   const image = mask.getContext("2d").createImageData(w, h);
   // The faint haze either side of the person is cleared, so a plain background comes out exactly plain.
   for (let i = 0; i < w * h; i++) {
-    image.data[i * 4 + 3] = Math.round(255 * Math.max(0, Math.min(1, (alpha[i] - 0.04) / 0.9)));
+    image.data[i * 4 + 3] = Math.round(255 * Math.max(0, Math.min(1, (alpha[i] - 0.08) / 0.84)));
     image.data[i * 4] = image.data[i * 4 + 1] = image.data[i * 4 + 2] = 0;
   }
   mask.getContext("2d").putImageData(image, 0, 0);
