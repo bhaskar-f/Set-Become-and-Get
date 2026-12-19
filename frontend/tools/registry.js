@@ -95,6 +95,14 @@
       icon: '<path d="M10 6h20l8 8v28H10z"></path><circle cx="20" cy="22" r="3"></circle><path d="M14 36l8-8 5 5 4-4 5 7"></path>',
     },
     {
+      slug: "pdf-viewer", category: "pdf",
+      nameKey: "toolPdfViewer", blurbKey: "toolPdfViewerBlurb",
+      title: "PDF viewer: read, zoom and search a PDF online",
+      description: "Open a PDF in your browser, scroll its pages, zoom, search for a word and open locked PDFs with their password. Free, and the file never leaves your device.",
+      keywords: "pdf viewer online read pdf search in pdf open pdf with password view pdf without app",
+      icon: '<path d="M10 6h20l8 8v28H10z"></path><circle cx="23" cy="26" r="6"></circle><path d="M28 31l6 6"></path>',
+    },
+    {
       slug: "merge-pdf", category: "pdf", legacyHash: "pdf", uses: ["images"],
       nameKey: "toolMergePdf", blurbKey: "toolMergePdfBlurb",
       title: "Merge PDFs and photos into one PDF",

@@ -2550,3 +2550,12 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 .mx-file { display: flex; align-items: center; gap: 6px; }
 .mx-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
 .mx-file .tool-chip { min-width: 44px; padding: 0 10px; }
+
+/* ---------- File tools: PDF viewer ---------- */
+.vw-tools { display: flex; flex-direction: column; gap: 10px; }
+.vw-tools[hidden], .vw-password[hidden], .vw-pages[hidden] { display: none; }
+.vw-password { display: flex; flex-direction: column; gap: 10px; }
+.vw-pages { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 16px; overflow-x: auto; }
+.vw-page { position: relative; flex: none; background: #fff; box-shadow: var(--sheet-shadow, 0 2px 8px rgba(0, 0, 0, 0.2)); line-height: 0; }
+.vw-page canvas { display: block; }
+.vw-hit { position: absolute; background: rgba(255, 213, 0, 0.45); mix-blend-mode: multiply; pointer-events: none; }
