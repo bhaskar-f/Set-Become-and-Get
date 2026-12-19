@@ -357,7 +357,7 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
   per-letter styles inside a block are kept by matching old and new letters, not by a style editor; no kerning in
   new text; a single short line can grow up to its neighbour or the page margin; Noto fonts are not embedded yet
   (needs fontkit plus static Noto files), so Hindi, Bengali and the rupee sign cannot be typed into English PDFs.
-- Next steps (separate pull requests): Word editor.
+- Next steps: the editor items of item 5 are all built; see the Excel and Word editor notes.
 
 ## PDF editor step 2: pictures and shapes (built, in `edit-pdf`)
 
@@ -381,6 +381,14 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
   cell drops the calculation chain and sets `fullCalcOnLoad`, so Excel recalculates when it opens the file.
 - Not yet: inserting or deleting rows and columns in the middle (formulas and merged cells would need shifting),
   adding sheets, formulas typed in the page, formatting changes.
+
+## Word editor (built, `word-editor`)
+
+- Open .docx, change the words of any paragraph in a box (search to find one), save. Worker job `editDocx` patches
+  `word/document.xml`: each `<w:t>` keeps its run (font, size, colour, bold), kept letters stay in their runs, new
+  letters join the neighbouring run, tabs and line breaks are kept or removed as typed. The old words leave the file
+  (tested). Paragraphs in text boxes, headers, footers, pictures and tracked-deleted text are not touched.
+- Not yet: changing formatting, adding or deleting whole paragraphs, tables rows, and pictures.
 
 ## Where to start next (notes of 7 Dec 2026)
 

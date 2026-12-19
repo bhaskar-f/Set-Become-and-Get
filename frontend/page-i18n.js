@@ -1538,6 +1538,30 @@
     xeSaved: "{n}টি বদলসহ সেভ হয়েছে, {size} KB। নিচ থেকে ডাউনলোড করুন।",
     xeNote: "শুধু যে ঘর বদলান সেগুলোই বদলায়: ফরম্যাটিং, চওড়া আর অন্য শিট যেমন ছিল তেমনই থাকে। Excel-এ ফাইল খুললে সূত্রগুলো আবার হিসাব হয়। পুরনো .xls ফাইল এখানে খোলে না; আগে .xlsx হিসেবে সেভ করুন।",
   });
+  Object.assign(D.en, {
+    toolWordEditor: "Word editor", toolWordEditorBlurb: "Change the words of a .docx file and save it",
+    wePickHint: "A .docx file you want to correct, for example a notice, a form or your bio-data.",
+    weLabel: "CHANGE TEXT", weHow: "Choose a file, then change the words in the boxes below.", weSearch: "Find a paragraph",
+    weCount: "{n} paragraphs with text. Change the words in the boxes.", weParaAria: "Paragraph: {text}",
+    weSave: "Save the changed Word file", weDownload: "Download .docx", weSaved: "Saved with {n} changed paragraphs, {size} KB. Download it below.",
+    weNote: "Only the words are changed: the font, size, colour, bold and layout of each paragraph stay as they were. Pictures, headers, footers and text boxes are not shown here and are left as they are. Old .doc files cannot be opened here; save them as .docx first.",
+  });
+  Object.assign(D.hi, {
+    toolWordEditor: "Word एडिटर", toolWordEditorBlurb: ".docx फ़ाइल के शब्द बदलें और सेव करें",
+    wePickHint: "एक .docx फ़ाइल जिसे सुधारना है, जैसे नोटिस, फ़ॉर्म या बायो-डेटा।",
+    weLabel: "टेक्स्ट बदलें", weHow: "फ़ाइल चुनें, फिर नीचे के बॉक्स में शब्द बदलें।", weSearch: "अनुच्छेद खोजें",
+    weCount: "{n} अनुच्छेदों में टेक्स्ट है। बॉक्स में शब्द बदलें।", weParaAria: "अनुच्छेद: {text}",
+    weSave: "बदली हुई Word फ़ाइल सेव करें", weDownload: ".docx डाउनलोड करें", weSaved: "{n} बदले अनुच्छेदों के साथ सेव हुई, {size} KB। नीचे से डाउनलोड करें।",
+    weNote: "केवल शब्द बदलते हैं: हर अनुच्छेद का फ़ॉन्ट, आकार, रंग, बोल्ड और लेआउट जैसा था वैसा रहता है। तस्वीरें, हेडर, फ़ुटर और टेक्स्ट बॉक्स यहाँ नहीं दिखते और जैसे हैं वैसे रहते हैं। पुरानी .doc फ़ाइलें यहाँ नहीं खुलतीं; पहले उन्हें .docx में सेव करें।",
+  });
+  Object.assign(D.bn, {
+    toolWordEditor: "Word এডিটর", toolWordEditorBlurb: ".docx ফাইলের শব্দ বদলে সেভ করুন",
+    wePickHint: "একটি .docx ফাইল যা ঠিক করতে চান, যেমন নোটিস, ফর্ম বা বায়ো-ডেটা।",
+    weLabel: "লেখা বদলান", weHow: "ফাইল বাছুন, তারপর নিচের বাক্সে শব্দ বদলান।", weSearch: "অনুচ্ছেদ খুঁজুন",
+    weCount: "{n}টি অনুচ্ছেদে লেখা আছে। বাক্সে শব্দ বদলান।", weParaAria: "অনুচ্ছেদ: {text}",
+    weSave: "বদলানো Word ফাইল সেভ করুন", weDownload: ".docx ডাউনলোড করুন", weSaved: "{n}টি বদলানো অনুচ্ছেদসহ সেভ হয়েছে, {size} KB। নিচ থেকে ডাউনলোড করুন।",
+    weNote: "শুধু শব্দ বদলায়: প্রতিটি অনুচ্ছেদের ফন্ট, মাপ, রং, বোল্ড আর লেআউট যেমন ছিল তেমনই থাকে। ছবি, হেডার, ফুটার ও টেক্সট বক্স এখানে দেখানো হয় না, যেমন আছে তেমনই থাকে। পুরনো .doc ফাইল এখানে খোলে না; আগে .docx হিসেবে সেভ করুন।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";

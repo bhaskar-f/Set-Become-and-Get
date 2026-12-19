@@ -183,6 +183,14 @@
       icon: '<path d="M10 6h20l8 8v28H10z"></path><path d="M15 20l3 12 3-9 3 9 3-12"></path>',
     },
     {
+      slug: "word-editor", category: "office",
+      nameKey: "toolWordEditor", blurbKey: "toolWordEditorBlurb",
+      title: "Edit a Word (.docx) file online and save it",
+      description: "Change the words of a Word (.docx) file and save it again with the fonts, colours and layout kept. Free, and the file never leaves your device.",
+      keywords: "word editor online edit docx edit word document online free change text in docx edit bio-data",
+      icon: '<path d="M10 6h20l8 8v28H10z"></path><path d="M15 20l3 12 3-9 3 9 3-12"></path><path d="M26 38l2-5 8-8 3 3-8 8z"></path>',
+    },
+    {
       slug: "excel-viewer", category: "office",
       nameKey: "toolExcelViewer", blurbKey: "toolExcelViewerBlurb",
       title: "Open an Excel or CSV file and search it",

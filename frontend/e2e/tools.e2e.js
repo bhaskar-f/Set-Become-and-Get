@@ -495,6 +495,28 @@ test('excel editor: a cell is changed and the saved file has the new value and n
   await context.close();
 });
 
+test('word editor: words are changed, the look stays, the old words are gone', async () => {
+  const { context, page } = await watchedPage();
+  const { makeDocx } = require('./fixtures/make-docx.js');
+  const office = require('../tools/workers/office-ops.js');
+  await page.goto(`${base}/tools/word-editor/`);
+  await upload(page, '#weFile', [{ name: 'notice.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: makeDocx() }]);
+  await page.waitForSelector('#weList .we-text');
+  await page.fill('#weSearchBox', 'recruitment');
+  await page.waitForFunction(() => document.querySelectorAll('#weList .we-text').length === 1);
+  await page.fill('#weList .we-text', 'Recruitment Notice 2027');
+  await page.waitForFunction(() => !document.querySelector('#weSave').disabled);
+  await page.click('#weSave');
+  const saved = await downloaded(page, '#weDownload');
+  assert.equal(saved.name, 'notice-edited.docx');
+  const text = office.docxText(new Uint8Array(saved.bytes)).text;
+  assert.ok(text.includes('Recruitment Notice 2027') && !text.includes('2026') && text.includes('Clerk'), text);
+  const xml = Buffer.from(require('fflate').unzipSync(new Uint8Array(saved.bytes))['word/document.xml']).toString('utf8');
+  assert.ok(xml.includes('Heading1') && xml.includes('w:jc'), 'the paragraph style stays');
+  clean(page);
+  await context.close();
+});
+
 test('edit PDF text: the old words are removed from the file and the new ones are written', async () => {
   const { context, page } = await watchedPage();
   const { PDFDocument, StandardFonts, PDFName } = require('pdf-lib');

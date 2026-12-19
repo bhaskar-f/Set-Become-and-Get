@@ -56,6 +56,143 @@ function paragraphsOf(xml) {
   });
 }
 
+
+/* ---------- Changing the text of a .docx in place ---------- */
+// The file's own XML is patched: each run keeps its font, size, colour and bold or italic. Letters you keep stay in
+// their runs; new letters join the run next to them; removed letters leave the file. Paragraphs inside text boxes,
+// headers and footers are not changed.
+function matchChars(before, after) {
+  const n = before.length, m = after.length;
+  const source = new Array(m).fill(-1);
+  if (n * m > 4e6) {
+    let head = 0;
+    while (head < n && head < m && before[head] === after[head]) head++;
+    let tail = 0;
+    while (tail < n - head && tail < m - head && before[n - 1 - tail] === after[m - 1 - tail]) tail++;
+    for (let k = 0; k < head; k++) source[k] = k;
+    for (let k = 0; k < tail; k++) source[m - 1 - k] = n - 1 - k;
+    return source;
+  }
+  const width = m + 1;
+  const table = new Uint16Array((n + 1) * width);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) table[i * width + j] = before[i] === after[j] ? table[(i + 1) * width + j + 1] + 1 : Math.max(table[(i + 1) * width + j], table[i * width + j + 1]);
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (before[i] === after[j]) { source[j] = i; i++; j++; } else if (table[(i + 1) * width + j] >= table[i * width + j + 1]) i++; else j++;
+  }
+  return source;
+}
+// Top-level paragraphs of the body, in order: { start, end } (end is after </w:p>), nested ones (text boxes) left out.
+function topParagraphs(xml) {
+  const list = [];
+  let depth = 0, start = -1;
+  for (const match of xml.matchAll(/<w:p\b[^>]*?(\/)?>|<\/w:p>/g)) {
+    if (match[0] === '</w:p>') { depth--; if (depth === 0) list.push({ start, end: match.index + match[0].length, empty: false }); continue; }
+    if (match[1]) { if (depth === 0) list.push({ start: match.index, end: match.index + match[0].length, empty: true }); continue; }
+    if (depth === 0) start = match.index;
+    depth++;
+  }
+  return list;
+}
+// The pieces of a paragraph that hold text, tabs or line breaks, outside nested paragraphs and deleted text.
+function paragraphUnits(xml, paragraph) {
+  const inner = xml.slice(paragraph.start, paragraph.end);
+  const skip = [];
+  let depth = 0, from = 0;
+  for (const match of inner.matchAll(/<w:p\b[^>]*?(\/)?>|<\/w:p>/g)) {
+    if (match[0] === '</w:p>') { depth--; if (depth === 1) skip.push([from, match.index + match[0].length]); continue; }
+    if (match[1]) { if (depth === 1) skip.push([match.index, match.index + match[0].length]); continue; }
+    depth++;
+    if (depth === 2) from = match.index;
+  }
+  for (const match of inner.matchAll(/<w:(?:del|moveFrom)\b[^>]*>[\s\S]*?<\/w:(?:del|moveFrom)>/g)) skip.push([match.index, match.index + match[0].length]);
+  const units = [];
+  for (const match of inner.matchAll(/<w:t\b[^>]*?(?:\/>|>([\s\S]*?)<\/w:t>)|<w:tab\s*\/>|<w:(?:br|cr)\s*\/>/g)) {
+    if (skip.some(([a, b]) => match.index >= a && match.index < b)) continue;
+    const kind = match[0].startsWith('<w:t ') || match[0].startsWith('<w:t>') ? 't' : match[0].startsWith('<w:tab') ? 'tab' : 'br';
+    if (match[0].startsWith('<w:tbl') || match[0].startsWith('<w:tc')) continue;
+    units.push({ kind, start: paragraph.start + match.index, end: paragraph.start + match.index + match[0].length, text: kind === 't' ? decode(match[1] || '') : kind === 'tab' ? '\t' : '\n' });
+  }
+  return units;
+}
+const unitText = (units) => units.map((unit) => unit.text).join('');
+function docxParagraphs(bytes) {
+  const files = openZip(bytes);
+  const xml = xmlFile(files, 'word/document.xml');
+  if (xml === null) throw new ToolError('notWord');
+  const out = [];
+  topParagraphs(xml).forEach((paragraph, index) => {
+    if (paragraph.empty) return;
+    const text = unitText(paragraphUnits(xml, paragraph));
+    if (text.trim()) out.push({ index, text });
+  });
+  return { paragraphs: out };
+}
+const wtElement = (text) => `<w:t xml:space="preserve">${encode(text)}</w:t>`;
+// Text with tabs and line breaks as the elements Word uses.
+const textElements = (text) => text.split(/(\t|\n)/).map((part) => (part === '\t' ? '<w:tab/>' : part === '\n' ? '<w:br/>' : part ? wtElement(part) : '')).join('');
+function rewriteParagraph(xml, paragraph, newText) {
+  const units = paragraphUnits(xml, paragraph);
+  const before = [...unitText(units)];
+  const after = [...String(newText).replace(/\r\n?/g, '\n')];
+  const source = matchChars(before, after);
+  // Which unit each old letter belongs to.
+  const owner = [];
+  units.forEach((unit, index) => { for (let k = 0; k < [...unit.text].length; k++) owner.push(index); });
+  const keptOld = new Set(source.filter((value) => value >= 0));
+  const textUnits = units.map((unit, index) => (unit.kind === 't' ? index : -1)).filter((index) => index >= 0);
+  const assigned = units.map(() => []);
+  let lastUnit = -1;
+  const pending = [];
+  const nearest = (from) => {
+    for (let k = from; k >= 0; k--) if (source[k] >= 0 && units[owner[source[k]]].kind === 't') return owner[source[k]];
+    for (let k = from; k < source.length; k++) if (source[k] >= 0 && units[owner[source[k]]].kind === 't') return owner[source[k]];
+    return textUnits.length ? textUnits[0] : -1;
+  };
+  after.forEach((char, j) => {
+    if (source[j] >= 0) {
+      const unit = owner[source[j]];
+      if (units[unit].kind === 't') assigned[unit].push(char);
+      lastUnit = unit;
+    } else {
+      const unit = nearest(j);
+      if (unit >= 0) assigned[unit].push(char); else pending.push(char);
+    }
+  });
+  // Rebuild from the end so the offsets stay right.
+  const edits = [];
+  units.forEach((unit, index) => {
+    if (unit.kind === 't') edits.push({ start: unit.start, end: unit.end, text: assigned[index].length ? textElements(assigned[index].join('')) : '' });
+    else {
+      const first = units.slice(0, index).reduce((sum, item) => sum + [...item.text].length, 0);
+      if (!keptOld.has(first)) edits.push({ start: unit.start, end: unit.end, text: '' });
+    }
+  });
+  let text = xml;
+  if (pending.length) {
+    const close = paragraph.end - '</w:p>'.length;
+    edits.push({ start: close, end: close, text: `<w:r>${textElements(pending.join(''))}</w:r>` });
+  }
+  for (const edit of edits.sort((a, b) => b.start - a.start)) text = text.slice(0, edit.start) + edit.text + text.slice(edit.end);
+  void lastUnit;
+  return text;
+}
+function editDocx(bytes, { edits }) {
+  const files = openZip(bytes);
+  let xml = xmlFile(files, 'word/document.xml');
+  if (xml === null) throw new ToolError('notWord');
+  const paragraphs = topParagraphs(xml);
+  const byIndex = new Map();
+  for (const edit of edits) {
+    if (!paragraphs[edit.index] || paragraphs[edit.index].empty) throw new ToolError('range');
+    byIndex.set(edit.index, edit.text);
+  }
+  // From the last paragraph to the first, so earlier offsets do not move.
+  for (const index of [...byIndex.keys()].sort((a, b) => b - a)) xml = rewriteParagraph(xml, topParagraphs(xml)[index], byIndex.get(index));
+  files['word/document.xml'] = strToU8(xml);
+  return { bytes: zipSync(files, { level: 6 }) };
+}
+
 /* ---------- Excel (.xlsx) ---------- */
 // "B12" → column 1 (0-based)
 const columnIndex = (ref) => {
@@ -328,6 +465,8 @@ function writeCsv(rows) {
 /* ---------- Jobs the worker runs ---------- */
 const ops = {
   docx(bytes) { return docxText(bytes); },
+  docxParagraphs(bytes) { return docxParagraphs(bytes); },
+  editDocx(bytes, args) { return editDocx(bytes, args); },
   // The document as styled paragraphs, tables and pictures, for drawing pages.
   docModel(bytes) { return docxModel(bytes); },
   // kind: "xlsx" or "csv"; returns sheets of rows.
@@ -340,4 +479,4 @@ const ops = {
   editXlsx(bytes, args) { return editXlsx(bytes, args); },
 };
 
-module.exports = { editXlsx, ops, docxText, docxModel, readXlsx, writeXlsx, readCsv, writeCsv, serialToDate, columnName, ToolError };
+module.exports = { editXlsx, editDocx, docxParagraphs, ops, docxText, docxModel, readXlsx, writeXlsx, readCsv, writeCsv, serialToDate, columnName, ToolError };

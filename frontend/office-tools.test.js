@@ -137,3 +137,33 @@ test('xlsx editing patches cells in place: styles stay, old text leaves the file
   assert.ok(strFromU8(files2['xl/workbook.xml']).includes('fullCalcOnLoad="1"'));
   assert.throws(() => editXlsx(source, { edits: [{ sheet: 3, row: 0, col: 0, value: 'x' }] }), { code: 'range' });
 });
+
+test('docx editing keeps run formatting, tabs and other paragraphs, and removes the old words', () => {
+  const { editDocx, docxParagraphs } = require('./tools/workers/office-ops.js');
+  const { unzipSync, strFromU8 } = require('fflate');
+  const body = `<w:document><w:body>
+    <w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>NOTICE</w:t></w:r></w:p>
+    <w:p><w:r><w:t xml:space="preserve">Last date is </w:t></w:r><w:r><w:rPr><w:b/><w:color w:val="FF0000"/></w:rPr><w:t>SECRET-12 March</w:t></w:r><w:r><w:t xml:space="preserve"> for all.</w:t></w:r></w:p>
+    <w:p><w:r><w:t>Name</w:t><w:tab/><w:t>Roll</w:t></w:r></w:p>
+    <w:p><w:r><w:t>inside box</w:t><w:drawing><w:txbxContent><w:p><w:r><w:t>boxed text</w:t></w:r></w:p></w:txbxContent></w:drawing></w:r></w:p>
+    <w:p/>
+    <w:tbl><w:tr><w:tc><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+  </w:body></w:document>`;
+  const source = zip({ 'word/document.xml': body, 'word/header1.xml': '<w:hdr><w:p><w:r><w:t>Header</w:t></w:r></w:p></w:hdr>' });
+  const listed = docxParagraphs(source).paragraphs;
+  assert.deepEqual(listed.map((item) => item.text), ['NOTICE', 'Last date is SECRET-12 March for all.', 'Name\tRoll', 'inside box', 'Cell']);
+  const result = editDocx(source, { edits: [
+    { index: listed[1].index, text: 'Last date is 30 April for all candidates.' },
+    { index: listed[2].index, text: 'Name\tRoll no.' },
+  ] });
+  const out = strFromU8(unzipSync(result.bytes)['word/document.xml']);
+  assert.ok(!out.includes('SECRET'), 'old words are gone');
+  assert.match(out, /<w:rPr><w:b\/><w:color w:val="FF0000"\/><\/w:rPr><w:t xml:space="preserve"> April<\/w:t>/, 'the red bold run keeps its look');
+  assert.ok(out.includes('boxed text') && out.includes('Header') === false);
+  assert.equal(docxParagraphs(result.bytes).paragraphs[1].text, 'Last date is 30 April for all candidates.');
+  assert.equal(docxParagraphs(result.bytes).paragraphs[2].text, 'Name\tRoll no.');
+  assert.throws(() => editDocx(source, { edits: [{ index: 99, text: 'x' }] }), { code: 'range' });
+  // Deleting a tab removes it; typing a tab adds one.
+  const tabs = editDocx(source, { edits: [{ index: listed[2].index, text: 'NameRoll' }] });
+  assert.equal(docxParagraphs(tabs.bytes).paragraphs.find((item) => item.text.startsWith('Name')).text, 'NameRoll');
+});
