@@ -2609,3 +2609,4 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 .wc-list div { border: 1px solid var(--rule, #ccc); padding: 8px 10px; }
 .wc-list dt { font-size: 0.85rem; opacity: 0.75; }
 .wc-list dd { margin: 2px 0 0; font-size: 1.3rem; font-weight: 700; }
+.mc-result { margin: 8px 0 0; font-size: 1.25rem; font-weight: 700; min-height: 1.6em; }

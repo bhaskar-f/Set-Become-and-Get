@@ -1,0 +1,18 @@
+      <section class="tool-panel" id="panel-text-to-pdf">
+        <div class="tool-work">
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="ttpLabel">YOUR TEXT</span>
+            <label class="tool-field"><span data-t="ttpTitle">Heading (optional)</span><input id="ttpTitleBox" type="text" maxlength="200" /></label>
+            <label class="tool-field"><span data-t="ttpText">Type or paste your text</span><textarea id="ttpBox" rows="12" spellcheck="false"></textarea></label>
+            <div class="tool-chips" role="group" data-t-aria="ttpSizeLabel">
+              <button type="button" class="tool-chip" data-ttp-size="11" aria-pressed="false" data-t="peSmall">Small</button>
+              <button type="button" class="tool-chip" data-ttp-size="12" aria-pressed="true" data-t="peMedium">Medium</button>
+              <button type="button" class="tool-chip" data-ttp-size="14" aria-pressed="false" data-t="peLarge">Large</button>
+            </div>
+            <button type="button" class="tool-action" id="ttpRun" disabled data-t="ttpRun">Make PDF</button>
+            <p id="ttpStatus"></p>
+            <a class="tool-download" id="ttpDownload" download hidden data-t="downloadPdf">Download PDF</a>
+          </section>
+        </div>
+        <p class="tool-note" data-t="ttpNote">The PDF has real text you can select and search, on A4 pages, in English, Hindi and Bengali. Good for a leave letter or an application. Copying Hindi or Bengali out of a PDF can reorder some letters in a few PDF readers; the words are stored in the right order for search.</p>
+      </section>

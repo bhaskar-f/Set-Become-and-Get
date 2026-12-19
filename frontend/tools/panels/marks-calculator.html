@@ -1,0 +1,26 @@
+      <section class="tool-panel" id="panel-marks-calculator">
+        <div class="tool-work">
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="mcSubjects">MARKS TO PERCENTAGE</span>
+            <div class="tool-numbers">
+              <label class="tool-field"><span data-t="mcObtained">Marks you got</span><input id="mcObtained" type="number" min="0" step="any" inputmode="decimal" /></label>
+              <label class="tool-field"><span data-t="mcTotal">Out of</span><input id="mcTotal" type="number" min="1" step="any" inputmode="decimal" /></label>
+            </div>
+            <p class="mc-result" id="mcMarksOut"></p>
+          </section>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="mcCgpaLabel">CGPA TO PERCENTAGE</span>
+            <div class="tool-numbers">
+              <label class="tool-field"><span data-t="mcCgpa">Your CGPA</span><input id="mcCgpa" type="number" min="0" step="any" inputmode="decimal" /></label>
+              <label class="tool-field"><span data-t="mcMultiplier">Multiply by (CBSE uses 9.5)</span><input id="mcMultiplier" type="number" min="0.1" step="any" value="9.5" inputmode="decimal" /></label>
+            </div>
+            <p class="mc-result" id="mcCgpaOut"></p>
+          </section>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="mcPercentLabel">PERCENTAGE TO CGPA</span>
+            <label class="tool-field"><span data-t="mcPercent">Your percentage</span><input id="mcPercent" type="number" min="0" max="100" step="any" inputmode="decimal" /></label>
+            <p class="mc-result" id="mcPercentOut"></p>
+          </section>
+        </div>
+        <p class="tool-note" data-t="mcNote">CBSE's rule is CGPA × 9.5. Some boards and universities use another number (often 10 or 9.5): check your institution's notice and change the multiplier. The first calculator uses the division most boards use: 60% and above first, 45% to 59% second, 33% to 44% third.</p>
+      </section>
