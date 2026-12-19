@@ -470,6 +470,31 @@ test('edit PDF: blank pages and pages of another PDF are added', async () => {
   await context.close();
 });
 
+test('excel editor: a cell is changed and the saved file has the new value and not the old one', async () => {
+  const { context, page } = await watchedPage();
+  const office = require('../tools/workers/office-ops.js');
+  const source = Buffer.from(office.writeXlsx([{ name: 'Fees', rows: [['Name', 'Roll'], [`Asha ${CANARY}`, '0071'], ['Ravi', '0072']] }]));
+  await page.goto(`${base}/tools/excel-editor/`);
+  await upload(page, '#xeFile', [{ name: 'fees.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: source }]);
+  await page.waitForSelector('#xeGrid .xe-cell');
+  await page.click('#xeGrid .xe-cell[data-r="1"][data-c="0"]');
+  assert.equal(await page.inputValue('#xeValue'), `Asha ${CANARY}`);
+  await page.fill('#xeValue', 'Asha Devi');
+  await page.press('#xeValue', 'Enter');
+  await page.click('#xeAddRow');
+  await page.fill('#xeValue', 'Meena');
+  await page.press('#xeValue', 'Enter');
+  await page.click('#xeSave');
+  const saved = await downloaded(page, '#xeDownload');
+  assert.equal(saved.name, 'fees-edited.xlsx');
+  const sheet = office.readXlsx(new Uint8Array(saved.bytes)).sheets[0];
+  assert.deepEqual(sheet.rows, [['Name', 'Roll'], ['Asha Devi', '0071'], ['Ravi', '0072'], ['Meena']]);
+  const text = Object.values(require('fflate').unzipSync(new Uint8Array(saved.bytes))).map((file) => Buffer.from(file).toString('utf8')).join('');
+  assert.ok(!text.includes(CANARY), 'the old text is gone from the file');
+  clean(page);
+  await context.close();
+});
+
 test('edit PDF text: the old words are removed from the file and the new ones are written', async () => {
   const { context, page } = await watchedPage();
   const { PDFDocument, StandardFonts, PDFName } = require('pdf-lib');

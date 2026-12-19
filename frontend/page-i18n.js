@@ -1508,6 +1508,36 @@
     editPagesCount: "কতগুলো", editPagesSize: "মাপ", editPagesSame: "এই পাতার মতো", editPagesA4P: "A4 সোজা", editPagesA4L: "A4 আড়াআড়ি", editPagesPick: "যে PDF থেকে পাতা নেবেন সেটি বাছুন",
     editAddPages: "পাতা যোগ করুন", editPagesDone: "{n}টি পাতা যোগ হয়েছে।", editPagesDoneOne: "১টি পাতা যোগ হয়েছে।",
   });
+  Object.assign(D.en, {
+    toolExcelEditor: "Excel editor", toolExcelEditorBlurb: "Change cells of an Excel or CSV file and save it",
+    xePickHint: "A .xlsx or .csv file you want to correct, for example a fee list or a roll list.",
+    xeLabel: "CHANGE CELLS", xeHow: "Choose a file, tap a cell, type the new value and tap Set.",
+    xeValueAria: "New value of the chosen cell", xeSet: "Set", xeClear: "Clear cell", xeAddRow: "Add a row at the end", xeUndo: "Undo last change",
+    xeSave: "Save the changed file", xeDownload: "Download file",
+    xeRows: "{n} rows, {cols} columns. Tap a cell to change it.", xeChanged: "Changes so far: {n}.",
+    xeSaved: "Saved with {n} changes, {size} KB. Download it below.",
+    xeNote: "Only the cells you change are touched: formatting, widths and other sheets stay as they are. Formulas are worked out again when you open the file in Excel. Old .xls files cannot be opened here; save them as .xlsx first.",
+  });
+  Object.assign(D.hi, {
+    toolExcelEditor: "Excel एडिटर", toolExcelEditorBlurb: "Excel या CSV के सेल बदलें और सेव करें",
+    xePickHint: "एक .xlsx या .csv फ़ाइल जिसे सुधारना है, जैसे फ़ीस की सूची या रोल सूची।",
+    xeLabel: "सेल बदलें", xeHow: "फ़ाइल चुनें, कोई सेल टैप करें, नया मान लिखें और \"सेट\" दबाएँ।",
+    xeValueAria: "चुने हुए सेल का नया मान", xeSet: "सेट", xeClear: "सेल खाली करें", xeAddRow: "अंत में पंक्ति जोड़ें", xeUndo: "पिछला बदलाव वापस लें",
+    xeSave: "बदली हुई फ़ाइल सेव करें", xeDownload: "फ़ाइल डाउनलोड करें",
+    xeRows: "{n} पंक्तियाँ, {cols} कॉलम। बदलने के लिए सेल टैप करें।", xeChanged: "अब तक बदलाव: {n}।",
+    xeSaved: "{n} बदलावों के साथ सेव हुई, {size} KB। नीचे से डाउनलोड करें।",
+    xeNote: "केवल वही सेल बदलते हैं जो आप बदलें: फ़ॉर्मेटिंग, चौड़ाई और दूसरी शीट जैसी की तैसी रहती हैं। Excel में फ़ाइल खोलने पर सूत्र (फ़ॉर्मूला) फिर से गिने जाते हैं। पुरानी .xls फ़ाइलें यहाँ नहीं खुलतीं; पहले उन्हें .xlsx में सेव करें।",
+  });
+  Object.assign(D.bn, {
+    toolExcelEditor: "Excel এডিটর", toolExcelEditorBlurb: "Excel বা CSV-র ঘর বদলে সেভ করুন",
+    xePickHint: "একটি .xlsx বা .csv ফাইল যা ঠিক করতে চান, যেমন ফি-র তালিকা বা রোল তালিকা।",
+    xeLabel: "ঘর বদলান", xeHow: "ফাইল বাছুন, একটি ঘরে চাপুন, নতুন মান লিখুন আর \"সেট\" চাপুন।",
+    xeValueAria: "বাছা ঘরের নতুন মান", xeSet: "সেট", xeClear: "ঘর খালি করুন", xeAddRow: "শেষে সারি যোগ করুন", xeUndo: "শেষ বদল ফেরান",
+    xeSave: "বদলানো ফাইল সেভ করুন", xeDownload: "ফাইল ডাউনলোড করুন",
+    xeRows: "{n}টি সারি, {cols}টি কলাম। বদলাতে ঘরে চাপুন।", xeChanged: "এ পর্যন্ত বদল: {n}।",
+    xeSaved: "{n}টি বদলসহ সেভ হয়েছে, {size} KB। নিচ থেকে ডাউনলোড করুন।",
+    xeNote: "শুধু যে ঘর বদলান সেগুলোই বদলায়: ফরম্যাটিং, চওড়া আর অন্য শিট যেমন ছিল তেমনই থাকে। Excel-এ ফাইল খুললে সূত্রগুলো আবার হিসাব হয়। পুরনো .xls ফাইল এখানে খোলে না; আগে .xlsx হিসেবে সেভ করুন।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";

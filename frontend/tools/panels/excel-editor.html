@@ -1,0 +1,34 @@
+      <section class="tool-panel" id="panel-excel-editor">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="xeFile" type="file" accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="visually-hidden" />
+            <span class="tool-drop-empty" id="xeEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="36" height="32" rx="2"></rect><path d="M6 18h36M6 28h36M18 8v32M30 8v32"></path><path d="M26 36l2-6 9-9 4 4-9 9z"></path></svg>
+              <strong data-t="sheetPick">Choose an Excel or CSV file</strong>
+              <span data-t="xePickHint">A .xlsx or .csv file you want to correct, for example a fee list or a roll list.</span>
+            </span>
+            <span class="tool-drop-info" id="xeInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="xeLabel">CHANGE CELLS</span>
+            <label class="tool-field" id="xeSheetField" hidden><span data-t="sheetChoose">Sheet</span><select id="xeSheet"></select></label>
+            <p class="tool-waiting" id="xeSummary" data-t="xeHow">Choose a file, tap a cell, type the new value and tap Set.</p>
+            <div class="xe-bar" id="xeBar" hidden>
+              <strong id="xeRef">A1</strong>
+              <input id="xeValue" type="text" autocomplete="off" data-t-aria="xeValueAria" />
+              <button type="button" class="tool-action" id="xeSet" data-t="xeSet">Set</button>
+              <button type="button" class="tool-chip" id="xeClear" data-t="xeClear">Clear cell</button>
+            </div>
+            <div class="page-actions">
+              <button type="button" class="tool-chip" id="xeAddRow" disabled data-t="xeAddRow">Add a row at the end</button>
+              <button type="button" class="tool-chip" id="xeUndo" disabled data-t="xeUndo">Undo last change</button>
+            </div>
+            <p id="xeStatus"></p>
+            <button type="button" class="tool-action" id="xeSave" disabled data-t="xeSave">Save the changed file</button>
+            <a class="tool-download" id="xeDownload" download hidden data-t="xeDownload">Download file</a>
+          </section>
+        </div>
+        <div class="office-table-wrap xe-grid" id="xeGrid" hidden></div>
+        <button type="button" class="tool-chip" id="xeMore" hidden data-t="viewerMore">Show more rows</button>
+        <p class="tool-note" data-t="xeNote">Only the cells you change are touched: formatting, widths and other sheets stay as they are. Formulas are worked out again when you open the file in Excel. Old .xls files cannot be opened here; save them as .xlsx first.</p>
+      </section>

@@ -2528,3 +2528,12 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 
 /* ---------- File tools: shapes on a PDF page ---------- */
 .page-stage-shapes .page-box { background: rgba(217, 72, 15, 0.12); border: 2px dashed var(--sindoor, #d9480f); }
+
+/* ---------- File tools: Excel editor ---------- */
+.xe-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.xe-bar[hidden] { display: none; }
+.xe-bar input { flex: 1 1 140px; min-width: 0; font-size: 16px; min-height: 44px; padding: 0 10px; border: 1.5px solid var(--ink); border-radius: 8px; background: #fff; }
+.xe-cell { cursor: cell; min-width: 64px; }
+.xe-cell:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.xe-cell.is-edited { background: #fff3c4; }
+.xe-cell.is-selected { outline: 2px solid var(--sindoor, #d9480f); outline-offset: -2px; }
