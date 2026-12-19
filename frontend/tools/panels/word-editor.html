@@ -1,0 +1,24 @@
+      <section class="tool-panel" id="panel-word-editor">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="weFile" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden" />
+            <span class="tool-drop-empty" id="weEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><path d="M15 20l3 12 3-9 3 9 3-12"></path><path d="M26 38l2-5 8-8 3 3-8 8z"></path></svg>
+              <strong data-t="wordPick">Choose a Word file</strong>
+              <span data-t="wePickHint">A .docx file you want to correct, for example a notice, a form or your bio-data.</span>
+            </span>
+            <span class="tool-drop-info" id="weInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="weLabel">CHANGE TEXT</span>
+            <p class="tool-waiting" id="weSummary" data-t="weHow">Choose a file, then change the words in the boxes below.</p>
+            <label class="tool-field"><span data-t="weSearch">Find a paragraph</span><input id="weSearchBox" type="search" autocomplete="off" disabled /></label>
+            <p id="weStatus"></p>
+            <button type="button" class="tool-action" id="weSave" disabled data-t="weSave">Save the changed Word file</button>
+            <a class="tool-download" id="weDownload" download hidden data-t="weDownload">Download .docx</a>
+          </section>
+        </div>
+        <div class="we-list" id="weList" hidden></div>
+        <button type="button" class="tool-chip" id="weMore" hidden data-t="viewerMore">Show more rows</button>
+        <p class="tool-note" data-t="weNote">Only the words are changed: the font, size, colour, bold and layout of each paragraph stay as they were. Pictures, headers, footers and text boxes are not shown here and are left as they are. Old .doc files cannot be opened here; save them as .docx first.</p>
+      </section>

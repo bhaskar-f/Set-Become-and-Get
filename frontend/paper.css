@@ -2537,3 +2537,10 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 .xe-cell:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 .xe-cell.is-edited { background: #fff3c4; }
 .xe-cell.is-selected { outline: 2px solid var(--sindoor, #d9480f); outline-offset: -2px; }
+
+/* ---------- File tools: Word editor ---------- */
+.we-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.we-list[hidden] { display: none; }
+.we-card { border: 1.5px solid var(--rule); border-radius: 8px; background: #fff; padding: 4px; }
+.we-card.is-edited { border-color: var(--sindoor, #d9480f); background: #fff8f0; }
+.we-text { width: 100%; box-sizing: border-box; border: 0; background: transparent; font: 16px/1.45 var(--font-body, inherit); padding: 8px; resize: vertical; }
