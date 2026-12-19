@@ -1,0 +1,21 @@
+      <section class="tool-panel" id="panel-repair-pdf">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="repFile" type="file" accept="application/pdf,.pdf" class="visually-hidden" />
+            <span class="tool-drop-empty" id="repEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><path d="M18 30l5-5 3 3 6-7"></path></svg>
+              <strong data-t="repPick">Choose a PDF that will not open</strong>
+              <span data-t="repPickHint">For files that say damaged, corrupt or cannot be opened.</span>
+            </span>
+            <span class="tool-drop-info" id="repInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="repLabel">REPAIR</span>
+            <p class="tool-waiting" id="repSummary" data-t="repHow">Choose the file, then tap Repair PDF.</p>
+            <button type="button" class="tool-action" id="repRun" disabled data-t="repRun">Repair PDF</button>
+            <p id="repStatus"></p>
+            <a class="tool-download" id="repDownload" download hidden data-t="downloadPdf">Download PDF</a>
+          </section>
+        </div>
+        <p class="tool-note" data-t="repNote">This reads the whole file for its pages and writes them again with a fresh index. It helps with cut-off downloads and broken indexes. It cannot bring back pages whose data is lost, and it does not open locked files.</p>
+      </section>

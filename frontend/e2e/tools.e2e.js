@@ -1126,6 +1126,41 @@ test('crop PDF, PDF details and pictures from a PDF work on a real file', async 
   await context.close();
 });
 
+test('repair PDF fixes a cut-off file, and compare PDF shows the changed words', async () => {
+  const { context, page } = await watchedPage();
+  const { PDFDocument: Doc, StandardFonts: Fonts } = require('pdf-lib');
+  const make = async (lines) => {
+    const doc = await Doc.create();
+    const font = await doc.embedFont(Fonts.Helvetica);
+    for (const line of lines) doc.addPage([400, 200]).drawText(line, { x: 20, y: 100, size: 14, font });
+    return Buffer.from(await doc.save({ useObjectStreams: false }));
+  };
+  const older = await make(['Last date is 5 March 2026', 'Fee is 100 rupees']);
+  const newer = await make(['Last date is 12 March 2026', 'Fee is 100 rupees']);
+  // Repair: the end of the file (table and end marker) is missing.
+  const text = older.toString('latin1');
+  const broken = Buffer.from(text.slice(0, text.lastIndexOf('xref')), 'latin1');
+  await page.goto(`${base}/tools/repair-pdf/`);
+  await upload(page, '#repFile', [{ name: 'cut.pdf', mimeType: 'application/pdf', buffer: broken }]);
+  await page.waitForFunction(() => !document.querySelector('#repRun').disabled);
+  await page.click('#repRun');
+  const fixed = await downloaded(page, '#repDownload');
+  assert.equal(fixed.name, 'cut-repaired.pdf');
+  assert.equal((await PDFDocument.load(fixed.bytes)).getPageCount(), 2);
+  // Compare.
+  await page.goto(`${base}/tools/compare-pdf/`);
+  await upload(page, '#cmpA', [{ name: 'old.pdf', mimeType: 'application/pdf', buffer: older }]);
+  await upload(page, '#cmpB', [{ name: 'new.pdf', mimeType: 'application/pdf', buffer: newer }]);
+  await page.click('#cmpRun');
+  await page.waitForSelector('#cmpPages .cmp-page');
+  assert.equal(await page.locator('#cmpPages .cmp-page').count(), 1);
+  assert.equal(await page.textContent('#cmpPages del'), '5');
+  assert.equal(await page.textContent('#cmpPages ins'), '12');
+  assert.match(await page.textContent('#cmpSummary'), /1 pages? differ/);
+  clean(page);
+  await context.close();
+});
+
 test('old /tools/#tab links open the tool page', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/#compress`);

@@ -1,0 +1,24 @@
+      <section class="tool-panel" id="panel-compare-pdf">
+        <div class="tool-work">
+          <div class="tool-drops">
+            <label class="tool-drop tool-drop-small">
+              <input id="cmpA" type="file" accept="application/pdf" class="visually-hidden" />
+              <span class="tool-drop-empty" id="cmpAEmpty"><strong data-t="cmpOld">Older version</strong><span data-t="cmpPickHint">Choose a PDF.</span></span>
+              <span class="tool-drop-info" id="cmpAInfo" hidden></span>
+            </label>
+            <label class="tool-drop tool-drop-small">
+              <input id="cmpB" type="file" accept="application/pdf" class="visually-hidden" />
+              <span class="tool-drop-empty" id="cmpBEmpty"><strong data-t="cmpNew">Newer version</strong><span data-t="cmpPickHint">Choose a PDF.</span></span>
+              <span class="tool-drop-info" id="cmpBInfo" hidden></span>
+            </label>
+          </div>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="cmpLabel">DIFFERENCES</span>
+            <p class="tool-waiting" id="cmpSummary" data-t="cmpHow">Choose both files, then tap Compare.</p>
+            <button type="button" class="tool-action" id="cmpRun" disabled data-t="cmpRun">Compare</button>
+            <p id="cmpStatus"></p>
+          </section>
+        </div>
+        <div class="cmp-pages" id="cmpPages"></div>
+        <p class="tool-note" data-t="cmpNote">Compares the words on each page, in order. Removed words are crossed out in red; added words are underlined in green. Scanned pages have no words to compare; read them with the OCR tool first.</p>
+      </section>

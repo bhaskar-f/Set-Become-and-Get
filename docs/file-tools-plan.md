@@ -501,6 +501,14 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
 - Pictures: JPEG taken out byte for byte; 8-bit grey, RGB and palette pictures stored with Flate become PNG with the same pixels (PNG-predictor pictures reuse their data
   as it is). CMYK JPEG, other bit depths, other filters and transparency masks are left out and counted. Pictures under 24 px are ignored. Several come as one ZIP.
 
+## Repair PDF and Compare PDFs (built, `repair-pdf`, `compare-pdf`)
+
+- Repair (`pdf-repair.js`): the file is opened as it is first (pdf-lib reads objects in order, so a broken table or cut-off end often opens as it is and is simply
+  written again). If that fails, the whole file is scanned for `N G obj ... endobj`, the objects are written again with a new table and trailer, and the result must
+  open with all pages. Refused with a reason: locked files, files whose parts are packed in object streams, and files with no page tree left.
+- Compare (`tools/core/textdiff.js`, `compare-pdf`): the words of each page, in order, compared word by word (changes shown as crossed-out red and underlined green;
+  Hindi and Bengali work), with counts. Scanned PDFs have no words and say so. Pages are paired by number, so a page inserted early shows later pages as changed.
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF

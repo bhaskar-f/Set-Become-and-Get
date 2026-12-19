@@ -167,6 +167,22 @@
       icon: '<rect x="8" y="10" width="32" height="28" rx="2"></rect><circle cx="18" cy="20" r="3"></circle><path d="M8 34l10-9 8 7 6-5 8 7"></path>',
     },
     {
+      slug: "repair-pdf", category: "pdf",
+      nameKey: "toolRepair", blurbKey: "toolRepairBlurb",
+      title: "Repair a damaged PDF online, free",
+      description: "Fix a PDF that says it is damaged, corrupt or cannot be opened, when it was cut off or its index is broken. Free, and your file never leaves your device.",
+      keywords: "repair pdf fix corrupt pdf damaged pdf cannot open pdf recover pdf file is damaged",
+      icon: '<path d="M10 6h20l8 8v28H10z"></path><path d="M18 30l5-5 3 3 6-7"></path>',
+    },
+    {
+      slug: "compare-pdf", category: "pdf", uses: ["textdiff"],
+      nameKey: "toolCompare", blurbKey: "toolCompareBlurb",
+      title: "Compare two PDFs and see what changed, free",
+      description: "Put two versions of a notice or form side by side in words: see which words were added or removed on each page. Free, and your files never leave your device.",
+      keywords: "compare pdf difference between two pdf files what changed pdf diff compare documents notice changes",
+      icon: '<rect x="6" y="8" width="16" height="30" rx="2"></rect><rect x="26" y="8" width="16" height="30" rx="2"></rect><path d="M10 16h8M10 22h8M30 16h8M30 22h8M30 28h5"></path>',
+    },
+    {
       slug: "merge-pdf", category: "pdf", legacyHash: "pdf", uses: ["images"],
       nameKey: "toolMergePdf", blurbKey: "toolMergePdfBlurb",
       title: "Merge PDFs and photos into one PDF",
