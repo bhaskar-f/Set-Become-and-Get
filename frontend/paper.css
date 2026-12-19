@@ -2600,3 +2600,6 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 .cmp-text { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
 .cmp-text del { color: #a1260f; background: rgba(161, 38, 15, 0.1); }
 .cmp-text ins { color: #1a6b2f; background: rgba(26, 107, 47, 0.12); }
+.wm-stage-host { display: flex; justify-content: center; margin-top: 16px; }
+.wm-stage-host[hidden] { display: none; }
+.wm-canvas { display: block; width: 100%; max-width: 560px; height: auto; background: repeating-conic-gradient(#e6e6e6 0 25%, #fff 0 50%) 0 0 / 16px 16px; box-shadow: var(--sheet-shadow, 0 2px 8px rgba(0, 0, 0, 0.2)); }

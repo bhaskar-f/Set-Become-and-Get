@@ -1955,6 +1955,42 @@
     cmpMore: "আরও {n}টি পাতায় পার্থক্য আছে, দেখানো হয়নি।", cmpNoText: "একটি ফাইলে তুলনার মতো শব্দ নেই। স্ক্যান করা ফাইলের জন্য আগে OCR টুল ব্যবহার করুন।",
     cmpNote: "প্রতি পাতার শব্দ ক্রমানুসারে তুলনা করে। বাদ যাওয়া শব্দ লাল কাটা দাগে; যোগ হওয়া শব্দ সবুজ দাগ দিয়ে। স্ক্যান পাতায় তুলনার শব্দ থাকে না; আগে OCR টুলে পড়ে নিন।",
   });
+  Object.assign(D.en, {
+    toolWatermark: "Watermark on photos", toolWatermarkBlurb: "Put your words on one or many photos",
+    wmPick: "Choose photos", wmPickHint: "One or many. JPG, PNG or WEBP.", wmLabel: "WATERMARK", wmText: "Words on the photo", wmWhere: "Where", wmCentre: "Middle", wmCorner: "Corner", wmRepeat: "Repeated",
+    wmSizeLabel: "Size", wmFaint: "How strong", wmFaint20: "Faint", wmFaint40: "Clear", wmFaint70: "Strong", wmColourLabel: "Colour", wmRun: "Add the watermark", wmDownload: "Download",
+    wmCount: "{n} photos", wmNeedWords: "Type the words to put on the photos.", wmWorking: "Photo {n} of {total}…", wmDone: "Done: {n} photos.", wmFailed: "The watermark could not be added.",
+    wmNote: "The watermark goes on top of each photo. It is part of the new picture and cannot be switched off, so keep your original. Several photos come as one ZIP.",
+    toolCollage: "Join photos", toolCollageBlurb: "Put 2 to 9 photos in one picture",
+    coPick: "Choose 2 to 9 photos", coPickHint: "They are joined into one picture. JPG, PNG or WEBP.", coLabel: "JOIN PHOTOS", coLayoutLabel: "Layout", coGrid: "Grid", coRow: "Side by side", coColumn: "One below another",
+    coShapeLabel: "Shape of each photo", coSquare: "Square", coWide: "Wide", coTall: "Tall", coGapLabel: "Space between", coNoGap: "No gap", coSmallGap: "Small gap", coBigGap: "Wide gap", coBackLabel: "Background",
+    coNeedTwo: "Choose at least 2 photos.", coTooMany: "Only the first {n} photos are used.", coCount: "{n} photos",
+    coNote: "Each photo is cropped to fill its box, so the edges of very different shapes may be cut. Use the size tools afterwards for an exact pixel size or KB range.",
+  });
+  Object.assign(D.hi, {
+    toolWatermark: "फ़ोटो पर वॉटरमार्क", toolWatermarkBlurb: "एक या कई फ़ोटो पर अपने शब्द लगाएँ",
+    wmPick: "फ़ोटो चुनें", wmPickHint: "एक या कई। JPG, PNG या WEBP।", wmLabel: "वॉटरमार्क", wmText: "फ़ोटो पर लिखने के शब्द", wmWhere: "कहाँ", wmCentre: "बीच में", wmCorner: "कोने में", wmRepeat: "बार-बार",
+    wmSizeLabel: "आकार", wmFaint: "कितना गाढ़ा", wmFaint20: "हल्का", wmFaint40: "साफ़", wmFaint70: "गाढ़ा", wmColourLabel: "रंग", wmRun: "वॉटरमार्क लगाएँ", wmDownload: "डाउनलोड करें",
+    wmCount: "{n} फ़ोटो", wmNeedWords: "फ़ोटो पर लगाने के शब्द लिखें।", wmWorking: "फ़ोटो {n} / {total}…", wmDone: "हो गया: {n} फ़ोटो।", wmFailed: "वॉटरमार्क नहीं लगाया जा सका।",
+    wmNote: "वॉटरमार्क हर फ़ोटो के ऊपर लगता है। यह नई तस्वीर का हिस्सा है और हटाया नहीं जा सकता, इसलिए अपनी मूल फ़ोटो रखें। कई फ़ोटो एक ZIP में आती हैं।",
+    toolCollage: "फ़ोटो जोड़ें", toolCollageBlurb: "2 से 9 फ़ोटो एक तस्वीर में रखें",
+    coPick: "2 से 9 फ़ोटो चुनें", coPickHint: "इन्हें एक तस्वीर में जोड़ा जाता है। JPG, PNG या WEBP।", coLabel: "फ़ोटो जोड़ें", coLayoutLabel: "बनावट", coGrid: "ग्रिड", coRow: "साथ-साथ", coColumn: "एक के नीचे एक",
+    coShapeLabel: "हर फ़ोटो का आकार", coSquare: "चौकोर", coWide: "चौड़ा", coTall: "लंबा", coGapLabel: "बीच की जगह", coNoGap: "कोई जगह नहीं", coSmallGap: "थोड़ी जगह", coBigGap: "ज़्यादा जगह", coBackLabel: "पीछे का रंग",
+    coNeedTwo: "कम से कम 2 फ़ोटो चुनें।", coTooMany: "सिर्फ़ पहली {n} फ़ोटो इस्तेमाल हुईं।", coCount: "{n} फ़ोटो",
+    coNote: "हर फ़ोटो अपने खाने में भरने के लिए कटती है, इसलिए बहुत अलग आकार की फ़ोटो के किनारे कट सकते हैं। सही पिक्सेल साइज़ या KB सीमा के लिए बाद में साइज़ वाले टूल इस्तेमाल करें।",
+  });
+  Object.assign(D.bn, {
+    toolWatermark: "ছবিতে ওয়াটারমার্ক", toolWatermarkBlurb: "এক বা একাধিক ছবিতে নিজের লেখা বসান",
+    wmPick: "ছবি বেছে নিন", wmPickHint: "এক বা একাধিক। JPG, PNG বা WEBP।", wmLabel: "ওয়াটারমার্ক", wmText: "ছবিতে লেখার শব্দ", wmWhere: "কোথায়", wmCentre: "মাঝখানে", wmCorner: "কোণে", wmRepeat: "বারবার",
+    wmSizeLabel: "মাপ", wmFaint: "কতটা গাঢ়", wmFaint20: "হালকা", wmFaint40: "স্পষ্ট", wmFaint70: "গাঢ়", wmColourLabel: "রং", wmRun: "ওয়াটারমার্ক বসান", wmDownload: "ডাউনলোড করুন",
+    wmCount: "{n}টি ছবি", wmNeedWords: "ছবিতে বসানোর শব্দ লিখুন।", wmWorking: "ছবি {n} / {total}…", wmDone: "হয়েছে: {n}টি ছবি।", wmFailed: "ওয়াটারমার্ক বসানো যায়নি।",
+    wmNote: "ওয়াটারমার্ক প্রতিটি ছবির ওপর বসে। এটি নতুন ছবির অংশ এবং সরানো যায় না, তাই মূল ছবি রেখে দিন। একাধিক ছবি একটি ZIP-এ আসে।",
+    toolCollage: "ছবি জোড়া দিন", toolCollageBlurb: "২ থেকে ৯টি ছবি একটি ছবিতে রাখুন",
+    coPick: "২ থেকে ৯টি ছবি বেছে নিন", coPickHint: "এগুলো একটি ছবিতে জোড়া হয়। JPG, PNG বা WEBP।", coLabel: "ছবি জোড়া", coLayoutLabel: "সাজানো", coGrid: "গ্রিড", coRow: "পাশাপাশি", coColumn: "একটির নিচে একটি",
+    coShapeLabel: "প্রতিটি ছবির আকার", coSquare: "চৌকো", coWide: "চওড়া", coTall: "লম্বা", coGapLabel: "মাঝের ফাঁক", coNoGap: "ফাঁক নেই", coSmallGap: "অল্প ফাঁক", coBigGap: "বেশি ফাঁক", coBackLabel: "পেছনের রং",
+    coNeedTwo: "অন্তত ২টি ছবি বেছে নিন।", coTooMany: "শুধু প্রথম {n}টি ছবি ব্যবহার হয়েছে।", coCount: "{n}টি ছবি",
+    coNote: "প্রতিটি ছবি নিজের ঘর ভরাতে কাটা হয়, তাই খুব আলাদা আকারের ছবির কিনারা কাটা যেতে পারে। ঠিক পিক্সেল মাপ বা KB সীমার জন্য পরে মাপের টুল ব্যবহার করুন।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";

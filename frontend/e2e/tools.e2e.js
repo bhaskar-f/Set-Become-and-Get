@@ -1161,6 +1161,52 @@ test('repair PDF fixes a cut-off file, and compare PDF shows the changed words',
   await context.close();
 });
 
+test('watermark puts the words on a photo, and the collage joins photos into one picture', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/image-watermark/`);
+  const solid = (colour, width = 400, height = 300) => page.evaluate(([c, w, h]) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const x = canvas.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, w, h);
+    return canvas.toDataURL('image/jpeg', 0.95);
+  }, [colour, width, height]);
+  const file = async (name, colour) => ({ name, mimeType: 'image/jpeg', buffer: Buffer.from((await solid(colour)).split(',')[1], 'base64') });
+  await upload(page, '#wmFile', [await file('blue.jpg', '#103060')]);
+  await page.waitForSelector('#wmStageHost:not([hidden])');
+  await page.fill('#wmWords', 'COPY');
+  await page.click('[data-wm-opacity="0.7"]');
+  await page.click('#wmRun');
+  const marked = await downloaded(page, '#wmDownload');
+  assert.equal(marked.name, 'blue-watermarked.jpg');
+  const light = await page.evaluate(async (b64) => {
+    const image = new Image(); image.src = `data:image/jpeg;base64,${b64}`; await image.decode();
+    const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height;
+    const c = canvas.getContext('2d'); c.drawImage(image, 0, 0);
+    const data = c.getImageData(0, 0, canvas.width, canvas.height).data;
+    let bright = 0; for (let i = 0; i < data.length; i += 4) if (data[i] > 120) bright++;
+    return bright;
+  }, marked.bytes.toString('base64'));
+  assert.ok(light > 200, `white words were drawn (${light} light pixels)`);
+  // Collage: four coloured photos in a grid.
+  await page.goto(`${base}/tools/photo-collage/`);
+  const colours = ['#d00000', '#00a000', '#0000d0', '#d0d000'];
+  await upload(page, '#coFile', await Promise.all(colours.map((c, i) => file(`p${i}.jpg`, c))));
+  await page.waitForSelector('#coDownload:not([hidden])');
+  const joined = await downloaded(page, '#coDownload');
+  assert.equal(joined.name, 'collage.jpg');
+  const dots = await page.evaluate(async (b64) => {
+    const image = new Image(); image.src = `data:image/jpeg;base64,${b64}`; await image.decode();
+    const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height;
+    const c = canvas.getContext('2d'); c.drawImage(image, 0, 0);
+    const at = (u, v) => [...c.getImageData(Math.floor(image.width * u), Math.floor(image.height * v), 1, 1).data].slice(0, 3);
+    return { width: image.width, points: [at(0.25, 0.25), at(0.75, 0.25), at(0.25, 0.75), at(0.75, 0.75)] };
+  }, joined.bytes.toString('base64'));
+  assert.equal(dots.width, 2000);
+  assert.ok(dots.points[0][0] > 150 && dots.points[1][1] > 120 && dots.points[2][2] > 150 && dots.points[3][0] > 150 && dots.points[3][1] > 150, JSON.stringify(dots.points));
+  clean(page);
+  await context.close();
+});
+
 test('old /tools/#tab links open the tool page', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/#compress`);

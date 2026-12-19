@@ -1,0 +1,42 @@
+      <section class="tool-panel" id="panel-image-watermark">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="wmFile" type="file" multiple accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
+            <span class="tool-drop-empty" id="wmEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="10" width="32" height="28" rx="2"></rect><path d="M14 30l6-8 5 6 4-4 5 6"></path></svg>
+              <strong data-t="wmPick">Choose photos</strong>
+              <span data-t="wmPickHint">One or many. JPG, PNG or WEBP.</span>
+            </span>
+            <span class="tool-drop-info" id="wmInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="wmLabel">WATERMARK</span>
+            <label class="tool-field"><span data-t="wmText">Words on the photo</span><input id="wmWords" type="text" maxlength="80" value="COPY" /></label>
+            <div class="tool-chips" role="group" data-t-aria="wmWhere">
+              <button type="button" class="tool-chip" data-wm-layout="centre" aria-pressed="true" data-t="wmCentre">Middle</button>
+              <button type="button" class="tool-chip" data-wm-layout="corner" aria-pressed="false" data-t="wmCorner">Corner</button>
+              <button type="button" class="tool-chip" data-wm-layout="repeat" aria-pressed="false" data-t="wmRepeat">Repeated</button>
+            </div>
+            <div class="tool-chips" role="group" data-t-aria="wmSizeLabel">
+              <button type="button" class="tool-chip" data-wm-size="0.25" aria-pressed="false" data-t="peSmall">Small</button>
+              <button type="button" class="tool-chip" data-wm-size="0.45" aria-pressed="true" data-t="peMedium">Medium</button>
+              <button type="button" class="tool-chip" data-wm-size="0.7" aria-pressed="false" data-t="peLarge">Large</button>
+            </div>
+            <div class="tool-chips" role="group" data-t-aria="wmFaint">
+              <button type="button" class="tool-chip" data-wm-opacity="0.2" aria-pressed="false" data-t="wmFaint20">Faint</button>
+              <button type="button" class="tool-chip" data-wm-opacity="0.4" aria-pressed="true" data-t="wmFaint40">Clear</button>
+              <button type="button" class="tool-chip" data-wm-opacity="0.7" aria-pressed="false" data-t="wmFaint70">Strong</button>
+            </div>
+            <div class="tool-chips" role="group" data-t-aria="wmColourLabel">
+              <button type="button" class="tool-chip pe-color" data-wm-colour="#ffffff" aria-pressed="true" aria-label="White"><i style="background:#ffffff"></i></button>
+              <button type="button" class="tool-chip pe-color" data-wm-colour="#111111" aria-pressed="false" aria-label="Black"><i style="background:#111111"></i></button>
+              <button type="button" class="tool-chip pe-color" data-wm-colour="#d62828" aria-pressed="false" aria-label="Red"><i style="background:#d62828"></i></button>
+            </div>
+            <button type="button" class="tool-action" id="wmRun" disabled data-t="wmRun">Add the watermark</button>
+            <p id="wmStatus"></p>
+            <a class="tool-download" id="wmDownload" download hidden data-t="wmDownload">Download</a>
+          </section>
+        </div>
+        <div class="wm-stage-host" id="wmStageHost" hidden><canvas id="wmCanvas" class="wm-canvas"></canvas></div>
+        <p class="tool-note" data-t="wmNote">The watermark goes on top of each photo. It is part of the new picture and cannot be switched off, so keep your original. Several photos come as one ZIP.</p>
+      </section>
