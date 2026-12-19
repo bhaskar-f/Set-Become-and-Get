@@ -1059,6 +1059,28 @@ test('QR code: one is made from a link, and the same picture is read back', asyn
   await context.close();
 });
 
+test('use offline: saving every tool once lets a tool never opened before work with no internet', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/`);
+  await page.waitForFunction(() => navigator.serviceWorker.getRegistration().then((r) => r && r.active));
+  await page.reload();
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await page.waitForFunction(() => document.querySelector('#opSizeCore').textContent.includes('MB'));
+  await page.click('#opSave');
+  await page.waitForFunction(() => /^Saved\./.test(document.querySelector('#opStatus').textContent), null, { timeout: 90000 });
+  assert.equal(await page.isVisible('#opRemove'), true);
+  state.up = false;
+  await context.setOffline(true);
+  // QR code was never opened in this browser; it must come from the saved copy.
+  await page.goto(`${base}/tools/qr-code/`);
+  await page.fill('#qrText', 'https://example.org/offline');
+  await page.waitForSelector('#qrPng:not([hidden])', { timeout: 15000 });
+  // The reading engines were not chosen, so their files were not saved.
+  assert.equal(await page.evaluate(async () => !!(await caches.match('/tools/lib/ocr/lang/eng.traineddata.gz'))), false);
+  assert.equal(await page.evaluate(async () => !!(await caches.match('/tools/workers/pdf.worker.js'))), true);
+  await context.close();
+});
+
 test('old /tools/#tab links open the tool page', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/#compress`);

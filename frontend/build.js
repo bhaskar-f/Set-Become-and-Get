@@ -207,4 +207,29 @@ async function writeSiteLinks() {
   const safe = Object.fromEntries(Object.entries(links).filter(([key, value]) => /^[a-z]+$/.test(key) && typeof value === 'string' && value.startsWith('https://')));
   fs.writeFileSync(path.join(output, 'site-links.json'), `${JSON.stringify(safe)}\n`);
 }
+// The list of files "Use offline" saves: every tool page, the shared files and engines, and the big optional engines
+// (reading scans, photo background) in their own groups, each with its size so the page can say how much it will use.
+function writeOfflineManifest() {
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]));
+  const toUrl = (file) => `/${path.relative(output, file).split(path.sep).join('/')}`;
+  const entry = (file) => ({ url: toUrl(file), size: fs.statSync(file).size });
+  const toolsDir = path.join(output, 'tools');
+  const all = walk(toolsDir);
+  const under = (file, folder) => toUrl(file).startsWith(`/tools/${folder}/`);
+  const ocrLang = (file, lang) => toUrl(file).endsWith(`/lang/${lang}.traineddata.gz`);
+  const pages = all.filter((file) => path.basename(file) === 'index.html').map((file) => toUrl(file).replace(/index\.html$/, ''));
+  const core = [...all.filter((file) => !under(file, 'lib/ocr') && !under(file, 'lib/bg') && path.basename(file) !== 'index.html' && path.basename(file) !== 'offline-manifest.json'), ...walk(path.join(output, 'fonts'))].map(entry);
+  const ocr = all.filter((file) => under(file, 'lib/ocr') && !toUrl(file).includes('/lang/')).concat(all.filter((file) => ocrLang(file, 'eng'))).map(entry);
+  const group = (id, files, extra = {}) => ({ id, files, size: files.reduce((sum, file) => sum + file.size, 0), ...extra });
+  const groups = [
+    group('core', core, { required: true }),
+    group('ocr', ocr),
+    group('ocr-hin', all.filter((file) => ocrLang(file, 'hin')).map(entry), { needs: 'ocr' }),
+    group('ocr-ben', all.filter((file) => ocrLang(file, 'ben')).map(entry), { needs: 'ocr' }),
+    group('bg', all.filter((file) => under(file, 'lib/bg')).map(entry)),
+  ];
+  const build = require('node:crypto').createHash('sha256').update(JSON.stringify(groups.map((item) => item.files)) + pages.join()).digest('hex').slice(0, 12);
+  fs.writeFileSync(path.join(toolsDir, 'offline-manifest.json'), `${JSON.stringify({ build, pages, groups })}\n`);
+}
+writeOfflineManifest();
 Promise.all([writeSitemap(), writeSiteLinks()]).then(() => console.info('Built static Set Become Get frontend with public API origin:', parsed.origin)).catch(error => { console.error(error); process.exitCode = 1; });
