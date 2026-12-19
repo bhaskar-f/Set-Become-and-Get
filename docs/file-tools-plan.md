@@ -541,6 +541,16 @@ Built since the file-tools plan: OCR, Photo background, scanner corners and came
 PDF, Repair PDF, Compare PDFs, Watermark on photos, Join photos, PDF to Word (text), PDF table to Excel, Signature maker, Compare two texts, Word counter.
 Not built: face blur and upscale (need a model each), OCR inside Edit PDF text, an installable app for the tools, grayscale PDF, PDF/A.
 
+## OCR inside Edit PDF text (built, in `edit-pdf-text`)
+
+- A scanned PDF (pages are pictures, or the text is invisible) no longer ends at a refusal: the page offers "Read this scan" with the three OCR languages. The scan is read
+  on the device (shared reader, `tools/core/reader.js`, also used by the OCR tool), and the pieces found (paragraphs or lines, chosen as before) become tappable boxes.
+- Changing one is a different job from changing real text (`pdf-scanedit.js`, job `editScan`): the old words are in the picture and cannot be removed, so the box is painted over with the
+  paper colour (read from the picture around it) and the new words are written as real text in the ink colour (read from inside the box), in Helvetica or Noto, made smaller until
+  they fit the box. The page says so. Undo works.
+- Limits: pages turned sideways are refused; a plain font replaces the scan's own letters; photographs of uneven paper (shadows, folds) show a visible patch; the invisible
+  text of a searchable scan (Tr 3) is still not treated as editable text, which is why the reading step is used.
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF

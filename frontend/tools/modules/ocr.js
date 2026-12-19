@@ -1,6 +1,7 @@
 // Read the text in scanned PDFs and photos (tesseract.js, on this device) and make a searchable PDF.
 (() => {
 const { T, $, $$, make, kb, setUrl, loadImage, dropTarget, offerSave } = window.SetBGetToolKit;
+const Reader = window.SetBGetReader;
 const { pdfJob, pdfError, openPdf, renderAtDpi, baseName } = window.SetBGetPages;
 
 const MAX_PAGES = 30;
@@ -8,20 +9,6 @@ const LONG_SIDE = 3000; // pixels; bigger pictures are shrunk before reading
 const state = { files: [], lang: "eng", running: false, stop: null };
 const status = (text) => { $("#ocStatus").textContent = text; };
 const say = (text) => { const summary = $("#ocSummary"); summary.dataset.t = ""; summary.textContent = text; };
-
-let readerLoading = null;
-function loadReader() {
-  if (window.Tesseract) return Promise.resolve(window.Tesseract);
-  if (!readerLoading) {
-    readerLoading = new Promise((resolve, reject) => {
-      const script = make("script", { src: "/tools/lib/ocr/tesseract.min.js" });
-      script.onload = () => resolve(window.Tesseract);
-      script.onerror = () => { readerLoading = null; reject(Object.assign(new Error("load"), { code: "ocrLoad" })); };
-      document.head.append(script);
-    });
-  }
-  return readerLoading;
-}
 
 const isPdf = (file) => file.type === "application/pdf" || /\.pdf$/i.test(file.name);
 // A picture shrunk so its long side is at most LONG_SIDE.
@@ -43,10 +30,6 @@ async function photoCanvas(file) {
   return fit(canvas);
 }
 const jpegBytes = async (canvas) => new Uint8Array(await (await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85))).arrayBuffer());
-const wordsOf = (data) => (data.blocks || []).flatMap((block) => block.paragraphs.flatMap((paragraph) => paragraph.lines.flatMap((line) => line.words)))
-  .filter((word) => word.text && word.text.trim() && word.confidence >= 20)
-  .map((word) => ({ text: word.text.trim(), x0: word.bbox.x0, y0: word.bbox.y0, x1: word.bbox.x1, y1: word.bbox.y1 }));
-
 function setBusy(busy) {
   state.running = busy;
   $("#ocRun").disabled = busy || !state.files.length;
@@ -66,12 +49,8 @@ async function run() {
   const guard = (promise) => Promise.race([promise, stopped.then(() => { throw Object.assign(new Error("stopped"), { code: "stopped" }); })]);
   try {
     status(T("ocrLoading"));
-    const Tesseract = await guard(loadReader());
     let progress = () => {};
-    worker = await guard(Tesseract.createWorker(state.lang, 1, {
-      workerPath: "/tools/lib/ocr/worker.min.js", corePath: "/tools/lib/ocr", langPath: "/tools/lib/ocr/lang", workerBlobURL: false,
-      logger: (message) => { if (message.status === "recognizing text") progress(Math.round(message.progress * 100)); },
-    }));
+    worker = await Reader.open(state.lang, { onProgress: (percent) => progress(percent), guard });
     const single = state.files.length === 1 && isPdf(state.files[0]);
     let source = null, count = state.files.length;
     if (single) {
@@ -85,9 +64,9 @@ async function run() {
       progress = (percent) => status(T("ocrProgress", { n: index + 1, total: count, percent }));
       progress(0);
       const canvas = single ? fit(await guard(renderAtDpi(pdf.doc, index + 1, 200))) : await guard(photoCanvas(state.files[index]));
-      const { data } = await guard(worker.recognize(canvas, {}, { text: true, blocks: true }));
-      pages.push({ width: canvas.width, height: canvas.height, words: wordsOf(data), jpeg: single ? null : await jpegBytes(canvas) });
-      texts.push(data.text.trim());
+      const found = await worker.recognize(canvas);
+      pages.push({ width: canvas.width, height: canvas.height, words: found.words, jpeg: single ? null : await jpegBytes(canvas) });
+      texts.push(found.text);
     }
     const total = pages.reduce((sum, page) => sum + page.words.length, 0);
     if (!total) { status(""); say(T("ocrNoText")); return; }
@@ -111,7 +90,7 @@ async function run() {
     status("");
     say(T(cancelled || error.code === "stopped" ? "ocrStopped" : error.code === "ocrMany" ? "ocrTooMany" : error.code === "ocrLoad" ? "ocrErrLoad" : "pdfErrUnreadable", { max: MAX_PAGES }));
   } finally {
-    try { await worker?.terminate(); } catch { /* already gone */ }
+    await worker?.close();
     pdf?.close();
     state.stop = null;
     setBusy(false);

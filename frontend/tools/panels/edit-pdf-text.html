@@ -12,6 +12,18 @@
           <section class="tool-result" aria-live="polite">
             <span class="tool-result-label" data-t="teLabel">CHANGE TEXT</span>
             <p class="tool-waiting" id="teHow" data-t="teHow">Tap a piece of text on the page, change it in the box, then tap Change text.</p>
+            <div class="te-ocr" id="teOcr" hidden>
+              <p data-t="teOcrOffer">This looks like a scan. It can be read on your device first; then you can change its words. The old words are painted over with the paper colour and the new ones are written as text.</p>
+              <div class="tool-chips" role="group" data-t-aria="ocrLang">
+                <button type="button" class="tool-chip" data-te-lang="eng" aria-pressed="true" data-t="ocrLangEn">English</button>
+                <button type="button" class="tool-chip" data-te-lang="hin+eng" aria-pressed="false" data-t="ocrLangHi">Hindi and English</button>
+                <button type="button" class="tool-chip" data-te-lang="ben+eng" aria-pressed="false" data-t="ocrLangBn">Bengali and English</button>
+              </div>
+              <div class="page-actions">
+                <button type="button" class="tool-action" id="teOcrRun" data-t="teOcrRun">Read this scan</button>
+                <button type="button" class="tool-chip" id="teOcrStop" hidden data-t="ocrStop">Stop</button>
+              </div>
+            </div>
             <div class="te-group" id="teGroup" hidden>
               <span class="tool-result-label" data-t="teGroup">Pick text by</span>
               <div class="tool-chips" role="group" data-t-aria="teGroup">

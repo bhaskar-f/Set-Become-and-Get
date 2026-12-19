@@ -1270,6 +1270,46 @@ test('signature maker saves the ink trimmed, text compare marks the change, and 
   await context.close();
 });
 
+test('edit PDF text: a scan is read first, then a word in it is changed and written as real text', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/edit-pdf-text/`);
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1240; canvas.height = 700;
+    const c = canvas.getContext('2d');
+    c.fillStyle = '#f3efe2'; c.fillRect(0, 0, 1240, 700);
+    c.fillStyle = '#222'; c.font = 'bold 80px Arial, Helvetica, sans-serif';
+    c.fillText('ADMIT CARD 2026', 100, 200);
+    c.font = '64px Arial, Helvetica, sans-serif';
+    c.fillText('Roll number 48213', 100, 400);
+    return canvas.toDataURL('image/png');
+  });
+  const { PDFDocument: Doc } = require('pdf-lib');
+  const made = await Doc.create();
+  made.addPage([620, 350]).drawImage(await made.embedPng(Buffer.from(png.split(',')[1], 'base64')), { x: 0, y: 0, width: 620, height: 350 });
+  await upload(page, '#teFile', [{ name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await made.save()) }]);
+  await page.waitForSelector('#teOcr:not([hidden])');
+  await page.click('#teOcrRun');
+  await page.waitForSelector('#teEditor:not([hidden])', { timeout: 90000 });
+  await page.click('[data-te-mode="line"]');
+  await page.waitForFunction(() => document.querySelectorAll('#teStage .text-block').length >= 2);
+  const second = page.locator('#teStage .text-block').nth(1);
+  await second.click();
+  assert.match(await page.inputValue('#teText'), /48213/);
+  await page.fill('#teText', 'Roll number 99999');
+  await page.click('#teApply');
+  await page.waitForFunction(() => !document.querySelector('#teDownload').hidden);
+  const saved = await downloaded(page, '#teDownload');
+  assert.equal(saved.name, 'scan-edited.pdf');
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const loaded = await pdfjs.getDocument({ data: new Uint8Array(saved.bytes), isEvalSupported: false, verbosity: 0 }).promise;
+  const words = (await (await loaded.getPage(1)).getTextContent()).items.map((item) => item.str).join(' ');
+  assert.match(words, /Roll number 99999/);
+  await loaded.loadingTask.destroy();
+  clean(page);
+  await context.close();
+});
+
 test('old /tools/#tab links open the tool page', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/#compress`);
