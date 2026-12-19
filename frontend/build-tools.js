@@ -36,7 +36,7 @@ function buildToolPages({ root, output, canonicalHost }) {
   const outDir = path.join(output, 'tools');
   fs.mkdirSync(path.join(outDir, 'core'), { recursive: true });
   fs.mkdirSync(path.join(outDir, 'modules'), { recursive: true });
-  for (const name of ['registry.js', 'hub.js']) fs.copyFileSync(path.join(toolsDir, name), path.join(outDir, name));
+  for (const name of ['registry.js', 'hub.js', 'offline-pack.js']) fs.copyFileSync(path.join(toolsDir, name), path.join(outDir, name));
   for (const name of ['kit.js', 'store.js', 'pages.js', 'images.js', 'office.js', 'docpages.js', 'corners.js']) fs.copyFileSync(path.join(toolsDir, 'core', name), path.join(outDir, 'core', name));
 
   const pages = [];

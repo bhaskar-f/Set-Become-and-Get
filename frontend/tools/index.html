@@ -17,6 +17,7 @@
     <script defer src="/tools/core/store.js"></script>
     <script defer src="/tools/core/kit.js"></script>
     <script defer src="/tools/hub.js"></script>
+    <script defer src="/tools/offline-pack.js"></script>
   </head>
   <body class="paper-standalone" data-local-only>
     <header class="paper-page-header">
@@ -77,6 +78,23 @@
           <button type="button" class="tool-chip" id="docErase" data-t="eraseAll">Erase everything</button>
         </div>
         <p class="tool-waiting" id="docUnavailable" data-t="docsUnavailable" hidden>This browser cannot keep files (for example in a private window). The tools still work.</p>
+      </section>
+
+      <section class="tool-group offline-pack" id="offlinePack" aria-labelledby="offlinePackTitle">
+        <h2 id="offlinePackTitle" data-t="opTitle">Use offline</h2>
+        <p class="tool-note" data-t="opLede">Save every tool on this device once, and they all work without internet. Your files still never leave the device.</p>
+        <ul class="op-list">
+          <li><label><input type="checkbox" checked disabled /> <span data-t="opCore">All tools</span> <small id="opSizeCore"></small></label></li>
+          <li><label><input type="checkbox" id="opOcr" data-op="ocr" /> <span data-t="opOcr">Read text from scans (English)</span> <small id="opSizeOcr"></small></label></li>
+          <li><label><input type="checkbox" id="opHin" data-op="ocr-hin" /> <span data-t="opHin">Hindi for reading scans</span> <small id="opSizeHin"></small></label></li>
+          <li><label><input type="checkbox" id="opBen" data-op="ocr-ben" /> <span data-t="opBen">Bengali for reading scans</span> <small id="opSizeBen"></small></label></li>
+          <li><label><input type="checkbox" id="opBg" data-op="bg" /> <span data-t="opBg">Photo background</span> <small id="opSizeBg"></small></label></li>
+        </ul>
+        <div class="page-actions">
+          <button type="button" class="tool-action" id="opSave" data-t="opSave">Save on this device</button>
+          <button type="button" class="tool-chip" id="opRemove" hidden data-t="opRemove">Remove saved copy</button>
+        </div>
+        <p id="opStatus" aria-live="polite"></p>
       </section>
 
       <section class="tool-group tool-trust" aria-labelledby="trustTitle">

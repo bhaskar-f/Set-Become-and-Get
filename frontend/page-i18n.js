@@ -1850,6 +1850,27 @@
     qrLooking: "ক্যামেরা QR কোডের দিকে ধরুন।", qrFound: "পাওয়া গেছে:", qrNone: "কোনো QR কোড পাওয়া যায়নি। পুরো কোডসহ পরিষ্কার ছবি চেষ্টা করুন।", qrOpen: "লিংক খুলুন",
     qrNote: "QR কোড আপনার ডিভাইসেই বানানো ও পড়া হয়। শুধু বিশ্বস্ত QR কোডের লিংক খুলুন।",
   });
+  Object.assign(D.en, {
+    opTitle: "Use offline", opLede: "Save every tool on this device once, and they all work without internet. Your files still never leave the device.",
+    opCore: "All tools", opOcr: "Read text from scans (English)", opHin: "Hindi for reading scans", opBen: "Bengali for reading scans", opBg: "Photo background",
+    opSave: "Save on this device", opRemove: "Remove saved copy", opWorking: "Saving on this device: {percent}%. Keep this page open.",
+    opDone: "Saved. These tools now work without internet.", opSaved: "Saved on this device on {date}.", opNewer: "A newer version of the tools is available. Tap Save to update.",
+    opFailed: "Saving stopped. Check your connection and try again; what was saved is kept.", opRemoved: "Removed. Tools you open online are kept again as before.", opRemoveConfirm: "Remove the saved tools from this device? You can save them again any time.",
+  });
+  Object.assign(D.hi, {
+    opTitle: "इंटरनेट के बिना इस्तेमाल", opLede: "सारे टूल एक बार इस डिवाइस पर सहेज लें, फिर सब बिना इंटरनेट चलते हैं। आपकी फ़ाइलें फिर भी डिवाइस से बाहर नहीं जातीं।",
+    opCore: "सारे टूल", opOcr: "स्कैन से लिखावट पढ़ना (अंग्रेज़ी)", opHin: "स्कैन पढ़ने के लिए हिंदी", opBen: "स्कैन पढ़ने के लिए बंगला", opBg: "फ़ोटो का बैकग्राउंड",
+    opSave: "इस डिवाइस पर सहेजें", opRemove: "सहेजी कॉपी हटाएँ", opWorking: "इस डिवाइस पर सहेजा जा रहा है: {percent}%। यह पेज खुला रखें।",
+    opDone: "सहेज लिया। अब ये टूल बिना इंटरनेट चलेंगे।", opSaved: "{date} को इस डिवाइस पर सहेजा गया।", opNewer: "टूल का नया संस्करण उपलब्ध है। अपडेट के लिए सहेजें दबाएँ।",
+    opFailed: "सहेजना रुक गया। कनेक्शन जाँचकर फिर कोशिश करें; जो सहेजा जा चुका है वह रखा गया है।", opRemoved: "हटा दिया। ऑनलाइन खोले गए टूल पहले की तरह फिर सहेजे जाएँगे।", opRemoveConfirm: "सहेजे हुए टूल इस डिवाइस से हटाएँ? आप कभी भी फिर सहेज सकते हैं।",
+  });
+  Object.assign(D.bn, {
+    opTitle: "ইন্টারনেট ছাড়া ব্যবহার", opLede: "সব টুল একবার এই ডিভাইসে সংরক্ষণ করুন, তারপর সবই ইন্টারনেট ছাড়া চলবে। আপনার ফাইল তবুও ডিভাইস ছাড়ে না।",
+    opCore: "সব টুল", opOcr: "স্ক্যান থেকে লেখা পড়া (ইংরেজি)", opHin: "স্ক্যান পড়ার জন্য হিন্দি", opBen: "স্ক্যান পড়ার জন্য বাংলা", opBg: "ছবির ব্যাকগ্রাউন্ড",
+    opSave: "এই ডিভাইসে সংরক্ষণ করুন", opRemove: "সংরক্ষিত কপি সরান", opWorking: "এই ডিভাইসে সংরক্ষণ হচ্ছে: {percent}%। এই পাতা খোলা রাখুন।",
+    opDone: "সংরক্ষিত হয়েছে। এই টুলগুলো এখন ইন্টারনেট ছাড়া চলবে।", opSaved: "{date} তারিখে এই ডিভাইসে সংরক্ষিত।", opNewer: "টুলের নতুন সংস্করণ আছে। হালনাগাদ করতে সংরক্ষণ চাপুন।",
+    opFailed: "সংরক্ষণ থেমে গেছে। সংযোগ দেখে আবার চেষ্টা করুন; যা সংরক্ষিত হয়েছে তা থাকবে।", opRemoved: "সরানো হয়েছে। অনলাইনে খোলা টুল আগের মতো আবার সংরক্ষিত হবে।", opRemoveConfirm: "সংরক্ষিত টুল এই ডিভাইস থেকে সরাবেন? যেকোনো সময় আবার সংরক্ষণ করতে পারবেন।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";

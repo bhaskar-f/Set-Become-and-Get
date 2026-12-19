@@ -483,6 +483,16 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
 - Read: from a photo or screenshot, or live with the camera (`jsQR`, Apache-2.0); a found `http(s)` address gets an "Open the link" button, never opened
   automatically. Both libraries are bundled into `/tools/lib/qr.js` and loaded only on this page. Camera reading is not covered by an automated test.
 
+## Use offline (built, on the tools hub)
+
+- A "Use offline" section on `/tools/` saves every tool page and file (about 8 MB plus fonts) into the same cache the service worker already serves
+  (`setbget-tools-v1`), so a tool never opened before also works with no internet. Optional, with sizes shown: reading scans (14 MB, English; Hindi and Bengali
+  1.3 MB each) and Photo background (39 MB). Asks the browser to keep the data (`navigator.storage.persist`), shows the saved date, offers "Remove saved copy",
+  and says when a newer build exists (Save again updates).
+- `build.js` writes `/tools/offline-manifest.json` (build id, pages, groups with file sizes); the page fetches only addresses from it and from the pages' own
+  script and style tags, all on this site. Nothing is sent anywhere.
+- Not done: an installable web app (home-screen icon) for the tools; a "saved" mark that is only per tool, not per engine.
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF
