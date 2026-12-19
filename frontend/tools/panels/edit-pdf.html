@@ -15,6 +15,8 @@
               <button type="button" class="tool-chip" data-edit="text" aria-pressed="true" data-t="editModeText">Text</button>
               <button type="button" class="tool-chip" data-edit="numbers" aria-pressed="false" data-t="editModeNumbers">Page numbers</button>
               <button type="button" class="tool-chip" data-edit="watermark" aria-pressed="false" data-t="editModeWatermark">Watermark</button>
+              <button type="button" class="tool-chip" data-edit="picture" aria-pressed="false" data-t="editModePicture">Picture</button>
+              <button type="button" class="tool-chip" data-edit="shapes" aria-pressed="false" data-t="editModeShapes">Shapes</button>
             </div>
             <div class="edit-group" data-group="text">
               <label class="tool-field"><span data-t="editText">Text</span><textarea id="editText" rows="2"></textarea></label>
@@ -38,6 +40,17 @@
               <label class="tool-check"><input type="checkbox" id="editDiagonal" checked /> <span data-t="editDiagonal">Across the page (slanted)</span></label>
               <button type="button" class="tool-action" id="editAddWatermark" disabled data-t="editAddWatermark">Add watermark</button>
             </div>
+            <div class="edit-group" data-group="picture" hidden>
+              <label class="tool-drop tool-drop-small"><input id="editPictureFile" type="file" accept="image/png,image/jpeg,image/webp" class="visually-hidden" /><span data-t="editPicturePick">Choose a picture (photo, stamp, signature)</span></label>
+              <p class="tool-note" data-t="editPictureHint">Drag the picture to where it should go and use the round handle to change its size.</p>
+            </div>
+            <div class="edit-group" data-group="shapes" hidden>
+              <div class="tool-numbers">
+                <label class="tool-field"><span data-t="editShape">Shape</span><select id="editShape"><option value="rect" data-t="shapeRect">Box</option><option value="rectfill" data-t="shapeRectFill">Filled box</option><option value="ellipse" data-t="shapeEllipse">Circle or oval</option><option value="highlight" data-t="shapeHighlight">Highlight</option><option value="line" data-t="shapeLine">Line</option></select></label>
+                <label class="tool-field"><span data-t="editColor">Colour</span><select id="editShapeColor"><option value="#d9480f" data-t="inkRed">Red</option><option value="#1a3fa6" data-t="inkBlue">Blue</option><option value="#111111" data-t="inkBlack">Black</option><option value="#ffe600" data-t="inkYellow">Yellow</option></select></label>
+              </div>
+              <p class="tool-note" data-t="editShapeHint">Drag on the page to draw where the shape goes. Tap a box to remove it.</p>
+            </div>
             <p id="editStatus"></p>
             <a class="tool-download" id="editDownload" download hidden data-t="downloadPdf">Download PDF</a>
           </section>
@@ -47,6 +60,8 @@
           <div class="page-stage-host" id="editStage"></div>
           <div class="page-actions">
             <button type="button" class="tool-action" id="editAddText" hidden data-t="editAddText">Add text here</button>
+            <button type="button" class="tool-action" id="editAddPicture" hidden data-t="editAddPicture">Add picture here</button>
+            <button type="button" class="tool-action" id="editAddShapes" hidden data-t="editAddShapes">Add shapes to this page</button>
           </div>
         </section>
         <p class="tool-note" data-t="editNote">Each change is added on top of the page and you can keep adding more. Download when you are done. The original text of the PDF is not changed.</p>

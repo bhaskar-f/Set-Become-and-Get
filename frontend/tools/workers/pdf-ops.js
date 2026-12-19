@@ -1,7 +1,7 @@
 /* PDF operations for the file tools. Bundled by build.js into /tools/workers/pdf.worker.js and run in a
    background thread, so a large PDF never freezes the page. Plain functions on bytes, so tests can run
    them in Node. Nothing here touches the network. */
-const { PDFDocument, PDFName, PDFBool, degrees, PDFTextField, PDFCheckBox, PDFDropdown, PDFRadioGroup, PDFOptionList } = require('pdf-lib');
+const { PDFDocument, PDFName, PDFBool, degrees, pushGraphicsState, popGraphicsState, concatTransformationMatrix, setLineWidth, setFillingRgbColor, setStrokingRgbColor, rectangle, moveTo, lineTo, appendBezierCurve, closePath, fill, stroke, fillAndStroke, setGraphicsState, PDFTextField, PDFCheckBox, PDFDropdown, PDFRadioGroup, PDFOptionList } = require('pdf-lib');
 const { zipSync } = require('fflate');
 const textEdit = require('./pdf-textedit.js');
 
@@ -40,6 +40,19 @@ function placeOnPage(page, rect) {
     default: return { x: x0 + dx, y: y0 + H - dy - dh, width: dw, height: dh, rotate: degrees(0) };
   }
 }
+
+/* The matrix that turns a point on the page as the reader sees it (points, from the top left, y down)
+   into the page's own coordinates, for every /Rotate value. */
+function displayMatrix(page) {
+  const { box, rotation, width: DW, height: DH } = pageView(page);
+  const { x: x0, y: y0, width: W, height: H } = box;
+  void DW; void DH;
+  if (rotation === 90) return [0, 1, 1, 0, x0, y0];
+  if (rotation === 180) return [-1, 0, 0, 1, x0 + W, y0];
+  if (rotation === 270) return [0, -1, -1, 0, x0 + W, y0 + H];
+  return [1, 0, 0, -1, x0, y0 + H];
+}
+const colorOf = (hexText) => { const n = parseInt(String(hexText).replace('#', '').padEnd(6, '0').slice(0, 6), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
 
 const isPng = (bytes) => bytes[0] === 0x89 && bytes[1] === 0x50;
 
@@ -193,6 +206,38 @@ const ops = {
     return { kind: 'pdf', bytes: await save(doc), notes };
   },
 
+  /* Shapes on the page. shapes: [{ page (0-based), type: rect | ellipse | line | highlight, rect: { u, v, w, h }
+     (fractions of the page as the reader sees it), color, filled, width (points), opacity }]. */
+  async drawShapes(bytes, { shapes }) {
+    const doc = await load(bytes);
+    const pages = doc.getPages();
+    let count = 0;
+    for (const shape of shapes) {
+      const page = pages[shape.page];
+      if (!page || !['rect', 'ellipse', 'line', 'highlight'].includes(shape.type)) throw new ToolError('pages');
+      const { width: DW, height: DH } = pageView(page);
+      const x = shape.rect.u * DW, y = shape.rect.v * DH, w = shape.rect.w * DW, h = shape.rect.h * DH;
+      const [r, g, b] = colorOf(shape.color || '#d9480f');
+      const highlight = shape.type === 'highlight';
+      const state = { Type: 'ExtGState', CA: shape.opacity ?? 1, ca: highlight ? 1 : (shape.opacity ?? 1) };
+      if (highlight) state.BM = 'Multiply';
+      const key = page.node.newExtGState('Shape', doc.context.register(doc.context.obj(state)));
+      const operators = [pushGraphicsState(), concatTransformationMatrix(...displayMatrix(page)), setGraphicsState(key), setLineWidth(shape.width ?? 2)];
+      if (shape.filled || highlight) operators.push(setFillingRgbColor(r, g, b));
+      operators.push(setStrokingRgbColor(r, g, b));
+      if (shape.type === 'ellipse') {
+        const rx = w / 2, ry = h / 2, cx = x + rx, cy = y + ry, k = 0.5523;
+        operators.push(moveTo(cx + rx, cy), appendBezierCurve(cx + rx, cy + k * ry, cx + k * rx, cy + ry, cx, cy + ry), appendBezierCurve(cx - k * rx, cy + ry, cx - rx, cy + k * ry, cx - rx, cy), appendBezierCurve(cx - rx, cy - k * ry, cx - k * rx, cy - ry, cx, cy - ry), appendBezierCurve(cx + k * rx, cy - ry, cx + rx, cy - k * ry, cx + rx, cy), closePath());
+      } else if (shape.type === 'line') {
+        operators.push(moveTo(x, y + h / 2), lineTo(x + w, y + h / 2));
+      } else operators.push(rectangle(x, y, w, h));
+      operators.push(shape.type === 'line' ? stroke() : highlight ? fill() : shape.filled ? fillAndStroke() : stroke(), popGraphicsState());
+      page.pushOperators(...operators);
+      count++;
+    }
+    return { kind: 'pdf', bytes: await save(doc), shapes: count };
+  },
+
   async zip(_, { files }) {
     const entries = {};
     for (const { name, bytes } of files) entries[name] = [bytes, { level: 0 }];
@@ -200,4 +245,4 @@ const ops = {
   },
 };
 
-module.exports = { ops, placeOnPage, pageView, ToolError };
+module.exports = { ops, placeOnPage, pageView, displayMatrix, ToolError };

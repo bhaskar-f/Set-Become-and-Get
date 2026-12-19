@@ -413,6 +413,42 @@ test('edit PDF: page numbers and a watermark', async () => {
   await context.close();
 });
 
+test('edit PDF: a filled box and a picture are added to the page', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/edit-pdf/?mode=shapes`);
+  await upload(page, '#editFile', [await pagesPdf(1)]);
+  await page.waitForSelector('#editStage canvas');
+  await page.selectOption('#editShape', 'rectfill');
+  await page.selectOption('#editShapeColor', '#1a3fa6');
+  await page.locator('#editStage .page-stage-layer').scrollIntoViewIfNeeded();
+  const stage = await page.locator('#editStage .page-stage-layer').boundingBox();
+  await page.mouse.move(stage.x + stage.width * 0.2, stage.y + stage.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(stage.x + stage.width * 0.7, stage.y + stage.height * 0.7, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForFunction(() => !document.querySelector('#editAddShapes').disabled);
+  await page.click('#editAddShapes');
+  await page.waitForFunction(() => /Shapes added/.test(document.querySelector('#editStatus').textContent));
+  // The page picture now has blue where the box was drawn.
+  const pixel = await page.evaluate(() => {
+    const canvas = document.querySelector('#editStage canvas');
+    const data = canvas.getContext('2d').getImageData(Math.round(canvas.width * 0.45), Math.round(canvas.height * 0.6), 1, 1).data;
+    return [data[0], data[1], data[2]];
+  });
+  assert.ok(pixel[2] > 120 && pixel[0] < 90, `expected blue, got ${pixel}`);
+  // A picture.
+  await page.click('[data-edit="picture"]');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  await upload(page, '#editPictureFile', [{ name: 'stamp.png', mimeType: 'image/png', buffer: png }]);
+  await page.waitForSelector('#editAddPicture:not([hidden])');
+  await page.click('#editAddPicture');
+  await page.waitForFunction(() => /Picture added/.test(document.querySelector('#editStatus').textContent));
+  const edited = await downloaded(page, '#editDownload');
+  assert.ok(edited.bytes.toString('latin1').includes('/Subtype /Image'), 'the picture is in the file');
+  clean(page);
+  await context.close();
+});
+
 test('edit PDF text: the old words are removed from the file and the new ones are written', async () => {
   const { context, page } = await watchedPage();
   const { PDFDocument, StandardFonts, PDFName } = require('pdf-lib');

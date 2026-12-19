@@ -357,7 +357,15 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
   per-letter styles inside a block are kept by matching old and new letters, not by a style editor; no kerning in
   new text; a single short line can grow up to its neighbour or the page margin; Noto fonts are not embedded yet
   (needs fontkit plus static Noto files), so Hindi, Bengali and the rupee sign cannot be typed into English PDFs.
-- Next steps (separate pull requests): images and shapes, adding pages, Excel and Word editors.
+- Next steps (separate pull requests): adding pages, Excel and Word editors.
+
+## PDF editor step 2: pictures and shapes (built, in `edit-pdf`)
+
+- `edit-pdf` gained "Picture" (place and resize a PNG/JPG/WEBP, uses the existing `stamp` job) and "Shapes"
+  (box, filled box, circle or oval, highlight, line; drag boxes on the page, then add them). `?mode=picture|shapes`.
+- New worker job `drawShapes` draws real vector shapes (not pictures) through one display-to-page matrix that is right
+  for every /Rotate value (`displayMatrix`, tested against the text editor's inverse). Highlight uses the Multiply
+  blend so text under it stays readable.
 
 ## Where to start next (notes of 7 Dec 2026)
 

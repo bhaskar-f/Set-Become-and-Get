@@ -1472,6 +1472,27 @@
     teOther: "এই PDF-এর লেখা এখানে বদলানো যায় না: তা জোড়া অবজেক্টের ভেতরে, ঘোরানো, বা এমন ফন্টে যা এই টুল পড়তে পারে না। কিছু বদলায়নি।",
     teNote: "Word থেকে তৈরি বা টাইপ করা ফর্মের PDF-এ সবচেয়ে ভালো কাজ করে। নতুন শব্দ PDF-এর নিজের ফন্টে লেখা হয় যেখানে সেই অক্ষর আছে; অন্য অক্ষর কাছাকাছি একটি সাধারণ ফন্টে লেখা হয় এবং আপনাকে জানানো হয়। স্ক্যান করা PDF এবং হিন্দি বা বাংলা লেখা এখানে বদলানো যায় না। সবকিছু আপনার ডিভাইসেই থাকে।",
   });
+  Object.assign(D.en, {
+    editModePicture: "Picture", editModeShapes: "Shapes", editPicturePick: "Choose a picture (photo, stamp, signature)",
+    editPictureHint: "Drag the picture to where it should go and use the round handle to change its size.", editAddPicture: "Add picture here", editPictureDone: "Picture added.",
+    editShape: "Shape", shapeRect: "Box", shapeRectFill: "Filled box", shapeEllipse: "Circle or oval", shapeHighlight: "Highlight", shapeLine: "Line", inkYellow: "Yellow",
+    editShapeHint: "Drag on the page to draw where the shape goes. Tap a box to remove it.", editAddShapes: "Add shapes to this page", editShapesDone: "Shapes added.",
+    shapeBoxAria: "Shape area. Press Delete to remove it.",
+  });
+  Object.assign(D.hi, {
+    editModePicture: "तस्वीर", editModeShapes: "आकृतियाँ", editPicturePick: "तस्वीर चुनें (फ़ोटो, मुहर, हस्ताक्षर)",
+    editPictureHint: "तस्वीर को सही जगह खींचें और गोल निशान से उसका आकार बदलें।", editAddPicture: "यहाँ तस्वीर जोड़ें", editPictureDone: "तस्वीर जुड़ गई।",
+    editShape: "आकृति", shapeRect: "बॉक्स", shapeRectFill: "भरा बॉक्स", shapeEllipse: "गोला या अंडाकार", shapeHighlight: "हाइलाइट", shapeLine: "रेखा", inkYellow: "पीला",
+    editShapeHint: "पेज पर खींचकर वह जगह बनाएँ जहाँ आकृति चाहिए। बॉक्स हटाने के लिए उस पर टैप करें।", editAddShapes: "इस पेज पर आकृतियाँ जोड़ें", editShapesDone: "आकृतियाँ जुड़ गईं।",
+    shapeBoxAria: "आकृति की जगह। हटाने के लिए Delete दबाएँ।",
+  });
+  Object.assign(D.bn, {
+    editModePicture: "ছবি", editModeShapes: "আকার", editPicturePick: "ছবি বাছুন (ফটো, সিল, স্বাক্ষর)",
+    editPictureHint: "ছবিটি ঠিক জায়গায় টেনে নিন আর গোল হাতল দিয়ে মাপ বদলান।", editAddPicture: "এখানে ছবি যোগ করুন", editPictureDone: "ছবি যোগ হয়েছে।",
+    editShape: "আকার", shapeRect: "বাক্স", shapeRectFill: "ভরা বাক্স", shapeEllipse: "বৃত্ত বা ডিম্বাকার", shapeHighlight: "হাইলাইট", shapeLine: "রেখা", inkYellow: "হলুদ",
+    editShapeHint: "পাতায় টেনে আকারের জায়গা আঁকুন। বাক্স সরাতে তাতে চাপুন।", editAddShapes: "এই পাতায় আকার যোগ করুন", editShapesDone: "আকার যোগ হয়েছে।",
+    shapeBoxAria: "আকারের জায়গা। সরাতে Delete চাপুন।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";

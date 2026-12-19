@@ -2525,3 +2525,6 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 .text-block:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
 .text-block.is-selected { border: 2px solid var(--sindoor, #d9480f); background: rgba(217, 72, 15, 0.14); }
 .text-block.is-locked { border-style: dashed; border-color: rgba(0, 0, 0, 0.4); background: rgba(0, 0, 0, 0.06); cursor: help; }
+
+/* ---------- File tools: shapes on a PDF page ---------- */
+.page-stage-shapes .page-box { background: rgba(217, 72, 15, 0.12); border: 2px dashed var(--sindoor, #d9480f); }

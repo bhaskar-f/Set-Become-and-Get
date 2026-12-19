@@ -134,3 +134,34 @@ test('bad input gives a clear error code', async () => {
   const zip = await ops.zip(null, { files: [{ name: 'a.txt', bytes: new TextEncoder().encode('hi') }] });
   assert.deepEqual(Object.keys(unzipSync(zip.bytes)), ['a.txt']);
 });
+
+test('shapes are drawn in the right place on every page rotation', async () => {
+  const { displayMatrix } = require('./tools/workers/pdf-ops.js');
+  const { toView } = require('./tools/workers/pdf-textedit.js');
+  for (const rotate of [0, 90, 180, 270]) {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([200, 300]);
+    page.setRotation(degrees(rotate));
+    const [a, b, c, d, e, f] = displayMatrix(page);
+    const { width: DW, height: DH } = require('./tools/workers/pdf-ops.js').pageView(page);
+    for (const [u, v] of [[0, 0], [1, 0], [0, 1], [0.25, 0.7]]) {
+      const dx = u * DW, dy = v * DH;
+      const x = a * dx + c * dy + e, y = b * dx + d * dy + f;
+      const back = toView(page.getCropBox(), rotate, x, y);
+      assert.ok(Math.abs(back.u - u) < 1e-9 && Math.abs(back.v - v) < 1e-9, `rotation ${rotate} point ${u},${v}`);
+    }
+  }
+});
+
+test('drawShapes adds shapes without changing the page text or count', async () => {
+  const source = await makePdf(2);
+  const result = await ops.drawShapes(source, { shapes: [
+    { page: 0, type: 'rect', rect: { u: 0.1, v: 0.1, w: 0.3, h: 0.2 }, color: '#ff0000', filled: true },
+    { page: 0, type: 'ellipse', rect: { u: 0.5, v: 0.5, w: 0.3, h: 0.2 }, color: '#0000ff' },
+    { page: 1, type: 'highlight', rect: { u: 0.1, v: 0.6, w: 0.5, h: 0.05 }, color: '#ffe600' },
+    { page: 1, type: 'line', rect: { u: 0.1, v: 0.9, w: 0.5, h: 0.01 }, color: '#000000', width: 3 },
+  ] });
+  assert.equal(result.shapes, 4);
+  assert.deepEqual(await widths(result.bytes), [200, 201]);
+  await assert.rejects(ops.drawShapes(source, { shapes: [{ page: 5, type: 'rect', rect: { u: 0, v: 0, w: 1, h: 1 } }] }), { code: 'pages' });
+});
