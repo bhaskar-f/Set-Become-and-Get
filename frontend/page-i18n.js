@@ -1871,6 +1871,54 @@
     opDone: "সংরক্ষিত হয়েছে। এই টুলগুলো এখন ইন্টারনেট ছাড়া চলবে।", opSaved: "{date} তারিখে এই ডিভাইসে সংরক্ষিত।", opNewer: "টুলের নতুন সংস্করণ আছে। হালনাগাদ করতে সংরক্ষণ চাপুন।",
     opFailed: "সংরক্ষণ থেমে গেছে। সংযোগ দেখে আবার চেষ্টা করুন; যা সংরক্ষিত হয়েছে তা থাকবে।", opRemoved: "সরানো হয়েছে। অনলাইনে খোলা টুল আগের মতো আবার সংরক্ষিত হবে।", opRemoveConfirm: "সংরক্ষিত টুল এই ডিভাইস থেকে সরাবেন? যেকোনো সময় আবার সংরক্ষণ করতে পারবেন।",
   });
+  Object.assign(D.en, {
+    toolCrop: "Crop PDF", toolCropBlurb: "Cut margins or keep one part of each page",
+    cropPickHint: "To cut away margins, or keep only one part of each page.", cropLabel: "CROP", cropHow: "Drag on the page to mark the part to keep.",
+    cropAll: "All pages", cropOne: "This page only", cropClear: "Clear the box", cropRun: "Crop and save PDF", cropBoxAria: "The part to keep. Arrow keys move it.",
+    cropDone: "Cropped {n} pages. {size} KB.", cropSmall: "The box is too small. Draw a bigger one.",
+    cropNote: "The page is cut down to the box you drew. The rest is hidden, not erased: to remove private details from a file, use Hide parts of a PDF instead.",
+    toolInfo: "PDF details", toolInfoBlurb: "See, change or remove author, title and other details",
+    infoPickHint: "See or change who made the file, its title and keywords.", infoLabel: "FILE DETAILS", infoTitle: "Title", infoAuthor: "Author", infoSubject: "Subject", infoKeywords: "Keywords",
+    infoSave: "Save changes", infoClear: "Remove all details", infoCreator: "Made with", infoProducer: "Converted by", infoCreated: "Created", infoModified: "Changed", infoXmp: "Extra hidden details", infoNoOther: "No other details are stored.",
+    infoDone: "Saved. Download the PDF below.", infoCleared: "All details were removed. Download the PDF below.",
+    infoNote: "Details such as the author, the program used and the dates travel with a PDF. Remove them before sharing a file if you do not want them known. The text on the pages is not changed.",
+    toolImages: "Pictures from PDF", toolImagesBlurb: "Take the photos and pictures out of a PDF",
+    imgsPickHint: "Photos and pictures inside the PDF come out as their own files.", imgsLabel: "PICTURES", imgsHow: "Choose a PDF, then tap Get the pictures.", imgsRun: "Get the pictures", imgsDownload: "Download pictures",
+    imgsFound: "Found {n} pictures.", imgsFoundOne: "Found 1 picture.", imgsSkipped: "{n} pictures of a kind this tool cannot save were left out.", imgsNone: "No pictures were found in this PDF.",
+    imgsNote: "Pictures are saved as they are stored in the file (JPG, or PNG). Tiny pictures, transparency masks and some special picture types are left out. Pages that are scans are one picture each.",
+  });
+  Object.assign(D.hi, {
+    toolCrop: "PDF क्रॉप करें", toolCropBlurb: "हाशिये काटें या हर पन्ने का एक हिस्सा रखें",
+    cropPickHint: "हाशिये काटने के लिए, या हर पन्ने का सिर्फ़ एक हिस्सा रखने के लिए।", cropLabel: "क्रॉप", cropHow: "रखने वाला हिस्सा चुनने के लिए पन्ने पर खींचें।",
+    cropAll: "सारे पन्ने", cropOne: "सिर्फ़ यह पन्ना", cropClear: "बॉक्स हटाएँ", cropRun: "क्रॉप करके PDF सहेजें", cropBoxAria: "रखने वाला हिस्सा। तीर वाली कुंजियों से हिलाएँ।",
+    cropDone: "{n} पन्ने क्रॉप हुए। {size} KB।", cropSmall: "बॉक्स बहुत छोटा है। बड़ा बनाएँ।",
+    cropNote: "पन्ना आपके बनाए बॉक्स जितना रह जाता है। बाकी छिपा है, मिटा नहीं। फ़ाइल से निजी जानकारी हटाने के लिए \u201Cपीडीएफ़ के हिस्से छिपाएँ\u201D इस्तेमाल करें।",
+    toolInfo: "PDF का ब्यौरा", toolInfoBlurb: "लेखक, शीर्षक और दूसरे ब्यौरे देखें, बदलें या हटाएँ",
+    infoPickHint: "फ़ाइल किसने बनाई, उसका शीर्षक और कीवर्ड देखें या बदलें।", infoLabel: "फ़ाइल का ब्यौरा", infoTitle: "शीर्षक", infoAuthor: "लेखक", infoSubject: "विषय", infoKeywords: "कीवर्ड",
+    infoSave: "बदलाव सहेजें", infoClear: "सारा ब्यौरा हटाएँ", infoCreator: "बनाया गया", infoProducer: "बदला गया", infoCreated: "बनाई गई", infoModified: "बदली गई", infoXmp: "अतिरिक्त छिपा ब्यौरा", infoNoOther: "और कोई ब्यौरा नहीं है।",
+    infoDone: "सहेज लिया। नीचे से PDF डाउनलोड करें।", infoCleared: "सारा ब्यौरा हटा दिया। नीचे से PDF डाउनलोड करें।",
+    infoNote: "लेखक, इस्तेमाल हुआ प्रोग्राम और तारीख़ें जैसे ब्यौरे PDF के साथ चलते हैं। फ़ाइल साझा करने से पहले ये हटा दें अगर आप इन्हें बताना नहीं चाहते। पन्नों की लिखावट नहीं बदलती।",
+    toolImages: "PDF से तस्वीरें", toolImagesBlurb: "PDF के अंदर की फ़ोटो और तस्वीरें निकालें",
+    imgsPickHint: "PDF के अंदर की फ़ोटो और तस्वीरें अलग फ़ाइल बनकर निकलती हैं।", imgsLabel: "तस्वीरें", imgsHow: "PDF चुनें, फिर \u201Cतस्वीरें निकालें\u201D दबाएँ।", imgsRun: "तस्वीरें निकालें", imgsDownload: "तस्वीरें डाउनलोड करें",
+    imgsFound: "{n} तस्वीरें मिलीं।", imgsFoundOne: "1 तस्वीर मिली।", imgsSkipped: "{n} ऐसी तस्वीरें छोड़ दी गईं जिन्हें यह टूल सहेज नहीं सकता।", imgsNone: "इस PDF में कोई तस्वीर नहीं मिली।",
+    imgsNote: "तस्वीरें वैसी ही सहेजी जाती हैं जैसी फ़ाइल में रखी हैं (JPG या PNG)। बहुत छोटी तस्वीरें, पारदर्शिता मास्क और कुछ ख़ास प्रकार की तस्वीरें छोड़ दी जाती हैं। स्कैन किए पन्ने एक-एक तस्वीर होते हैं।",
+  });
+  Object.assign(D.bn, {
+    toolCrop: "PDF ক্রপ করুন", toolCropBlurb: "মার্জিন কাটুন বা প্রতি পাতার একটি অংশ রাখুন",
+    cropPickHint: "মার্জিন কাটতে, বা প্রতি পাতার শুধু একটি অংশ রাখতে।", cropLabel: "ক্রপ", cropHow: "রাখার অংশ বেছে নিতে পাতার ওপর টানুন।",
+    cropAll: "সব পাতা", cropOne: "শুধু এই পাতা", cropClear: "বাক্স সরান", cropRun: "ক্রপ করে PDF সংরক্ষণ করুন", cropBoxAria: "রাখার অংশ। তীর চাবি দিয়ে সরান।",
+    cropDone: "{n}টি পাতা ক্রপ হয়েছে। {size} KB।", cropSmall: "বাক্স খুব ছোট। বড় করে আঁকুন।",
+    cropNote: "পাতা আপনার আঁকা বাক্সের মাপে কাটা হয়। বাকিটা লুকানো, মোছা নয়। ফাইল থেকে ব্যক্তিগত তথ্য সরাতে বরং \u201CPDF-এর অংশ লুকান\u201D ব্যবহার করুন।",
+    toolInfo: "PDF-এর বিবরণ", toolInfoBlurb: "লেখক, শিরোনাম ও অন্য বিবরণ দেখুন, বদলান বা সরান",
+    infoPickHint: "ফাইল কে বানিয়েছে, তার শিরোনাম ও কীওয়ার্ড দেখুন বা বদলান।", infoLabel: "ফাইলের বিবরণ", infoTitle: "শিরোনাম", infoAuthor: "লেখক", infoSubject: "বিষয়", infoKeywords: "কীওয়ার্ড",
+    infoSave: "পরিবর্তন সংরক্ষণ করুন", infoClear: "সব বিবরণ সরান", infoCreator: "যা দিয়ে বানানো", infoProducer: "যা দিয়ে রূপান্তর", infoCreated: "তৈরি", infoModified: "বদলানো", infoXmp: "অতিরিক্ত লুকানো বিবরণ", infoNoOther: "আর কোনো বিবরণ নেই।",
+    infoDone: "সংরক্ষিত হয়েছে। নিচ থেকে PDF ডাউনলোড করুন।", infoCleared: "সব বিবরণ সরানো হয়েছে। নিচ থেকে PDF ডাউনলোড করুন।",
+    infoNote: "লেখক, ব্যবহৃত প্রোগ্রাম ও তারিখের মতো বিবরণ PDF-এর সঙ্গে থাকে। জানাতে না চাইলে ফাইল শেয়ারের আগে সরিয়ে দিন। পাতার লেখা বদলায় না।",
+    toolImages: "PDF থেকে ছবি", toolImagesBlurb: "PDF-এর ভেতরের ফটো ও ছবি বের করুন",
+    imgsPickHint: "PDF-এর ভেতরের ফটো ও ছবি আলাদা ফাইল হয়ে বের হয়।", imgsLabel: "ছবি", imgsHow: "PDF বেছে \u201Cছবি বের করুন\u201D চাপুন।", imgsRun: "ছবি বের করুন", imgsDownload: "ছবি ডাউনলোড করুন",
+    imgsFound: "{n}টি ছবি পাওয়া গেছে।", imgsFoundOne: "১টি ছবি পাওয়া গেছে।", imgsSkipped: "{n}টি ছবি এমন ধরনের যা এই টুল সংরক্ষণ করতে পারে না, তাই বাদ গেছে।", imgsNone: "এই PDF-এ কোনো ছবি পাওয়া যায়নি।",
+    imgsNote: "ছবি ফাইলে যেমন আছে তেমনই সংরক্ষিত হয় (JPG বা PNG)। খুব ছোট ছবি, স্বচ্ছতার মাস্ক ও কিছু বিশেষ ধরনের ছবি বাদ যায়। স্ক্যান করা পাতা একটি করে ছবি।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";

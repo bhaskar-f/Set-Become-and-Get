@@ -1,0 +1,32 @@
+      <section class="tool-panel" id="panel-crop-pdf">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="cropFile" type="file" accept="application/pdf" class="visually-hidden" />
+            <span class="tool-drop-empty" id="cropEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6v28h28M6 14h28v28"></path></svg>
+              <strong data-t="pdfPick">Choose a PDF</strong>
+              <span data-t="cropPickHint">To cut away margins, or keep only one part of each page.</span>
+            </span>
+            <span class="tool-drop-info" id="cropInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="cropLabel">CROP</span>
+            <p class="tool-waiting" id="cropSummary" data-t="cropHow">Drag on the page to mark the part to keep.</p>
+            <div class="tool-chips" role="group" data-t-aria="cropLabel">
+              <button type="button" class="tool-chip" data-crop-scope="all" aria-pressed="true" data-t="cropAll">All pages</button>
+              <button type="button" class="tool-chip" data-crop-scope="one" aria-pressed="false" data-t="cropOne">This page only</button>
+            </div>
+            <p id="cropStatus"></p>
+            <a class="tool-download" id="cropDownload" download hidden data-t="downloadPdf">Download PDF</a>
+          </section>
+        </div>
+        <section class="page-editor" id="cropEditor" hidden>
+          <div class="page-nav" id="cropNav"></div>
+          <div class="page-stage-host" id="cropStage"></div>
+          <div class="page-actions">
+            <button type="button" class="tool-chip" id="cropClear" disabled data-t="cropClear">Clear the box</button>
+            <button type="button" class="tool-action" id="cropRun" disabled data-t="cropRun">Crop and save PDF</button>
+          </div>
+        </section>
+        <p class="tool-note" data-t="cropNote">The page is cut down to the box you drew. The rest is hidden, not erased: to remove private details from a file, use Hide parts of a PDF instead.</p>
+      </section>

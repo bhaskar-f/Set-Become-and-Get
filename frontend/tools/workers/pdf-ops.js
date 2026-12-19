@@ -7,6 +7,7 @@ const textEdit = require('./pdf-textedit.js');
 const crypt = require('./pdf-crypt.js');
 const resume = require('./pdf-resume.js');
 const ocr = require('./pdf-ocr.js');
+const extras = require('./pdf-extras.js');
 // Errors of the lock tools keep their own codes (password, objstm, unsupported ...).
 const lockJob = async (work) => { try { return await work(); } catch (error) { if (error instanceof crypt.CryptError) throw new ToolError(error.code, error.message); throw error; } };
 
@@ -266,6 +267,35 @@ const ops = {
 
   // A searchable PDF: the words an OCR run found, written as invisible text on the page (see pdf-ocr.js).
   async ocrPdf(bytes, input) { try { return { kind: 'pdf', ...(await ocr.ocrPdf(bytes, input)) }; } catch (error) { if (error instanceof ocr.OcrError) throw new ToolError(error.code, error.message); throw error; } },
+
+  // Crop: rect is the part to keep as the reader sees the page (u, v, w, h from the top left), on the listed pages (0-based) or all of them.
+  async cropPdf(bytes, { rect, pages }) {
+    const doc = await load(bytes);
+    const targets = pages === 'all' || !pages ? doc.getPageIndices() : pages;
+    try { extras.cropPages(doc, rect, targets, { pageView, displayMatrix }); } catch (error) { if (error instanceof extras.ExtraError) throw new ToolError(error.code, error.message); throw error; }
+    return { kind: 'pdf', bytes: await save(doc), pages: targets.length };
+  },
+
+  // Document information: read it, or change title, author, subject and keywords, or remove all of it.
+  async pdfInfo(bytes) {
+    return extras.getInfo(await load(bytes));
+  },
+  async setPdfInfo(bytes, { fields, clear }) {
+    const doc = await load(bytes);
+    extras.setInfo(doc, fields, clear);
+    return { kind: 'pdf', bytes: await save(doc), info: extras.getInfo(doc) };
+  },
+
+  // The pictures stored in a PDF, as their own files (a ZIP when there are several).
+  async extractImages(bytes, { minSize } = {}) {
+    const doc = await load(bytes);
+    const { found, skipped } = extras.extractPictures(doc, { minSize });
+    if (!found.length) throw new ToolError('none');
+    const names = found.map((picture, index) => `picture-${String(index + 1).padStart(2, '0')}.${picture.ext}`);
+    return found.length === 1
+      ? { kind: 'image', bytes: found[0].bytes, name: names[0], count: 1, skipped, width: found[0].width, height: found[0].height }
+      : { kind: 'zip', bytes: extras.picturesZip(found), name: 'pictures.zip', count: found.length, skipped };
+  },
 
   // Is the PDF locked, and does it open without a password?
   async lockInfo(bytes) { return lockJob(() => crypt.inspect(bytes)); },

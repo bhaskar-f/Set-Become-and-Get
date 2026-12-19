@@ -1,0 +1,30 @@
+      <section class="tool-panel" id="panel-pdf-info">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="infoFile" type="file" accept="application/pdf" class="visually-hidden" />
+            <span class="tool-drop-empty" id="infoEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><path d="M16 22h16M16 28h16M16 34h9"></path></svg>
+              <strong data-t="pdfPick">Choose a PDF</strong>
+              <span data-t="infoPickHint">See or change who made the file, its title and keywords.</span>
+            </span>
+            <span class="tool-drop-info" id="infoInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="infoLabel">FILE DETAILS</span>
+            <div id="infoForm" hidden>
+              <label class="tool-field"><span data-t="infoTitle">Title</span><input id="infoTitleBox" type="text" maxlength="300" /></label>
+              <label class="tool-field"><span data-t="infoAuthor">Author</span><input id="infoAuthorBox" type="text" maxlength="300" /></label>
+              <label class="tool-field"><span data-t="infoSubject">Subject</span><input id="infoSubjectBox" type="text" maxlength="300" /></label>
+              <label class="tool-field"><span data-t="infoKeywords">Keywords</span><input id="infoKeywordsBox" type="text" maxlength="500" /></label>
+              <p class="tool-waiting" id="infoOther"></p>
+              <div class="page-actions">
+                <button type="button" class="tool-action" id="infoSave" data-t="infoSave">Save changes</button>
+                <button type="button" class="tool-chip" id="infoClear" data-t="infoClear">Remove all details</button>
+              </div>
+            </div>
+            <p id="infoStatus"></p>
+            <a class="tool-download" id="infoDownload" download hidden data-t="downloadPdf">Download PDF</a>
+          </section>
+        </div>
+        <p class="tool-note" data-t="infoNote">Details such as the author, the program used and the dates travel with a PDF. Remove them before sharing a file if you do not want them known. The text on the pages is not changed.</p>
+      </section>

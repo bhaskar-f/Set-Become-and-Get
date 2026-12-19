@@ -1081,6 +1081,51 @@ test('use offline: saving every tool once lets a tool never opened before work w
   await context.close();
 });
 
+test('crop PDF, PDF details and pictures from a PDF work on a real file', async () => {
+  const { context, page } = await watchedPage();
+  const { PDFDocument } = require('pdf-lib');
+  const made = await PDFDocument.create();
+  made.setTitle('Notice'); made.setAuthor('Office');
+  const sheet = made.addPage([400, 600]);
+  sheet.drawImage(await made.embedJpg(new Uint8Array(fs.readFileSync(path.join(__dirname, 'fixtures/forty.jpg')))), { x: 50, y: 300, width: 200, height: 200 });
+  const source = { name: 'notice.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await made.save({ useObjectStreams: false })) };
+  // Crop: draw a box on the page.
+  await page.goto(`${base}/tools/crop-pdf/`);
+  await upload(page, '#cropFile', [source]);
+  await page.waitForSelector('#cropStage canvas');
+  await page.locator('#cropStage .page-stage-layer').scrollIntoViewIfNeeded();
+  const stageBox = await page.locator('#cropStage .page-stage-layer').boundingBox();
+  await page.mouse.move(stageBox.x + stageBox.width * 0.25, stageBox.y + stageBox.height * 0.25);
+  await page.mouse.down();
+  await page.mouse.move(stageBox.x + stageBox.width * 0.75, stageBox.y + stageBox.height * 0.75, { steps: 4 });
+  await page.mouse.up();
+  await page.click('#cropRun');
+  const cropped = await downloaded(page, '#cropDownload');
+  assert.equal(cropped.name, 'notice-cropped.pdf');
+  const box = (await PDFDocument.load(cropped.bytes)).getPage(0).getCropBox();
+  assert.ok(Math.abs(box.width - 200) < 4 && Math.abs(box.height - 300) < 4, `${box.width} x ${box.height}`);
+  // Details: read, change, clear.
+  await page.goto(`${base}/tools/pdf-info/`);
+  await upload(page, '#infoFile', [source]);
+  await page.waitForFunction(() => !document.querySelector('#infoForm').hidden);
+  assert.equal(await page.inputValue('#infoTitleBox'), 'Notice');
+  await page.fill('#infoTitleBox', 'New title');
+  await page.click('#infoSave');
+  const retitled = await downloaded(page, '#infoDownload');
+  assert.equal((await PDFDocument.load(retitled.bytes)).getTitle(), 'New title');
+  await page.click('#infoClear');
+  await page.waitForFunction(() => document.querySelector('#infoTitleBox').value === '');
+  // Pictures.
+  await page.goto(`${base}/tools/pdf-images/`);
+  await upload(page, '#imgsFile', [source]);
+  await page.click('#imgsRun');
+  const picture = await downloaded(page, '#imgsDownload');
+  assert.equal(picture.name, 'notice-picture-01.jpg');
+  assert.equal(picture.bytes[0], 0xff);
+  clean(page);
+  await context.close();
+});
+
 test('old /tools/#tab links open the tool page', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/#compress`);
