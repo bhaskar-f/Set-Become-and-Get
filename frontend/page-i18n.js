@@ -1595,6 +1595,27 @@
     mxDoneRows: "হয়ে গেছে: একটি শিটে {n}টি সারি, {size} KB।", mxDoneSheets: "হয়ে গেছে: {n}টি শিট, {size} KB।",
     mxNote: "ফাইলগুলো দেখানো ক্রমে জোড়া হয়। শুরুতে শূন্য থাকা রোল নম্বর টেক্সটই থাকে। পুরনো .xls ফাইল এখানে খোলে না; আগে .xlsx হিসেবে সেভ করুন।",
   });
+  Object.assign(D.en, {
+    toolPdfViewer: "PDF viewer", toolPdfViewerBlurb: "Read, zoom and search a PDF",
+    vwPickHint: "Read a PDF here, search it and zoom in. A locked PDF asks for its password.", vwLabel: "READ", vwWaiting: "Choose a PDF to read it here.",
+    vwPassword: "Password of this PDF", vwOpen: "Open", pdfErrLocked2: "This PDF is locked. Type its password to read it.", vwWrongPassword: "That password did not open the PDF. Try again.",
+    vwZoomOut: "Zoom out", vwZoomIn: "Zoom in", vwGoto: "Go to page", vwSearch: "Find a word", vwNoMatch: "That word is not in this PDF.",
+    vwNote: "Nothing is uploaded. To change a PDF, use Edit PDF text or Edit a PDF.",
+  });
+  Object.assign(D.hi, {
+    toolPdfViewer: "PDF व्यूअर", toolPdfViewerBlurb: "PDF पढ़ें, ज़ूम करें और खोजें",
+    vwPickHint: "PDF यहाँ पढ़ें, उसमें खोजें और ज़ूम करें। लॉक की हुई PDF पासवर्ड माँगती है।", vwLabel: "पढ़ें", vwWaiting: "यहाँ पढ़ने के लिए PDF चुनें।",
+    vwPassword: "इस PDF का पासवर्ड", vwOpen: "खोलें", pdfErrLocked2: "यह PDF लॉक है। पढ़ने के लिए उसका पासवर्ड लिखें।", vwWrongPassword: "इस पासवर्ड से PDF नहीं खुली। फिर कोशिश करें।",
+    vwZoomOut: "छोटा करें", vwZoomIn: "बड़ा करें", vwGoto: "पेज पर जाएँ", vwSearch: "कोई शब्द खोजें", vwNoMatch: "यह शब्द इस PDF में नहीं है।",
+    vwNote: "कुछ भी अपलोड नहीं होता। PDF बदलने के लिए \"PDF का टेक्स्ट बदलें\" या \"PDF में टेक्स्ट जोड़ें\" इस्तेमाल करें।",
+  });
+  Object.assign(D.bn, {
+    toolPdfViewer: "PDF ভিউয়ার", toolPdfViewerBlurb: "PDF পড়ুন, জুম করুন ও খুঁজুন",
+    vwPickHint: "PDF এখানে পড়ুন, খুঁজুন ও জুম করুন। লক করা PDF পাসওয়ার্ড চায়।", vwLabel: "পড়ুন", vwWaiting: "এখানে পড়তে একটি PDF বেছে নিন।",
+    vwPassword: "এই PDF-এর পাসওয়ার্ড", vwOpen: "খুলুন", pdfErrLocked2: "এই PDF লক করা। পড়তে তার পাসওয়ার্ড লিখুন।", vwWrongPassword: "এই পাসওয়ার্ডে PDF খুলল না। আবার চেষ্টা করুন।",
+    vwZoomOut: "ছোট করুন", vwZoomIn: "বড় করুন", vwGoto: "পাতায় যান", vwSearch: "একটি শব্দ খুঁজুন", vwNoMatch: "এই শব্দ এই PDF-এ নেই।",
+    vwNote: "কিছুই আপলোড হয় না। PDF বদলাতে \"PDF-এর লেখা বদলান\" বা \"PDF-এ লেখা যোগ\" ব্যবহার করুন।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";

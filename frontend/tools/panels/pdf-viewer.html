@@ -1,0 +1,33 @@
+      <section class="tool-panel" id="panel-pdf-viewer">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="vwFile" type="file" accept="application/pdf" class="visually-hidden" />
+            <span class="tool-drop-empty" id="vwEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><circle cx="23" cy="26" r="6"></circle><path d="M28 31l6 6"></path></svg>
+              <strong data-t="pdfPick">Choose a PDF</strong>
+              <span data-t="vwPickHint">Read a PDF here, search it and zoom in. A locked PDF asks for its password.</span>
+            </span>
+            <span class="tool-drop-info" id="vwInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="vwLabel">READ</span>
+            <p class="tool-waiting" id="vwSummary" data-t="vwWaiting">Choose a PDF to read it here.</p>
+            <form class="vw-password" id="vwPasswordForm" hidden>
+              <label class="tool-field"><span data-t="vwPassword">Password of this PDF</span><input id="vwPassword" type="password" autocomplete="off" /></label>
+              <button type="submit" class="tool-action" data-t="vwOpen">Open</button>
+            </form>
+            <div class="vw-tools" id="vwTools" hidden>
+              <div class="page-nav">
+                <button type="button" class="tool-chip" id="vwZoomOut" data-t-aria="vwZoomOut">−</button>
+                <span class="page-nav-label" id="vwZoomLabel">100%</span>
+                <button type="button" class="tool-chip" id="vwZoomIn" data-t-aria="vwZoomIn">+</button>
+              </div>
+              <label class="tool-field"><span data-t="vwGoto">Go to page</span><input id="vwGoto" type="number" min="1" inputmode="numeric" /></label>
+              <label class="tool-field"><span data-t="vwSearch">Find a word</span><input id="vwSearchBox" type="search" autocomplete="off" /></label>
+              <div class="tool-chips" id="vwResults" aria-live="polite"></div>
+            </div>
+          </section>
+        </div>
+        <div class="vw-pages" id="vwPages" hidden></div>
+        <p class="tool-note" data-t="vwNote">Nothing is uploaded. To change a PDF, use Edit PDF text or Edit a PDF.</p>
+      </section>

@@ -532,6 +532,23 @@ test('merge Excel: two lists become one sheet with one header', async () => {
   await context.close();
 });
 
+test('PDF viewer: pages, zoom and a word search that marks the word', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/pdf-viewer/`);
+  await upload(page, '#vwFile', [await pagesPdf(3)]);
+  await page.waitForSelector('#vwPages .vw-page canvas');
+  assert.equal(await page.locator('#vwPages .vw-page').count(), 3);
+  await page.click('#vwZoomIn');
+  assert.equal(await page.textContent('#vwZoomLabel'), '125%');
+  await page.fill('#vwSearchBox', 'page 2');
+  await page.waitForSelector('#vwResults button');
+  assert.match(await page.textContent('#vwResults button'), /Page 2/);
+  await page.click('#vwResults button');
+  await page.waitForSelector('#vwPages .vw-hit');
+  clean(page);
+  await context.close();
+});
+
 test('edit PDF text: the old words are removed from the file and the new ones are written', async () => {
   const { context, page } = await watchedPage();
   const { PDFDocument, StandardFonts, PDFName } = require('pdf-lib');

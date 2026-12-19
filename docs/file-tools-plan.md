@@ -403,6 +403,12 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
 - Join several .xlsx or CSV files: all rows in one sheet (header kept once, optional file-name column) or each file as
   its own sheet. Worker job `mergeTables`; roll numbers with leading zeros stay text.
 
+## PDF viewer (built, `pdf-viewer`)
+
+- Scroll pages drawn when they come into view, zoom 50 to 300%, go to a page, search a word (pages with counts, found
+  text marked in yellow). A locked PDF asks for its password (pdf.js opens it; nothing is saved without the password,
+  see "Unlock and protect PDF" below).
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF
