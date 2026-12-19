@@ -143,6 +143,22 @@
       icon: '<rect x="8" y="22" width="14" height="14"></rect><rect x="22" y="8" width="22" height="22"></rect><path d="M22 22l10-10M26 12h6v6"></path>',
     },
     {
+      slug: "photo-details", category: "image", uses: ["exif"],
+      nameKey: "toolDetails", blurbKey: "toolDetailsBlurb",
+      title: "Remove location and EXIF data from a photo, free",
+      description: "See the place, time and phone model hidden inside a photo and remove them without changing the picture. Free, and the photo never leaves your device.",
+      keywords: "remove exif data remove location from photo exif remover photo metadata remover gps photo privacy view exif",
+      icon: '<rect x="8" y="12" width="32" height="26" rx="2"></rect><circle cx="24" cy="25" r="6"></circle><path d="M18 12l2-4h8l2 4"></path>',
+    },
+    {
+      slug: "passport-sheet", category: "image", uses: ["pages"],
+      nameKey: "toolSheet", blurbKey: "toolSheetBlurb",
+      title: "Passport photo print sheet maker (35 x 45 mm), free",
+      description: "Place the crop on the face and fit many passport photos on one 4 x 6 inch or A4 sheet to print, at real size. Free, and the photo never leaves your device.",
+      keywords: "passport photo maker print sheet passport size photo 35x45 4x6 photo sheet passport photo online india print multiple photos",
+      icon: '<rect x="6" y="6" width="16" height="20"></rect><rect x="26" y="6" width="16" height="20"></rect><rect x="6" y="30" width="16" height="12"></rect><rect x="26" y="30" width="16" height="12"></rect>',
+    },
+    {
       slug: "image-to-pdf", category: "pdf", uses: ["images"],
       nameKey: "toolImageToPdf", blurbKey: "toolImageToPdfBlurb",
       title: "Image to PDF: turn photos into one PDF",
@@ -229,6 +245,14 @@
       description: "Turn a table in a PDF, such as a result list or fee chart, into an Excel file, with columns found from the words. Free, and your file never leaves your device.",
       keywords: "pdf to excel convert pdf table to xlsx extract table from pdf pdf to csv result list to excel",
       icon: '<rect x="8" y="10" width="32" height="28" rx="2"></rect><path d="M8 20h32M8 29h32M20 10v28M30 10v28"></path>',
+    },
+    {
+      slug: "text-to-pdf", category: "pdf",
+      nameKey: "toolTextPdf", blurbKey: "toolTextPdfBlurb",
+      title: "Text to PDF in English, Hindi and Bengali, free",
+      description: "Type or paste a letter or application and download it as a PDF with real, searchable text, in English, Hindi or Bengali. Free, and nothing leaves your device.",
+      keywords: "text to pdf convert text to pdf hindi text to pdf bengali text to pdf make pdf from text leave letter pdf application pdf",
+      icon: '<path d="M10 6h20l8 8v28H10z"></path><path d="M16 22h16M16 28h16M16 34h9"></path>',
     },
     {
       slug: "merge-pdf", category: "pdf", legacyHash: "pdf", uses: ["images"],
@@ -429,6 +453,14 @@
       description: "Count words, letters, sentences and paragraphs, and see reading and typing time, for English, Hindi and Bengali text. Free, and nothing leaves your device.",
       keywords: "word counter character count hindi word count bengali word count letter counter sentence counter typing time",
       icon: '<path d="M8 12h32M8 20h32M8 28h20M8 36h26"></path>',
+    },
+    {
+      slug: "marks-calculator", category: "other", uses: ["marks"],
+      nameKey: "toolMarks", blurbKey: "toolMarksBlurb",
+      title: "Marks, percentage and CGPA calculator, free",
+      description: "Turn marks into a percentage, CGPA into a percentage (CBSE 9.5 or your own number) and a percentage into CGPA, with the division. Nothing leaves your device.",
+      keywords: "percentage calculator cgpa to percentage calculator marks percentage cbse cgpa 9.5 percentage to cgpa division calculator",
+      icon: '<rect x="10" y="6" width="28" height="36" rx="2"></rect><path d="M16 14h16M16 22h4M24 22h4M16 28h4M24 28h4M16 34h4M24 34h4"></path>',
     },
     {
       slug: "age-calculator", category: "other", legacyHash: "age",

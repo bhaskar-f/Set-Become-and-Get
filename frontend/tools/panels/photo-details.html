@@ -1,0 +1,22 @@
+      <section class="tool-panel" id="panel-photo-details">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="pdFile" type="file" accept="image/jpeg,image/png" class="visually-hidden" />
+            <span class="tool-drop-empty" id="pdEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="12" width="32" height="26" rx="2"></rect><circle cx="24" cy="25" r="6"></circle><path d="M18 12l2-4h8l2 4"></path></svg>
+              <strong data-t="pdPick">Choose a photo</strong>
+              <span data-t="pdPickHint">JPG or PNG. See what it tells others, then remove it.</span>
+            </span>
+            <span class="tool-drop-info" id="pdInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="pdLabel">HIDDEN DETAILS</span>
+            <p class="tool-waiting" id="pdSummary" data-t="pdHow">Choose a photo to see the details stored inside it.</p>
+            <dl class="wc-list" id="pdList" hidden></dl>
+            <button type="button" class="tool-action" id="pdRun" disabled data-t="pdRun">Remove the details</button>
+            <p id="pdStatus"></p>
+            <a class="tool-download" id="pdDownload" download hidden data-t="downloadImage">Download picture</a>
+          </section>
+        </div>
+        <p class="tool-note" data-t="pdNote">Phone photos often carry the exact place and time they were taken, the phone model and the program used. Removing them does not change how the picture looks. Do this before you post a photo or send it to someone you do not know.</p>
+      </section>

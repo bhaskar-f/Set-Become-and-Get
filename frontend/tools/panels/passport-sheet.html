@@ -1,0 +1,46 @@
+      <section class="tool-panel" id="panel-passport-sheet">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="psFile" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
+            <span class="tool-drop-empty" id="psEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="6" width="16" height="20"></rect><rect x="26" y="6" width="16" height="20"></rect><rect x="6" y="30" width="16" height="12"></rect><rect x="26" y="30" width="16" height="12"></rect></svg>
+              <strong data-t="psPick">Choose a photo of the face</strong>
+              <span data-t="psPickHint">You will place the crop frame on the face. JPG, PNG or WEBP.</span>
+            </span>
+            <span class="tool-drop-info" id="psInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="psLabel">PRINT SHEET</span>
+            <label class="tool-field"><span data-t="psSize">Photo size</span>
+              <select id="psSizeBox">
+                <option value="35x45" data-t="psS3545">35 × 45 mm (India passport, most forms)</option>
+                <option value="51x51" data-t="psS2in">2 × 2 inch (51 × 51 mm, visa)</option>
+                <option value="25x35" data-t="psS2535">25 × 35 mm (small)</option>
+                <option value="20x25" data-t="psS2025">20 × 25 mm (stamp size)</option>
+              </select>
+            </label>
+            <label class="tool-field"><span data-t="psPaper">Paper</span>
+              <select id="psPaperBox">
+                <option value="152x102" data-t="psP4x6">4 × 6 inch photo paper</option>
+                <option value="210x297" data-t="psPA4">A4</option>
+                <option value="178x127" data-t="psP5x7">5 × 7 inch photo paper</option>
+              </select>
+            </label>
+            <div class="tool-chips" role="group" data-t-aria="psGuides">
+              <button type="button" class="tool-chip" data-ps-guides="on" aria-pressed="true" data-t="psGuidesOn">Cut lines</button>
+              <button type="button" class="tool-chip" data-ps-guides="off" aria-pressed="false" data-t="psGuidesOff">No lines</button>
+            </div>
+            <p class="tool-waiting" id="psSummary" data-t="psHow">Choose a photo, then drag the frame over the face.</p>
+            <p id="psStatus"></p>
+            <div class="page-actions">
+              <a class="tool-download" id="psJpg" download hidden data-t="psJpg">Download sheet (JPG, 300 dpi)</a>
+              <a class="tool-download" id="psPdf" download hidden data-t="psPdf">Download sheet (PDF)</a>
+            </div>
+          </section>
+        </div>
+        <section class="page-editor" id="psEditor" hidden>
+          <div class="page-stage-host" id="psStage"></div>
+        </section>
+        <div class="wm-stage-host" id="psPreviewHost" hidden><canvas id="psPreview" class="wm-canvas"></canvas></div>
+        <p class="tool-note" data-t="psNote">The sheet is made at 300 dots per inch at the real paper size, so the photos print at the real size when you choose Actual size or 100% in the print window. Check the size of a printed photo with a ruler before you cut many.</p>
+      </section>

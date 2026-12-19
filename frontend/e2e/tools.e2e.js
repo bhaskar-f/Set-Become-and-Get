@@ -1369,6 +1369,71 @@ test('face blur finds the faces in a group photo and hides them, and the photo c
   await context.close();
 });
 
+test('photo details shows and removes the hidden details, and the passport sheet fills a 4 x 6 sheet', async () => {
+  const { context, page } = await watchedPage();
+  // A JPEG with an Exif block that names a camera.
+  const jpeg = fs.readFileSync(path.join(__dirname, 'fixtures/forty.jpg'));
+  const name = Buffer.from('TestCam\0', 'latin1');
+  const tiff = Buffer.concat([Buffer.from([0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0, 0x0f, 0x01, 2, 0, name.length, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0]), name]);
+  const body = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff]);
+  const segment = Buffer.concat([Buffer.from([0xff, 0xe1, (body.length + 2) >> 8, (body.length + 2) & 255]), body]);
+  const marked = Buffer.concat([jpeg.subarray(0, 2), segment, jpeg.subarray(2)]);
+  await page.goto(`${base}/tools/photo-details/`);
+  await upload(page, '#pdFile', [{ name: 'phone.jpg', mimeType: 'image/jpeg', buffer: marked }]);
+  await page.waitForFunction(() => !document.querySelector('#pdList').hidden);
+  assert.match(await page.textContent('#pdList'), /TestCam/);
+  await page.click('#pdRun');
+  const scrubbed = await downloaded(page, '#pdDownload');
+  assert.equal(scrubbed.name, 'phone-clean.jpg');
+  assert.ok(!scrubbed.bytes.includes(Buffer.from('TestCam')));
+  assert.deepEqual(Buffer.from(scrubbed.bytes), jpeg);
+  // Passport sheet.
+  await page.goto(`${base}/tools/passport-sheet/`);
+  const face = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 800; const x = c.getContext('2d'); x.fillStyle = '#6aa0d8'; x.fillRect(0, 0, 600, 800); x.fillStyle = '#e0b090'; x.beginPath(); x.ellipse(300, 330, 120, 160, 0, 0, Math.PI * 2); x.fill(); return c.toDataURL('image/jpeg', 0.9); });
+  await upload(page, '#psFile', [{ name: 'me.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(face.split(',')[1], 'base64') }]);
+  await page.waitForSelector('#psJpg:not([hidden])');
+  assert.match(await page.textContent('#psSummary'), /6 photos/);
+  const sheet = await downloaded(page, '#psJpg');
+  assert.equal(sheet.name, 'me-passport-sheet.jpg');
+  const dims = await page.evaluate(async (b64) => { const image = new Image(); image.src = `data:image/jpeg;base64,${b64}`; await image.decode(); return [image.width, image.height]; }, sheet.bytes.toString('base64'));
+  assert.deepEqual(dims, [1795, 1205]);
+  await page.waitForSelector('#psPdf:not([hidden])');
+  const pdf = await downloaded(page, '#psPdf');
+  const size = (await PDFDocument.load(pdf.bytes)).getPage(0).getSize();
+  assert.ok(Math.abs(size.width - 430.9) < 1 && Math.abs(size.height - 289.1) < 1, JSON.stringify(size));
+  clean(page);
+  await context.close();
+});
+
+test('text to PDF makes a real-text PDF in three scripts, and the marks calculator converts', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/text-to-pdf/`);
+  await page.fill('#ttpTitleBox', 'Leave application');
+  await page.fill('#ttpBox', 'Please grant me leave from 5 March.\nमैं छुट्टी चाहता हूँ।\nআমি ছুটি চাই।');
+  await page.click('#ttpRun');
+  const saved = await downloaded(page, '#ttpDownload');
+  assert.equal(saved.name, 'document.pdf');
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const loaded = await pdfjs.getDocument({ data: new Uint8Array(saved.bytes), isEvalSupported: false, verbosity: 0 }).promise;
+  const words = (await (await loaded.getPage(1)).getTextContent()).items.map((item) => item.str).join(' ');
+  assert.match(words, /Leave application/);
+  assert.match(words, /grant me leave from 5 March/);
+  assert.ok(words.includes('छुट्टी'));
+  await loaded.loadingTask.destroy();
+  await page.goto(`${base}/tools/marks-calculator/`);
+  await page.fill('#mcObtained', '425');
+  await page.fill('#mcTotal', '500');
+  assert.match(await page.textContent('#mcMarksOut'), /^85% · First division/);
+  await page.fill('#mcCgpa', '8.4');
+  assert.equal((await page.textContent('#mcCgpaOut')).trim(), '79.8%');
+  await page.fill('#mcMultiplier', '10');
+  assert.equal((await page.textContent('#mcCgpaOut')).trim(), '84%');
+  await page.fill('#mcObtained', '600');
+  assert.match(await page.textContent('#mcMarksOut'), /do not fit/);
+  clean(page);
+  await context.close();
+});
+
 test('old /tools/#tab links open the tool page', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/#compress`);

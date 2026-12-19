@@ -2126,6 +2126,81 @@
     upWorking: "কাজ চলছে: {percent}%", upDone: "হয়েছে: {size} px।", upFailed: "ছবি বড় করা যায়নি। ছোট ধাপ চেষ্টা করুন।",
     upNote: "এটি যত্নের সঙ্গে ছবি বড় করে, তাই কিনারা পরিষ্কার থাকে। ছবিতে যে খুঁটিনাটি ছিলই না তা যোগ করতে পারে না: খুব ছোট বা ঝাপসা ছবি তবুও নরম দেখাবে। ঠিক মাপ বা KB সীমার জন্য পরে \u201Cছবি ও স্বাক্ষর\u201D ব্যবহার করুন।",
   });
+  Object.assign(D.en, {
+    toolDetails: "Photo details and privacy", toolDetailsBlurb: "See the place and time hidden in a photo, and remove them",
+    pdPick: "Choose a photo", pdPickHint: "JPG or PNG. See what it tells others, then remove it.", pdLabel: "HIDDEN DETAILS", pdHow: "Choose a photo to see the details stored inside it.",
+    pdRun: "Remove the details", pdCamera: "Camera or phone", pdTaken: "Taken on", pdPlace: "Place (latitude, longitude)", pdSoftware: "Program", pdOther: "Other", pdXmp: "Extra hidden notes (XMP)", pdComment: "Comments", pdTextChunks: "{n} text notes",
+    pdFoundPlace: "This photo says where it was taken. Anyone you send it to can see that place.", pdFound: "This photo carries hidden details.", pdNone: "No hidden details were found in this photo.",
+    pdWrongType: "Choose a JPG or PNG photo. Other types are not handled here.", pdDone: "Details removed. Size {before} KB to {after} KB.", pdFailed: "The details could not be removed from this file.",
+    pdNote: "Phone photos often carry the exact place and time they were taken, the phone model and the program used. Removing them does not change how the picture looks. Do this before you post a photo or send it to someone you do not know.",
+  });
+  Object.assign(D.hi, {
+    toolDetails: "फ़ोटो का ब्यौरा और निजता", toolDetailsBlurb: "फ़ोटो में छिपी जगह और समय देखें, और हटाएँ",
+    pdPick: "फ़ोटो चुनें", pdPickHint: "JPG या PNG। देखें कि यह दूसरों को क्या बताती है, फिर हटाएँ।", pdLabel: "छिपा ब्यौरा", pdHow: "फ़ोटो के अंदर रखा ब्यौरा देखने के लिए फ़ोटो चुनें।",
+    pdRun: "ब्यौरा हटाएँ", pdCamera: "कैमरा या फ़ोन", pdTaken: "खींची गई", pdPlace: "जगह (अक्षांश, देशांतर)", pdSoftware: "प्रोग्राम", pdOther: "अन्य", pdXmp: "अतिरिक्त छिपे नोट (XMP)", pdComment: "टिप्पणियाँ", pdTextChunks: "{n} लिखित नोट",
+    pdFoundPlace: "यह फ़ोटो बताती है कि कहाँ खींची गई। जिसे भेजेंगे वह यह जगह देख सकता है।", pdFound: "इस फ़ोटो में छिपा ब्यौरा है।", pdNone: "इस फ़ोटो में कोई छिपा ब्यौरा नहीं मिला।",
+    pdWrongType: "JPG या PNG फ़ोटो चुनें। दूसरे प्रकार यहाँ नहीं चलते।", pdDone: "ब्यौरा हटा दिया। साइज़ {before} KB से {after} KB।", pdFailed: "इस फ़ाइल से ब्यौरा नहीं हटाया जा सका।",
+    pdNote: "फ़ोन की फ़ोटो में अक्सर खींचने की ठीक जगह और समय, फ़ोन का मॉडल और इस्तेमाल हुआ प्रोग्राम होता है। इन्हें हटाने से तस्वीर की शक्ल नहीं बदलती। फ़ोटो पोस्ट करने या अनजान को भेजने से पहले यह करें।",
+  });
+  Object.assign(D.bn, {
+    toolDetails: "ছবির বিবরণ ও গোপনীয়তা", toolDetailsBlurb: "ছবিতে লুকানো জায়গা ও সময় দেখুন, এবং সরান",
+    pdPick: "ছবি বেছে নিন", pdPickHint: "JPG বা PNG। দেখুন এটি অন্যদের কী জানায়, তারপর সরান।", pdLabel: "লুকানো বিবরণ", pdHow: "ছবির ভেতরের বিবরণ দেখতে ছবি বেছে নিন।",
+    pdRun: "বিবরণ সরান", pdCamera: "ক্যামেরা বা ফোন", pdTaken: "তোলা হয়েছে", pdPlace: "জায়গা (অক্ষাংশ, দ্রাঘিমাংশ)", pdSoftware: "প্রোগ্রাম", pdOther: "অন্য", pdXmp: "অতিরিক্ত লুকানো নোট (XMP)", pdComment: "মন্তব্য", pdTextChunks: "{n}টি লেখা নোট",
+    pdFoundPlace: "এই ছবি জানায় কোথায় তোলা হয়েছে। যাকে পাঠাবেন সে এই জায়গা দেখতে পাবে।", pdFound: "এই ছবিতে লুকানো বিবরণ আছে।", pdNone: "এই ছবিতে কোনো লুকানো বিবরণ পাওয়া যায়নি।",
+    pdWrongType: "JPG বা PNG ছবি বেছে নিন। অন্য ধরন এখানে চলে না।", pdDone: "বিবরণ সরানো হয়েছে। মাপ {before} KB থেকে {after} KB।", pdFailed: "এই ফাইল থেকে বিবরণ সরানো যায়নি।",
+    pdNote: "ফোনের ছবিতে প্রায়ই তোলার ঠিক জায়গা ও সময়, ফোনের মডেল ও ব্যবহৃত প্রোগ্রাম থাকে। এগুলো সরালে ছবির চেহারা বদলায় না। ছবি পোস্ট করার বা অচেনা কাউকে পাঠানোর আগে এটি করুন।",
+  });
+  Object.assign(D.en, {
+    toolSheet: "Passport photo print sheet", toolSheetBlurb: "Fit many passport photos on one 4 × 6 or A4 sheet to print",
+    psPick: "Choose a photo of the face", psPickHint: "You will place the crop frame on the face. JPG, PNG or WEBP.", psLabel: "PRINT SHEET", psSize: "Photo size", psPaper: "Paper", psGuides: "Lines between photos",
+    psS3545: "35 × 45 mm (India passport, most forms)", psS2in: "2 × 2 inch (51 × 51 mm, visa)", psS2535: "25 × 35 mm (small)", psS2025: "20 × 25 mm (stamp size)", psP4x6: "4 × 6 inch photo paper", psPA4: "A4", psP5x7: "5 × 7 inch photo paper",
+    psGuidesOn: "Cut lines", psGuidesOff: "No lines", psHow: "Choose a photo, then drag the frame over the face.", psPlan: "{n} photos on the sheet ({cols} across, {rows} down), paper {paper}.", psNoFit: "This photo size does not fit on that paper.",
+    psJpg: "Download sheet (JPG, 300 dpi)", psPdf: "Download sheet (PDF)", psFrameAria: "Crop frame. Arrow keys move it, plus and minus resize it.",
+    psNote: "The sheet is made at 300 dots per inch at the real paper size, so the photos print at the real size when you choose Actual size or 100% in the print window. Check the size of a printed photo with a ruler before you cut many.",
+  });
+  Object.assign(D.hi, {
+    toolSheet: "पासपोर्ट फ़ोटो प्रिंट शीट", toolSheetBlurb: "एक 4 × 6 या A4 शीट पर कई पासपोर्ट फ़ोटो छापने के लिए लगाएँ",
+    psPick: "चेहरे की फ़ोटो चुनें", psPickHint: "क्रॉप फ़्रेम को चेहरे पर रखें। JPG, PNG या WEBP।", psLabel: "प्रिंट शीट", psSize: "फ़ोटो का साइज़", psPaper: "काग़ज़", psGuides: "फ़ोटो के बीच रेखाएँ",
+    psS3545: "35 × 45 मिमी (भारतीय पासपोर्ट, ज़्यादातर फ़ॉर्म)", psS2in: "2 × 2 इंच (51 × 51 मिमी, वीज़ा)", psS2535: "25 × 35 मिमी (छोटा)", psS2025: "20 × 25 मिमी (स्टैम्प साइज़)", psP4x6: "4 × 6 इंच फ़ोटो पेपर", psPA4: "A4", psP5x7: "5 × 7 इंच फ़ोटो पेपर",
+    psGuidesOn: "काटने की रेखाएँ", psGuidesOff: "रेखाएँ नहीं", psHow: "फ़ोटो चुनें, फिर फ़्रेम को चेहरे पर खींचें।", psPlan: "शीट पर {n} फ़ोटो ({cols} आड़े, {rows} खड़े), काग़ज़ {paper}।", psNoFit: "यह फ़ोटो साइज़ उस काग़ज़ पर नहीं आता।",
+    psJpg: "शीट डाउनलोड करें (JPG, 300 dpi)", psPdf: "शीट डाउनलोड करें (PDF)", psFrameAria: "क्रॉप फ़्रेम। तीर कुंजियों से हिलाएँ, प्लस और माइनस से आकार बदलें।",
+    psNote: "शीट असली काग़ज़ के साइज़ पर 300 डॉट प्रति इंच में बनती है, इसलिए प्रिंट विंडो में Actual size या 100% चुनने पर फ़ोटो असली साइज़ में छपती हैं। बहुत सारी काटने से पहले छपी फ़ोटो का साइज़ पैमाने से जाँच लें।",
+  });
+  Object.assign(D.bn, {
+    toolSheet: "পাসপোর্ট ছবির প্রিন্ট শিট", toolSheetBlurb: "একটি ৪ × ৬ বা A4 শিটে অনেকগুলো পাসপোর্ট ছবি ছাপার জন্য সাজান",
+    psPick: "মুখের ছবি বেছে নিন", psPickHint: "ক্রপ ফ্রেম মুখের ওপর বসান। JPG, PNG বা WEBP।", psLabel: "প্রিন্ট শিট", psSize: "ছবির মাপ", psPaper: "কাগজ", psGuides: "ছবির মাঝে দাগ",
+    psS3545: "৩৫ × ৪৫ মিমি (ভারতীয় পাসপোর্ট, বেশিরভাগ ফর্ম)", psS2in: "২ × ২ ইঞ্চি (৫১ × ৫১ মিমি, ভিসা)", psS2535: "২৫ × ৩৫ মিমি (ছোট)", psS2025: "২০ × ২৫ মিমি (স্ট্যাম্প মাপ)", psP4x6: "৪ × ৬ ইঞ্চি ফটো পেপার", psPA4: "A4", psP5x7: "৫ × ৭ ইঞ্চি ফটো পেপার",
+    psGuidesOn: "কাটার দাগ", psGuidesOff: "দাগ নেই", psHow: "ছবি বেছে নিন, তারপর ফ্রেম মুখের ওপর টানুন।", psPlan: "শিটে {n}টি ছবি ({cols} পাশাপাশি, {rows} ওপর-নিচে), কাগজ {paper}।", psNoFit: "এই ছবির মাপ ওই কাগজে ধরে না।",
+    psJpg: "শিট ডাউনলোড করুন (JPG, 300 dpi)", psPdf: "শিট ডাউনলোড করুন (PDF)", psFrameAria: "ক্রপ ফ্রেম। তীর চাবিতে সরান, প্লাস-মাইনাসে মাপ বদলান।",
+    psNote: "শিট আসল কাগজের মাপে প্রতি ইঞ্চিতে ৩০০ ডটে তৈরি হয়, তাই প্রিন্ট উইন্ডোতে Actual size বা 100% বাছলে ছবি আসল মাপে ছাপা হয়। অনেকগুলো কাটার আগে ছাপা ছবির মাপ স্কেল দিয়ে মিলিয়ে নিন।",
+  });
+  Object.assign(D.en, {
+    toolTextPdf: "Text to PDF", toolTextPdfBlurb: "Turn typed text into a PDF, in English, Hindi or Bengali",
+    ttpLabel: "YOUR TEXT", ttpTitle: "Heading (optional)", ttpText: "Type or paste your text", ttpSizeLabel: "Letter size", ttpRun: "Make PDF", ttpDone: "Made a PDF of {n} pages. {size} KB.",
+    ttpNote: "The PDF has real text you can select and search, on A4 pages, in English, Hindi and Bengali. Good for a leave letter or an application. Copying Hindi or Bengali out of a PDF can reorder some letters in a few PDF readers; the words are stored in the right order for search.",
+    toolMarks: "Marks and CGPA calculator", toolMarksBlurb: "Marks to percentage, CGPA to percentage and back",
+    mcSubjects: "MARKS TO PERCENTAGE", mcObtained: "Marks you got", mcTotal: "Out of", mcCgpaLabel: "CGPA TO PERCENTAGE", mcCgpa: "Your CGPA", mcMultiplier: "Multiply by (CBSE uses 9.5)", mcPercentLabel: "PERCENTAGE TO CGPA", mcPercent: "Your percentage",
+    mcInvalid: "Check the numbers: they do not fit together.", mcCgpaIs: "CGPA", mcDiv_first: "First division", mcDiv_second: "Second division", mcDiv_third: "Third division", mcDiv_fail: "Below 33%",
+    mcNote: "CBSE's rule is CGPA × 9.5. Some boards and universities use another number (often 10 or 9.5): check your institution's notice and change the multiplier. The first calculator uses the division most boards use: 60% and above first, 45% to 59% second, 33% to 44% third.",
+  });
+  Object.assign(D.hi, {
+    toolTextPdf: "लिखावट से PDF", toolTextPdfBlurb: "टाइप की लिखावट को अंग्रेज़ी, हिंदी या बंगला में PDF बनाएँ",
+    ttpLabel: "आपकी लिखावट", ttpTitle: "शीर्षक (वैकल्पिक)", ttpText: "अपनी लिखावट लिखें या चिपकाएँ", ttpSizeLabel: "अक्षर का आकार", ttpRun: "PDF बनाएँ", ttpDone: "{n} पन्नों की PDF बनी। {size} KB।",
+    ttpNote: "PDF में असली लिखावट होती है जिसे चुना और खोजा जा सकता है, A4 पन्नों पर, अंग्रेज़ी, हिंदी और बंगला में। छुट्टी की अर्ज़ी या आवेदन के लिए अच्छा। कुछ PDF रीडर में हिंदी या बंगला कॉपी करने पर कुछ अक्षरों का क्रम बदल सकता है; खोज के लिए शब्द सही क्रम में रखे जाते हैं।",
+    toolMarks: "अंक और CGPA कैलकुलेटर", toolMarksBlurb: "अंक से प्रतिशत, CGPA से प्रतिशत और उल्टा",
+    mcSubjects: "अंक से प्रतिशत", mcObtained: "आपके अंक", mcTotal: "कुल में से", mcCgpaLabel: "CGPA से प्रतिशत", mcCgpa: "आपका CGPA", mcMultiplier: "इससे गुणा करें (CBSE में 9.5)", mcPercentLabel: "प्रतिशत से CGPA", mcPercent: "आपका प्रतिशत",
+    mcInvalid: "अंक जाँचें: ये आपस में मेल नहीं खाते।", mcCgpaIs: "CGPA", mcDiv_first: "प्रथम श्रेणी", mcDiv_second: "द्वितीय श्रेणी", mcDiv_third: "तृतीय श्रेणी", mcDiv_fail: "33% से कम",
+    mcNote: "CBSE का नियम है CGPA × 9.5। कुछ बोर्ड और विश्वविद्यालय दूसरी संख्या (अक्सर 10 या 9.5) लेते हैं: अपनी संस्था की सूचना देखें और गुणक बदलें। पहला कैलकुलेटर ज़्यादातर बोर्ड की श्रेणी लेता है: 60% और ऊपर प्रथम, 45% से 59% द्वितीय, 33% से 44% तृतीय।",
+  });
+  Object.assign(D.bn, {
+    toolTextPdf: "লেখা থেকে PDF", toolTextPdfBlurb: "টাইপ করা লেখা ইংরেজি, হিন্দি বা বাংলায় PDF বানান",
+    ttpLabel: "আপনার লেখা", ttpTitle: "শিরোনাম (ঐচ্ছিক)", ttpText: "আপনার লেখা লিখুন বা পেস্ট করুন", ttpSizeLabel: "অক্ষরের মাপ", ttpRun: "PDF বানান", ttpDone: "{n}টি পাতার PDF হয়েছে। {size} KB।",
+    ttpNote: "PDF-এ আসল লেখা থাকে যা বাছা ও খোঁজা যায়, A4 পাতায়, ইংরেজি, হিন্দি ও বাংলায়। ছুটির আবেদন বা দরখাস্তের জন্য ভালো। কিছু PDF রিডারে হিন্দি বা বাংলা কপি করলে কিছু অক্ষরের ক্রম বদলে যেতে পারে; খোঁজার জন্য শব্দ ঠিক ক্রমে রাখা হয়।",
+    toolMarks: "নম্বর ও CGPA ক্যালকুলেটর", toolMarksBlurb: "নম্বর থেকে শতাংশ, CGPA থেকে শতাংশ ও উল্টো",
+    mcSubjects: "নম্বর থেকে শতাংশ", mcObtained: "আপনার নম্বর", mcTotal: "মোট", mcCgpaLabel: "CGPA থেকে শতাংশ", mcCgpa: "আপনার CGPA", mcMultiplier: "এটি দিয়ে গুণ করুন (CBSE-তে 9.5)", mcPercentLabel: "শতাংশ থেকে CGPA", mcPercent: "আপনার শতাংশ",
+    mcInvalid: "সংখ্যা দেখুন: এগুলো একসঙ্গে মেলে না।", mcCgpaIs: "CGPA", mcDiv_first: "প্রথম বিভাগ", mcDiv_second: "দ্বিতীয় বিভাগ", mcDiv_third: "তৃতীয় বিভাগ", mcDiv_fail: "৩৩%-এর কম",
+    mcNote: "CBSE-র নিয়ম CGPA × 9.5। কিছু বোর্ড ও বিশ্ববিদ্যালয় অন্য সংখ্যা (প্রায়ই 10 বা 9.5) নেয়: প্রতিষ্ঠানের বিজ্ঞপ্তি দেখে গুণক বদলান। প্রথম ক্যালকুলেটর বেশিরভাগ বোর্ডের বিভাগ ধরে: ৬০% ও তার ওপরে প্রথম, ৪৫% থেকে ৫৯% দ্বিতীয়, ৩৩% থেকে ৪৪% তৃতীয়।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";

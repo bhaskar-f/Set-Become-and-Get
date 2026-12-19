@@ -568,6 +568,17 @@ Not built: face blur and upscale (need a model each), OCR inside Edit PDF text, 
 - Make a photo bigger: Lanczos resampling (`tools/core/resample.js`, tested in Node) at 2x, 3x or 4x, with optional unsharp sharpening; output limited to 24 million pixels; progress shown. It does not
   invent detail and the page says so. A neural upscaler (Real-ESRGAN class) was not added: no verified browser-ready weights with a clear licence and a small download; revisit if one turns up.
 
+## Photo details, Passport sheet, Text to PDF, Marks calculator (built: `photo-details`, `passport-sheet`, `text-to-pdf`, `marks-calculator`)
+
+- Photo details (`tools/core/exif.js`): reads camera, date and place (GPS) from a JPEG's Exif block, and counts XMP, comment and PNG text chunks. Removing them works on the file's bytes
+  (the picture data is untouched: a test shows the output is byte-identical to the photo without Exif); the colour profile stays. A photo stored turned (orientation tag not 1) is
+  turned upright first, so removing the tag cannot rotate it. JPG and PNG only. No map link is made (that would send the place to another site).
+- Passport sheet: place a frame of the chosen size (35 x 45 mm, 2 x 2 in, 25 x 35, 20 x 25) on the face, choose 4 x 6 in, 5 x 7 in or A4, and the photos are laid out at 300 dpi at real
+  size with 5 mm margins and 2 mm gaps (the paper is turned if that fits more), with optional cut lines; downloads a 300 dpi JPG and a PDF page of the real paper size.
+- Text to PDF (`pdf-textdoc.js`): A4 pages of real text (Noto Sans, subset) in English, Hindi and Bengali with an optional heading and three sizes. Shaped Indic words are drawn with the exact
+  word attached as ActualText, so search and copy in viewers that honour it use the right letters (pdf.js lists them in drawing order; the page says copying can reorder in some readers).
+- Marks calculator (`tools/core/marks.js`): marks to percentage with the usual division, CGPA to percentage (multiplier 9.5 by default, editable) and percentage to CGPA.
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF

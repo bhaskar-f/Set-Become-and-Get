@@ -10,6 +10,7 @@ const ocr = require('./pdf-ocr.js');
 const extras = require('./pdf-extras.js');
 const repairing = require('./pdf-repair.js');
 const scanEdit = require('./pdf-scanedit.js');
+const textdoc = require('./pdf-textdoc.js');
 // Errors of the lock tools keep their own codes (password, objstm, unsupported ...).
 const lockJob = async (work) => { try { return await work(); } catch (error) { if (error instanceof crypt.CryptError) throw new ToolError(error.code, error.message); throw error; } };
 
@@ -315,6 +316,9 @@ const ops = {
     try { await scanEdit.editScan(doc, edits); } catch (error) { if (error instanceof scanEdit.ScanEditError) throw new ToolError(error.code, error.message); throw error; }
     return { kind: 'pdf', bytes: await save(doc), edited: edits.length };
   },
+
+  // A PDF from typed text (see pdf-textdoc.js).
+  async textToPdf(_, input) { try { return { kind: 'pdf', ...(await textdoc.makeTextPdf(input)) }; } catch (error) { if (error instanceof textdoc.TextDocError) throw new ToolError(error.code, error.message); throw error; } },
 
   // Is the PDF locked, and does it open without a password?
   async lockInfo(bytes) { return lockJob(() => crypt.inspect(bytes)); },
