@@ -25,10 +25,12 @@
     "@tesseract.js-data/hin": "^1.0.0",
     "@vercel/analytics": "^2.0.1",
     "fflate": "^0.8.3",
+    "jsqr": "^1.4.0",
     "libheif-js": "^1.23.7",
     "onnxruntime-web": "^1.31.1",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
+    "qrcode": "^1.5.4",
     "regenerator-runtime": "^0.14.1",
     "tesseract.js": "^7.0.0",
     "utif2": "^4.1.0"

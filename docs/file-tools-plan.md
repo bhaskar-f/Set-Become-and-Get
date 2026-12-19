@@ -477,6 +477,12 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
   (`/tools/photo-resize/?w=&h=&min=&max=`), or Compress PDF for a PDF. Nothing is uploaded.
 - Not built, because it already exists: PDF watermark and page numbers (both are modes of "Edit PDF").
 
+## QR code maker and reader (built, `qr-code`)
+
+- Make: a link or text (up to 1000 characters) becomes a QR code at normal or strong error correction, downloaded as PNG or SVG (`qrcode`, MIT).
+- Read: from a photo or screenshot, or live with the camera (`jsQR`, Apache-2.0); a found `http(s)` address gets an "Open the link" button, never opened
+  automatically. Both libraries are bundled into `/tools/lib/qr.js` and loaded only on this page. Camera reading is not covered by an automated test.
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF

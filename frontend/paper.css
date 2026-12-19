@@ -2588,3 +2588,6 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 .fc-list li { padding: 8px 10px; border-left: 4px solid currentColor; background: var(--paper-2, rgba(0, 0, 0, 0.04)); }
 .fc-ok { color: #1a6b2f; }
 .fc-bad { color: #a1260f; }
+.qr-canvas { display: block; width: 100%; max-width: 320px; height: auto; margin: 12px 0; background: #fff; image-rendering: pixelated; }
+.qr-canvas[hidden] { display: none; }
+#qrResult { width: 100%; }

@@ -1823,6 +1823,33 @@
     chkOk: "সব নিয়ম মানা হয়েছে। ফাইলটি আপলোডের জন্য তৈরি।", chkBad: "{n}টি নিয়ম মানা হয়নি। ওপরের লাইনগুলো দেখুন।", chkNoRules: "আগে ফর্মের অন্তত একটি নিয়ম লিখুন।",
     chkFix: "মাপ ও KB ঠিক করুন", chkFixPdf: "PDF ছোট করুন", chkNote: "ফর্মে যে নিয়ম নেই তার ঘর ফাঁকা রাখুন। পরীক্ষা আপনার ডিভাইসেই হয়; কিছু আপলোড হয় না।",
   });
+  Object.assign(D.en, {
+    toolQr: "QR code maker and reader", toolQrBlurb: "Make a QR code from a link or text, or read one from a photo",
+    qrModeLabel: "What to do", qrMake: "Make a QR code", qrRead: "Read a QR code", qrMakeLabel: "MAKE", qrReadLabel: "READ",
+    qrText: "Link or text", qrLevel: "Strength", qrLevelM: "Normal", qrLevelH: "Strong (works with a logo or if scratched)",
+    qrDownloadPng: "Download picture (PNG)", qrDownloadSvg: "Download SVG", qrTooLong: "That is too long for one QR code. Shorten it.", qrFailed: "The QR code could not be made or read.",
+    qrPick: "Choose a photo or screenshot with a QR code", qrPickHint: "Or use the camera below.", qrCamera: "Scan with the camera", qrStop: "Stop",
+    qrLooking: "Point the camera at the QR code.", qrFound: "Found:", qrNone: "No QR code was found. Try a sharper picture with the whole code in it.", qrOpen: "Open the link",
+    qrNote: "The QR code is made and read on your device. Only open links from a QR code you trust.",
+  });
+  Object.assign(D.hi, {
+    toolQr: "QR कोड बनाएँ और पढ़ें", toolQrBlurb: "लिंक या लिखावट से QR कोड बनाएँ, या फ़ोटो से पढ़ें",
+    qrModeLabel: "क्या करना है", qrMake: "QR कोड बनाएँ", qrRead: "QR कोड पढ़ें", qrMakeLabel: "बनाएँ", qrReadLabel: "पढ़ें",
+    qrText: "लिंक या लिखावट", qrLevel: "मज़बूती", qrLevelM: "सामान्य", qrLevelH: "मज़बूत (लोगो लगाने या खरोंच पर भी चलता है)",
+    qrDownloadPng: "तस्वीर डाउनलोड करें (PNG)", qrDownloadSvg: "SVG डाउनलोड करें", qrTooLong: "एक QR कोड के लिए यह बहुत लंबा है। छोटा करें।", qrFailed: "QR कोड बन या पढ़ा नहीं जा सका।",
+    qrPick: "QR कोड वाली फ़ोटो या स्क्रीनशॉट चुनें", qrPickHint: "या नीचे कैमरा इस्तेमाल करें।", qrCamera: "कैमरे से स्कैन करें", qrStop: "रोकें",
+    qrLooking: "कैमरा QR कोड की ओर करें।", qrFound: "मिला:", qrNone: "कोई QR कोड नहीं मिला। साफ़ तस्वीर आज़माएँ जिसमें पूरा कोड हो।", qrOpen: "लिंक खोलें",
+    qrNote: "QR कोड आपके डिवाइस पर ही बनता और पढ़ा जाता है। सिर्फ़ भरोसेमंद QR कोड के लिंक खोलें।",
+  });
+  Object.assign(D.bn, {
+    toolQr: "QR কোড তৈরি ও পড়া", toolQrBlurb: "লিংক বা লেখা থেকে QR কোড বানান, বা ছবি থেকে পড়ুন",
+    qrModeLabel: "কী করবেন", qrMake: "QR কোড বানান", qrRead: "QR কোড পড়ুন", qrMakeLabel: "বানান", qrReadLabel: "পড়ুন",
+    qrText: "লিংক বা লেখা", qrLevel: "মজবুতি", qrLevelM: "সাধারণ", qrLevelH: "মজবুত (লোগো বা আঁচড় থাকলেও চলে)",
+    qrDownloadPng: "ছবি ডাউনলোড করুন (PNG)", qrDownloadSvg: "SVG ডাউনলোড করুন", qrTooLong: "একটি QR কোডের জন্য এটি অনেক লম্বা। ছোট করুন।", qrFailed: "QR কোড বানানো বা পড়া যায়নি।",
+    qrPick: "QR কোডসহ ছবি বা স্ক্রিনশট বেছে নিন", qrPickHint: "অথবা নিচে ক্যামেরা ব্যবহার করুন।", qrCamera: "ক্যামেরায় স্ক্যান করুন", qrStop: "থামান",
+    qrLooking: "ক্যামেরা QR কোডের দিকে ধরুন।", qrFound: "পাওয়া গেছে:", qrNone: "কোনো QR কোড পাওয়া যায়নি। পুরো কোডসহ পরিষ্কার ছবি চেষ্টা করুন।", qrOpen: "লিংক খুলুন",
+    qrNote: "QR কোড আপনার ডিভাইসেই বানানো ও পড়া হয়। শুধু বিশ্বস্ত QR কোডের লিংক খুলুন।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";

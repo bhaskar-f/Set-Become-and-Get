@@ -1038,6 +1038,25 @@ test('form file checker: a photo is checked against pixels, KB and format, with 
   await context.close();
 });
 
+test('QR code: one is made from a link, and the same picture is read back', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/qr-code/`);
+  await page.fill('#qrText', 'https://example.org/apply?id=42');
+  await page.waitForSelector('#qrPng:not([hidden])');
+  const saved = await downloaded(page, '#qrPng');
+  assert.equal(saved.name, 'qr-code.png');
+  assert.equal(saved.bytes.slice(1, 4).toString(), 'PNG');
+  assert.equal(await page.isVisible('#qrSvg'), true);
+  await page.click('[data-qr-mode="read"]');
+  await upload(page, '#qrFile', [{ name: 'qr-code.png', mimeType: 'image/png', buffer: saved.bytes }]);
+  await page.waitForFunction(() => !document.querySelector('#qrResult').hidden);
+  assert.equal(await page.inputValue('#qrResult'), 'https://example.org/apply?id=42');
+  assert.equal(await page.getAttribute('#qrOpen', 'href'), 'https://example.org/apply?id=42');
+  assert.ok(page.requests.every((url) => url.startsWith(base) || url.startsWith('data:') || url.startsWith('blob:')));
+  clean(page);
+  await context.close();
+});
+
 test('old /tools/#tab links open the tool page', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/#compress`);

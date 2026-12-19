@@ -1,0 +1,40 @@
+      <section class="tool-panel" id="panel-qr-code">
+        <div class="tool-work">
+          <div class="tool-chips" role="group" data-t-aria="qrModeLabel">
+            <button type="button" class="tool-chip" data-qr-mode="make" aria-pressed="true" data-t="qrMake">Make a QR code</button>
+            <button type="button" class="tool-chip" data-qr-mode="read" aria-pressed="false" data-t="qrRead">Read a QR code</button>
+          </div>
+          <section class="tool-result" id="qrMakePane" aria-live="polite">
+            <span class="tool-result-label" data-t="qrMakeLabel">MAKE</span>
+            <label class="tool-field"><span data-t="qrText">Link or text</span><textarea id="qrText" rows="3" maxlength="1000" placeholder="https://"></textarea></label>
+            <label class="tool-field"><span data-t="qrLevel">Strength</span>
+              <select id="qrLevel"><option value="M" data-t="qrLevelM">Normal</option><option value="H" data-t="qrLevelH">Strong (works with a logo or if scratched)</option></select>
+            </label>
+            <canvas id="qrCanvas" class="qr-canvas" hidden></canvas>
+            <p id="qrMakeStatus"></p>
+            <div class="page-actions">
+              <a class="tool-download" id="qrPng" download hidden data-t="qrDownloadPng">Download picture (PNG)</a>
+              <a class="tool-download" id="qrSvg" download hidden data-t="qrDownloadSvg">Download SVG</a>
+            </div>
+          </section>
+          <section class="tool-result" id="qrReadPane" aria-live="polite" hidden>
+            <span class="tool-result-label" data-t="qrReadLabel">READ</span>
+            <label class="tool-drop tool-drop-small">
+              <input id="qrFile" type="file" accept="image/*" class="visually-hidden" />
+              <span class="tool-drop-empty"><strong data-t="qrPick">Choose a photo or screenshot with a QR code</strong><span data-t="qrPickHint">Or use the camera below.</span></span>
+            </label>
+            <button type="button" class="tool-chip" id="qrCamera" data-t="qrCamera">Scan with the camera</button>
+            <div class="sc-live" id="qrLive" hidden>
+              <video id="qrVideo" playsinline muted></video>
+              <button type="button" class="tool-chip" id="qrStop" data-t="qrStop">Stop</button>
+            </div>
+            <p id="qrReadStatus"></p>
+            <textarea id="qrResult" rows="3" readonly hidden></textarea>
+            <div class="page-actions">
+              <button type="button" class="tool-chip" id="qrCopy" hidden data-t="ocrCopy">Copy text</button>
+              <a class="tool-download" id="qrOpen" hidden rel="noopener noreferrer" data-t="qrOpen">Open the link</a>
+            </div>
+          </section>
+        </div>
+        <p class="tool-note" data-t="qrNote">The QR code is made and read on your device. Only open links from a QR code you trust.</p>
+      </section>

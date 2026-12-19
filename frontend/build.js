@@ -97,6 +97,7 @@ fs.mkdirSync(path.join(output, 'tools', 'lib'), { recursive: true });
 fs.copyFileSync(path.join(root, 'node_modules', 'libheif-js', 'libheif-wasm', 'libheif-bundle.js'), path.join(output, 'tools', 'lib', 'heif.js'));
 fs.copyFileSync(path.join(root, 'node_modules', 'libheif-js', 'libheif-wasm', 'LICENSE'), path.join(output, 'tools', 'lib', 'heif-LICENSE.txt'));
 esbuild.buildSync({ entryPoints: [path.join(root, 'tools', 'tiff-entry.js')], outfile: path.join(output, 'tools', 'lib', 'tiff.js'), minify: true, bundle: true, platform: 'browser', format: 'iife', target: ['es2017'] });
+esbuild.buildSync({ entryPoints: [path.join(root, 'tools', 'qr-entry.js')], outfile: path.join(output, 'tools', 'lib', 'qr.js'), minify: true, bundle: true, platform: 'browser', format: 'iife', target: ['es2017'] });
 // Noto Sans files (SIL OFL) the PDF text editor fetches when a typed letter is not in the PDF's own font.
 fs.mkdirSync(path.join(output, 'tools', 'fonts'), { recursive: true });
 for (const [pkg, middle] of [['noto-sans', 'noto-sans-latin'], ['noto-sans', 'noto-sans-latin-ext'], ['noto-sans-devanagari', 'noto-sans-devanagari-devanagari'], ['noto-sans-bengali', 'noto-sans-bengali-bengali']])
