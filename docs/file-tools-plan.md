@@ -449,6 +449,18 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
 - Limits: printed text only; Hindi and Bengali are less exact than English; pages are read at about 200 dpi, long side at most 3000 px.
 - Not done yet: using OCR inside "Edit PDF text" for scanned PDFs.
 
+## Photo background (built, `photo-background`)
+
+- Cuts the person out of a photo and puts white, light blue, light grey or nothing (transparent PNG) behind them; a brush erases
+  left-over background or brings back a missing part. Output is JPG (colour) or PNG (transparent); the exact size and KB is then set in
+  "Photo and signature".
+- Model: MODNet portrait matting (Apache-2.0), the unmodified ONNX export of Xenova/modnet shipped in the npm package
+  `@dloizides/background-removal` (its NOTICE documents the source); run with onnxruntime-web (MIT, one thread, WebAssembly). Everything is
+  served from `/tools/lib/bg/` and fetched only on this page: about 26 MB of model plus 15 MB of runtime, once; the page says so.
+- Rejected: `@imgly/background-removal` (AGPL-3.0). A real portrait was cut cleanly in about 1.4 s (tested locally).
+- Limits: made for one person facing the camera; hair and loose clothing edges need a look; no threads (the site is not cross-origin
+  isolated), so large photos take a few seconds; photos are limited to 2400 px on the long side.
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF
