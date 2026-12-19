@@ -1,19 +1,35 @@
 // Add text, page numbers or a watermark to a PDF. Runs in this browser; each change goes on top of the page.
 (() => {
 const { T, $, $$, kb, setUrl, clearPreview, showPdfPreview, dropTarget, offerSave, textParam } = window.SetBGetToolKit;
-const { pdfJob, pdfError, openForTool, openPdf, pageStage, pageNav, showOnStage, textPicture, baseName } = window.SetBGetPages;
+const { pdfJob, pdfError, openForTool, openPdf, pageStage, pageNav, showOnStage, textPicture, pictureBytes, baseName } = window.SetBGetPages;
 
 // Text is drawn at 4 pixels per point, so it stays sharp when printed.
 const SHARP = 4;
 const state = { file: null, bytes: null, pdf: null, pages: [], nav: null, mode: "text", picture: null, edits: 0 };
 const status = (text) => { $("#editStatus").textContent = text; };
-const stage = pageStage($("#editStage"), { mode: "place" });
+let stage = pageStage($("#editStage"), { mode: "place" });
+const SHAPE_COLORS = ["#d9480f", "#1a3fa6", "#111111", "#ffe600"];
+// Shapes are drawn as boxes with a different stage; text and pictures are placed with the first kind.
+function useStage(mode) {
+  const kind = mode === "shapes" ? "draw" : "place";
+  if (stage.kind === kind) return;
+  stage = pageStage($("#editStage"), kind === "draw" ? { mode: "draw", className: "page-stage-shapes", boxLabel: "shapeBoxAria", onChange: () => ready() } : { mode: "place" });
+  stage.kind = kind;
+  if (state.pdf) state.redraw = showPage(state.nav.page);
+}
+stage.kind = "place";
 
 function setMode(mode) {
   state.mode = mode;
   $$("[data-edit]").forEach((item) => item.setAttribute("aria-pressed", String(item.dataset.edit === mode)));
   $$(".edit-group").forEach((group) => { group.hidden = group.dataset.group !== mode; });
-  if (mode !== "text") { stage.clear(); $("#editAddText").hidden = true; }
+  useStage(mode);
+  stage.clear();
+  $("#editAddText").hidden = true;
+  $("#editAddPicture").hidden = true;
+  $("#editAddShapes").hidden = mode !== "shapes";
+  state.picture = null;
+  ready();
 }
 $$("[data-edit]").forEach((chip) => chip.addEventListener("click", () => setMode(chip.dataset.edit)));
 function ready() {
@@ -21,6 +37,7 @@ function ready() {
   $("#editPlace").disabled = !open || !$("#editText").value.trim();
   $("#editAddNumbers").disabled = !open;
   $("#editAddWatermark").disabled = !open || !$("#editWatermark").value.trim();
+  $("#editAddShapes").disabled = !open || !stage.boxes().length;
 }
 ["#editText", "#editWatermark"].forEach((id) => $(id).addEventListener("input", ready));
 // Changing the text or its look after placing it redraws it where it is.
@@ -65,7 +82,11 @@ async function apply(stamps, message) {
   status(T("pdfBusy"));
   const result = await pdfJob("stamp", state.bytes, { stamps });
   if (state.file !== file) return;
-  state.bytes = result.bytes;
+  await replaceBytes(result.bytes, message);
+}
+async function replaceBytes(bytes, message) {
+  const file = state.file;
+  state.bytes = bytes;
   state.edits += 1;
   state.pdf.close();
   state.pdf = await openPdf(state.bytes);
@@ -155,9 +176,52 @@ $("#editAddWatermark").addEventListener("click", () => run($("#editAddWatermark"
   await apply(stamps, T("editWatermarkDone"));
 }));
 
+/* ---------- Picture ---------- */
+$("#editPictureFile").addEventListener("change", async (event) => {
+  const [file] = event.target.files;
+  if (!file || !state.pdf) return;
+  try {
+    await state.redraw;
+    const picture = await pictureBytes(file);
+    const url = URL.createObjectURL(new Blob([picture.bytes], { type: "image/png" }));
+    state.picture = { ...picture, url };
+    const page = state.pages[state.nav.page - 1];
+    const w = Math.min(0.4, picture.width / page.width);
+    stage.setBoxes([{ u: 0.3, v: 0.3, w, h: (w * page.width * picture.height) / picture.width / page.height }]);
+    stage.setPicture(url, picture.width / picture.height);
+    $("#editAddPicture").hidden = false;
+    status(T("editDrag"));
+  } catch (error) {
+    console.error("Edit PDF could not read the picture:", error);
+    status(T("pdfErrUnreadable"));
+  }
+});
+$("#editAddPicture").addEventListener("click", () => run($("#editAddPicture"), async () => {
+  const [rect] = stage.boxes();
+  if (!rect || !state.picture) return;
+  await apply([{ page: state.nav.page - 1, image: state.picture.bytes, rect }], T("editPictureDone"));
+  stage.clear();
+  $("#editAddPicture").hidden = true;
+  state.picture = null;
+}));
+
+/* ---------- Shapes ---------- */
+$("#editAddShapes").addEventListener("click", () => run($("#editAddShapes"), async () => {
+  const boxes = stage.boxes();
+  if (!boxes.length) return;
+  const kind = $("#editShape").value;
+  const shapes = boxes.map((rect) => ({ page: state.nav.page - 1, type: kind === "rectfill" ? "rect" : kind, filled: kind === "rectfill", rect, color: $("#editShapeColor").value, width: 2, opacity: kind === "rectfill" ? 0.85 : 1 }));
+  status(T("pdfBusy"));
+  const file = state.file;
+  const result = await pdfJob("drawShapes", state.bytes, { shapes });
+  if (state.file !== file) return;
+  await replaceBytes(result.bytes, T("editShapesDone"));
+  stage.clear();
+}));
+
 // ?mode=numbers or ?mode=watermark opens that part.
 {
-  const mode = textParam("mode", ["text", "numbers", "watermark"]);
+  const mode = textParam("mode", ["text", "numbers", "watermark", "picture", "shapes"]);
   if (mode) setMode(mode);
 }
 offerSave($("#editDownload"), "edit");
