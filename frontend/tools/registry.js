@@ -231,6 +231,14 @@
       icon: '<rect x="6" y="8" width="16" height="32" rx="2"></rect><path d="M6 18h16M6 28h16"></path><path d="M26 20h14l-5-5M40 30H26l5 5"></path>',
     },
     {
+      slug: "merge-excel", category: "office",
+      nameKey: "toolMergeExcel", blurbKey: "toolMergeExcelBlurb",
+      title: "Merge Excel and CSV files into one Excel file",
+      description: "Join several Excel or CSV lists into one sheet, rows under each other, or keep each file as its own sheet. Free, and the files never leave your device.",
+      keywords: "merge excel files combine excel sheets join csv files merge xlsx into one consolidate lists",
+      icon: '<rect x="6" y="6" width="22" height="22" rx="2"></rect><path d="M6 14h22M6 21h22M14 6v22"></path><rect x="20" y="20" width="22" height="22" rx="2"></rect><path d="M20 28h22M20 35h22M28 20v22"></path>',
+    },
+    {
       slug: "excel-to-pdf", category: "office", uses: ["pages"],
       nameKey: "toolExcelToPdf", blurbKey: "toolExcelToPdfBlurb",
       title: "Excel to PDF: print a sheet that fits the page",

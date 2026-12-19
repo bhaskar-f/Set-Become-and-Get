@@ -2544,3 +2544,9 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 .we-card { border: 1.5px solid var(--rule); border-radius: 8px; background: #fff; padding: 4px; }
 .we-card.is-edited { border-color: var(--sindoor, #d9480f); background: #fff8f0; }
 .we-text { width: 100%; box-sizing: border-box; border: 0; background: transparent; font: 16px/1.45 var(--font-body, inherit); padding: 8px; resize: vertical; }
+
+/* ---------- File tools: merge Excel ---------- */
+.mx-files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mx-file { display: flex; align-items: center; gap: 6px; }
+.mx-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.mx-file .tool-chip { min-width: 44px; padding: 0 10px; }

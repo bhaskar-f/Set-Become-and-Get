@@ -475,6 +475,38 @@ const ops = {
     return readXlsx(bytes);
   },
   toCsv(_, { rows }) { return { bytes: strToU8(writeCsv(rows)) }; },
+  /* Several tables into one .xlsx. files: [{ name, sheets: [{ name, rows }] }].
+     mode "sheets": every sheet of every file becomes a sheet. mode "stack": the rows of all sheets one under the other
+     in one sheet; with header, the first row is kept once (later files' identical first rows are dropped);
+     sourceColumn adds the file name as the first column. */
+  mergeTables(_, { files, mode, header = true, sourceColumn = false }) {
+    if (!files || !files.length) throw new ToolError('notTable');
+    if (mode === 'sheets') {
+      const sheets = [];
+      for (const file of files) {
+        const base = String(file.name).replace(/\.[a-z0-9]+$/i, '');
+        for (const sheet of file.sheets) sheets.push({ name: file.sheets.length === 1 ? base : `${base} ${sheet.name}`, rows: sheet.rows });
+      }
+      return { bytes: writeXlsx(sheets), sheets: sheets.length };
+    }
+    const rows = [];
+    let top = null;
+    let count = 0;
+    for (const file of files) {
+      for (const sheet of file.sheets) {
+        sheet.rows.forEach((row, index) => {
+          if (header && index === 0) {
+            if (top === null) { top = row; rows.push(sourceColumn ? ['Source file', ...row] : row.slice()); return; }
+            if (row.length === top.length && row.every((cell, at) => cell === top[at])) return;
+          }
+          if (row.every((cell) => cell === '') ) return;
+          rows.push(sourceColumn ? [file.name, ...row] : row.slice());
+          count++;
+        });
+      }
+    }
+    return { bytes: writeXlsx([{ name: 'Merged', rows }]), rows: count, sheets: 1 };
+  },
   toXlsx(_, { sheets }) { return { bytes: writeXlsx(sheets) }; },
   editXlsx(bytes, args) { return editXlsx(bytes, args); },
 };

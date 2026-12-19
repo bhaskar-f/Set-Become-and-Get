@@ -398,6 +398,11 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
   (tested). Paragraphs in text boxes, headers, footers, pictures and tracked-deleted text are not touched.
 - Not yet: changing formatting, adding or deleting whole paragraphs, tables rows, and pictures.
 
+## Merge Excel files (built, `merge-excel`)
+
+- Join several .xlsx or CSV files: all rows in one sheet (header kept once, optional file-name column) or each file as
+  its own sheet. Worker job `mergeTables`; roll numbers with leading zeros stay text.
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF
