@@ -1,0 +1,31 @@
+      <section class="tool-panel" id="panel-photo-upscale">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="upFile" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
+            <span class="tool-drop-empty" id="upEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="22" width="14" height="14"></rect><rect x="22" y="8" width="22" height="22"></rect><path d="M22 22l10-10M26 12h6v6"></path></svg>
+              <strong data-t="upPick">Choose a small photo</strong>
+              <span data-t="upPickHint">JPG, PNG or WEBP.</span>
+            </span>
+            <span class="tool-drop-info" id="upInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="upLabel">MAKE BIGGER</span>
+            <p class="tool-waiting" id="upSummary" data-t="upHow">Choose a photo, then how many times bigger.</p>
+            <div class="tool-chips" role="group" data-t-aria="upScaleLabel">
+              <button type="button" class="tool-chip" data-up-scale="2" aria-pressed="true">2×</button>
+              <button type="button" class="tool-chip" data-up-scale="3" aria-pressed="false">3×</button>
+              <button type="button" class="tool-chip" data-up-scale="4" aria-pressed="false">4×</button>
+            </div>
+            <div class="tool-chips" role="group" data-t-aria="upSharpLabel">
+              <button type="button" class="tool-chip" data-up-sharp="0" aria-pressed="false" data-t="upSharp0">Smooth</button>
+              <button type="button" class="tool-chip" data-up-sharp="0.5" aria-pressed="true" data-t="upSharp1">Crisper</button>
+              <button type="button" class="tool-chip" data-up-sharp="1" aria-pressed="false" data-t="upSharp2">Sharpest</button>
+            </div>
+            <button type="button" class="tool-action" id="upRun" disabled data-t="upRun">Make it bigger</button>
+            <p id="upStatus"></p>
+            <a class="tool-download" id="upDownload" download hidden data-t="downloadImage">Download picture</a>
+          </section>
+        </div>
+        <p class="tool-note" data-t="upNote">This makes the picture bigger with a careful method, so edges stay clean. It cannot add detail that was never in the photo: a very small or blurry photo will still look soft. Use Photo and signature afterwards for an exact size or KB range.</p>
+      </section>

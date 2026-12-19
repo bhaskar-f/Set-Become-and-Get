@@ -127,6 +127,22 @@
       icon: '<rect x="6" y="6" width="16" height="16"></rect><rect x="26" y="6" width="16" height="16"></rect><rect x="6" y="26" width="16" height="16"></rect><rect x="26" y="26" width="16" height="16"></rect>',
     },
     {
+      slug: "face-blur", category: "image", uses: ["pages"],
+      nameKey: "toolFaceBlur", blurbKey: "toolFaceBlurBlurb",
+      title: "Blur or hide faces in a photo, free",
+      description: "Find faces in a photo and hide them with pixels, blur or a black box before you share it. Free, and the photo never leaves your device.",
+      keywords: "blur faces pixelate face hide face in photo blur face online anonymize photo privacy cover face",
+      icon: '<circle cx="24" cy="20" r="10"></circle><path d="M10 42c2-9 8-12 14-12s12 3 14 12"></path><path d="M16 16l16 8"></path>',
+    },
+    {
+      slug: "photo-upscale", category: "image", uses: ["resample"],
+      nameKey: "toolUpscale", blurbKey: "toolUpscaleBlurb",
+      title: "Make a photo bigger without ugly edges, free",
+      description: "Enlarge a small photo 2, 3 or 4 times with a clean, sharp method that works on your device. Free, and the photo never leaves it.",
+      keywords: "enlarge photo upscale image make image bigger increase image size resize bigger photo larger picture",
+      icon: '<rect x="8" y="22" width="14" height="14"></rect><rect x="22" y="8" width="22" height="22"></rect><path d="M22 22l10-10M26 12h6v6"></path>',
+    },
+    {
       slug: "image-to-pdf", category: "pdf", uses: ["images"],
       nameKey: "toolImageToPdf", blurbKey: "toolImageToPdfBlurb",
       title: "Image to PDF: turn photos into one PDF",

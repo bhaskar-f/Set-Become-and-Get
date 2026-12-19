@@ -1333,6 +1333,42 @@ test('the tools can be installed as an app: a valid manifest, icons, and an inst
   await context.close();
 });
 
+test('face blur finds the faces in a group photo and hides them, and the photo can be made bigger', async () => {
+  const { context, page } = await watchedPage();
+  // A group photo shipped (BSD-licensed) with the face-finding package.
+  const group = fs.readFileSync(path.join(__dirname, '../node_modules/tracking/examples/assets/faces.jpg'));
+  await page.goto(`${base}/tools/face-blur/`);
+  await upload(page, '#fbFile', [{ name: 'group.jpg', mimeType: 'image/jpeg', buffer: group }]);
+  await page.waitForFunction(() => document.querySelectorAll('#fbStage .page-box').length >= 3, null, { timeout: 30000 });
+  assert.equal(await page.locator('#fbStage .page-box').count(), 3);
+  // Remove one box by tapping it, then hide the other two.
+  await page.locator('#fbStage .page-box').first().click();
+  assert.equal(await page.locator('#fbStage .page-box').count(), 2);
+  await page.click('#fbRun');
+  const saved = await downloaded(page, '#fbDownload');
+  assert.equal(saved.name, 'group-faces-hidden.jpg');
+  const result = await page.evaluate(async ([original, edited]) => {
+    const load = async (b64) => { const image = new Image(); image.src = `data:image/jpeg;base64,${b64}`; await image.decode(); const c = document.createElement('canvas'); c.width = image.width; c.height = image.height; const x = c.getContext('2d'); x.drawImage(image, 0, 0); return { c, x }; };
+    const a = await load(original), b = await load(edited);
+    // How much changed in the middle of the left face (hidden), of the right face (its box was removed) and in the corner.
+    const diff = (u, v, size) => { const w = Math.round(a.c.width * size), h = Math.round(a.c.height * size); const x0 = Math.round(a.c.width * u), y0 = Math.round(a.c.height * v); const p = a.x.getImageData(x0, y0, w, h).data, q = b.x.getImageData(x0, y0, w, h).data; let total = 0; for (let i = 0; i < p.length; i += 4) total += Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]); return total / (p.length / 4) / 3; };
+    return { hidden: diff(0.12, 0.33, 0.06), kept: diff(0.8, 0.27, 0.05), corner: diff(0.01, 0.01, 0.06) };
+  }, [group.toString('base64'), saved.bytes.toString('base64')]);
+  assert.ok(result.hidden > 6 && result.kept < 3 && result.corner < 3, JSON.stringify(result));
+  // Bigger.
+  await page.goto(`${base}/tools/photo-upscale/`);
+  const small = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 60; c.height = 40; const x = c.getContext('2d'); x.fillStyle = '#204080'; x.fillRect(0, 0, 60, 40); x.fillStyle = '#f0e060'; x.fillRect(20, 10, 20, 20); return c.toDataURL('image/png'); });
+  await upload(page, '#upFile', [{ name: 'tiny.png', mimeType: 'image/png', buffer: Buffer.from(small.split(',')[1], 'base64') }]);
+  await page.click('[data-up-scale="3"]');
+  await page.click('#upRun');
+  const bigger = await downloaded(page, '#upDownload');
+  assert.equal(bigger.name, 'tiny-3x.png');
+  const dims = await page.evaluate(async (b64) => { const image = new Image(); image.src = `data:image/png;base64,${b64}`; await image.decode(); return [image.width, image.height]; }, bigger.bytes.toString('base64'));
+  assert.deepEqual(dims, [180, 120]);
+  clean(page);
+  await context.close();
+});
+
 test('old /tools/#tab links open the tool page', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/#compress`);
