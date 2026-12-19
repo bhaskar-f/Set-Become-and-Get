@@ -103,6 +103,14 @@
       icon: '<path d="M10 6h20l8 8v28H10z"></path><circle cx="23" cy="26" r="6"></circle><path d="M28 31l6 6"></path>',
     },
     {
+      slug: "scan-document", category: "pdf",
+      nameKey: "toolScan", blurbKey: "toolScanBlurb",
+      title: "Scan documents to PDF from phone photos, free",
+      description: "Photograph pages, set the four corners, and get flat, clean A4 pages in one PDF, in colour or black and white. Free, and your photos never leave your device.",
+      keywords: "document scanner scan to pdf camscanner free scan photo to pdf straighten document black and white scan",
+      icon: '<path d="M8 16V8h8M32 8h8v8M40 32v8h-8M16 40H8v-8"></path><path d="M16 18h16M16 24h16M16 30h10"></path>',
+    },
+    {
       slug: "merge-pdf", category: "pdf", legacyHash: "pdf", uses: ["images"],
       nameKey: "toolMergePdf", blurbKey: "toolMergePdfBlurb",
       title: "Merge PDFs and photos into one PDF",
