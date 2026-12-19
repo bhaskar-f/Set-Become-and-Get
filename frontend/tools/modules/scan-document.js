@@ -86,13 +86,23 @@ function finish(canvas, look) {
 
 /* ---------- Pages and corners ---------- */
 const clamp = (value) => Math.min(1, Math.max(0, value));
+// A page from a picture: shrunk, and its corners guessed from a small copy (the default inset if no sheet is found).
+function addCanvas(source) {
+  const scale = Math.min(1, 2400 / Math.max(source.width, source.height));
+  const canvas = make("canvas", { width: Math.round(source.width * scale), height: Math.round(source.height * scale) });
+  canvas.getContext("2d").drawImage(source, 0, 0, canvas.width, canvas.height);
+  const small = Math.min(1, 300 / Math.max(canvas.width, canvas.height));
+  const probe = make("canvas", { width: Math.max(1, Math.round(canvas.width * small)), height: Math.max(1, Math.round(canvas.height * small)) });
+  probe.getContext("2d").drawImage(canvas, 0, 0, probe.width, probe.height);
+  const found = window.SetBGetCorners.detectCorners(probe.getContext("2d").getImageData(0, 0, probe.width, probe.height).data, probe.width, probe.height);
+  state.pages.push({ canvas, auto: !!found, corners: found || [[0.05, 0.05], [0.95, 0.05], [0.95, 0.95], [0.05, 0.95]] });
+}
 async function addFile(file) {
   const { image, url } = await loadImage(file);
-  const scale = Math.min(1, 2400 / Math.max(image.naturalWidth, image.naturalHeight));
-  const canvas = make("canvas", { width: Math.round(image.naturalWidth * scale), height: Math.round(image.naturalHeight * scale) });
-  canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+  const source = make("canvas", { width: image.naturalWidth, height: image.naturalHeight });
+  source.getContext("2d").drawImage(image, 0, 0);
   URL.revokeObjectURL(url);
-  state.pages.push({ canvas, corners: [[0.05, 0.05], [0.95, 0.05], [0.95, 0.95], [0.05, 0.95]] });
+  addCanvas(source);
 }
 function show() {
   const page = state.pages[state.at];
@@ -166,11 +176,46 @@ dropTarget($("#scFile").closest("label"), $("#scFile"), async (files) => {
     status("");
     say(T("scReady", { n: state.pages.length }));
     show();
+    status(state.pages[state.at]?.auto ? T("scAuto") : "");
   } catch (error) {
     console.error("Scanner could not open a photo:", error);
     status(T("scBadImage"));
   }
 });
+
+/* ---------- Taking pages with the camera ---------- */
+let stream = null;
+function stopCamera() {
+  stream?.getTracks().forEach((track) => track.stop());
+  stream = null;
+  $("#scVideo").srcObject = null;
+  $("#scLive").hidden = true;
+}
+$("#scCamera").addEventListener("click", async () => {
+  if (stream) return;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 } }, audio: false });
+    $("#scVideo").srcObject = stream;
+    await $("#scVideo").play();
+    $("#scLive").hidden = false;
+    $("#scLive").scrollIntoView({ block: "center" });
+  } catch {
+    stopCamera();
+    status(T("scCamDenied"));
+  }
+});
+$("#scShot").addEventListener("click", () => {
+  const video = $("#scVideo");
+  if (!video.videoWidth) return;
+  const frame = make("canvas", { width: video.videoWidth, height: video.videoHeight });
+  frame.getContext("2d").drawImage(video, 0, 0);
+  addCanvas(frame);
+  state.at = state.pages.length - 1;
+  $("#scShotCount").textContent = T("scShots", { n: state.pages.length });
+  show();
+});
+$("#scCamDone").addEventListener("click", () => { stopCamera(); say(T("scReady", { n: state.pages.length })); status(state.pages[state.at]?.auto ? T("scAuto") : ""); });
+window.addEventListener("pagehide", stopCamera);
 $("#scPrev").addEventListener("click", () => { state.at--; show(); });
 $("#scNext").addEventListener("click", () => { state.at++; show(); });
 $("#scRemove").addEventListener("click", () => { state.pages.splice(state.at, 1); state.at = Math.max(0, Math.min(state.at, state.pages.length - 1)); show(); });

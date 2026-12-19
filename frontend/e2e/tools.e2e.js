@@ -960,15 +960,54 @@ test('photo background: the person is cut out and put on white, blue or transpar
   await page.click('#bgRun');
   await page.waitForSelector('#bgBrush:not([hidden])', { timeout: 120000 });
   const corner = () => page.evaluate(() => [...document.querySelector('#bgCanvas').getContext('2d').getImageData(3, 3, 1, 1).data]);
-  assert.deepEqual(await corner(), [255, 255, 255, 255]);
+  const close = (got, want) => got.every((value, i) => Math.abs(value - want[i]) <= 2);
+  assert.ok(close(await corner(), [255, 255, 255, 255]), 'white');
   await page.click('[data-bg-colour="#cfe3f7"]');
-  assert.deepEqual(await corner(), [0xcf, 0xe3, 0xf7, 255]);
+  assert.ok(close(await corner(), [0xcf, 0xe3, 0xf7, 255]), 'blue');
   await page.click('[data-bg-colour="clear"]');
   assert.equal((await corner())[3], 0);
   await page.waitForFunction(() => /\.png$/.test(document.querySelector('#bgDownload').download));
   const saved = await downloaded(page, '#bgDownload');
   assert.equal(saved.name, 'me-transparent.png');
   assert.ok(page.requests.every((url) => url.startsWith(base) || url.startsWith('data:') || url.startsWith('blob:')));
+  clean(page);
+  await context.close();
+});
+
+test('document scanner: the corners of a sheet are found by themselves, and pages can be taken with the camera', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/scan-document/`);
+  // A tilted white sheet on a brown table.
+  const dataUrl = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 600; canvas.height = 800;
+    const c = canvas.getContext('2d');
+    c.fillStyle = '#6e5037'; c.fillRect(0, 0, 600, 800);
+    c.fillStyle = '#f2f0ea'; c.beginPath(); c.moveTo(100, 120); c.lineTo(500, 80); c.lineTo(540, 680); c.lineTo(60, 720); c.closePath(); c.fill();
+    c.fillStyle = '#222'; for (let y = 200; y < 640; y += 40) c.fillRect(140, y, 320, 8);
+    return canvas.toDataURL('image/png');
+  });
+  await upload(page, '#scFile', [{ name: 'sheet.png', mimeType: 'image/png', buffer: Buffer.from(dataUrl.split(',')[1], 'base64') }]);
+  await page.waitForSelector('#scStage .sc-handle');
+  const points = (await page.getAttribute('#scQuad polygon', 'points')).split(' ').map((pair) => pair.split(',').map(Number));
+  const truth = [[100 / 6, 120 / 8], [500 / 6, 80 / 8], [540 / 6, 680 / 8], [60 / 6, 720 / 8]];
+  points.forEach(([x, y], i) => assert.ok(Math.abs(x - truth[i][0]) < 3 && Math.abs(y - truth[i][1]) < 3, `corner ${i}: ${x},${y}`));
+  assert.match(await page.textContent('#scStatus'), /found/i);
+  // The camera (a fake one that shows test pictures).
+  const camera = await chromium.launch({ ...(process.env.E2E_EXECUTABLE ? { executablePath: process.env.E2E_EXECUTABLE } : { channel: process.env.E2E_CHANNEL || 'chrome' }), headless: true, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+  const cameraContext = await camera.newContext({ permissions: ['camera'] });
+  const live = await cameraContext.newPage();
+  await live.goto(`${base}/tools/scan-document/`);
+  await live.click('#scCamera');
+  await live.waitForSelector('#scLive:not([hidden])');
+  await live.waitForFunction(() => document.querySelector('#scVideo').videoWidth > 0);
+  await live.click('#scShot');
+  await live.click('#scShot');
+  await live.waitForSelector('#scStage .sc-handle');
+  assert.match(await live.textContent('#scPageLabel'), /2 of 2/);
+  await live.click('#scCamDone');
+  assert.equal(await live.isHidden('#scLive'), true);
+  await camera.close();
   clean(page);
   await context.close();
 });

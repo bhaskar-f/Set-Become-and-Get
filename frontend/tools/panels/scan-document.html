@@ -8,6 +8,15 @@
               <span data-t="scPickHint">On a phone this opens the camera. Lay the paper flat in good light.</span>
             </span>
           </label>
+          <button type="button" class="tool-chip" id="scCamera" data-t="scCamera">Use the camera</button>
+          <div class="sc-live" id="scLive" hidden>
+            <video id="scVideo" playsinline muted></video>
+            <div class="page-actions">
+              <button type="button" class="tool-action" id="scShot" data-t="scShot">Take photo</button>
+              <span id="scShotCount"></span>
+              <button type="button" class="tool-chip" id="scCamDone" data-t="scCamDone">Done</button>
+            </div>
+          </div>
           <section class="tool-result" aria-live="polite">
             <span class="tool-result-label" data-t="scLabel">SCAN</span>
             <p class="tool-waiting" id="scSummary" data-t="scHow">Choose photos. Drag the four round corners onto the corners of the paper.</p>

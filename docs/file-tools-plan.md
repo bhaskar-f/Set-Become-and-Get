@@ -461,6 +461,15 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
 - Limits: made for one person facing the camera; hair and loose clothing edges need a look; no threads (the site is not cross-origin
   isolated), so large photos take a few seconds; photos are limited to 2400 px on the long side.
 
+## Scanner: automatic corners and camera (built, in `scan-document`)
+
+- Corners are found when a photo is added (`tools/core/corners.js`, plain JavaScript, no library): the biggest bright or dark patch in a small copy of
+  the picture, its extreme points along the two diagonals, accepted only if it is a convex four-sided shape of 15-99% of the picture. Otherwise the
+  old default corners stay. The person can still drag any corner. Tested on tilted, landscape and dark-sheet pictures.
+- "Use the camera": live view, "Take photo" as many times as needed (back camera preferred), then "Done"; each shot gets the same corner guess.
+  Needs the camera allowed for the site (`Permissions-Policy: camera=(self)` was already set). Tested with Chromium's fake camera.
+- Limits: curled or very shadowed sheets and a sheet the same colour as the table can fool the guess; there is no edge-by-edge live outline.
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF

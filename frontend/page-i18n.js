@@ -1790,6 +1790,18 @@
     bgDone: "হয়ে গেছে। রং বেছে নিন, আর কিনারা ঠিক করতে দুটি ব্রাশ বোতামের একটি বেছে ছবিতে আঁকুন।",
     bgFailed: "ব্যাকগ্রাউন্ড সরানো যায়নি। মানুষের আরও পরিষ্কার ছবি চেষ্টা করুন।", bgNote: "প্রথমবার প্রায় ৪০ MB ফাইল একবার আসে ও আপনার ডিভাইসে থাকে; ছবি কখনও বাইরে যায় না। চুল ও পোশাকের কিনারা দেখে নিন। তারপর ঠিক মাপ ও KB-এর জন্য \u201Cছবি ও স্বাক্ষর\u201D ব্যবহার করুন।",
   });
+  Object.assign(D.en, {
+    scCamera: "Use the camera", scShot: "Take photo", scCamDone: "Done", scShots: "{n} taken", scAuto: "Corners found for you. Drag any that are off.",
+    scCamDenied: "The camera could not be opened. Allow the camera for this site, or choose photos instead.",
+  });
+  Object.assign(D.hi, {
+    scCamera: "कैमरा इस्तेमाल करें", scShot: "फ़ोटो लें", scCamDone: "हो गया", scShots: "{n} ली गईं", scAuto: "कोने अपने आप मिल गए। जो ठीक न हों उन्हें खींचकर सही करें।",
+    scCamDenied: "कैमरा नहीं खुला। इस साइट के लिए कैमरे की अनुमति दें, या फ़ोटो चुनें।",
+  });
+  Object.assign(D.bn, {
+    scCamera: "ক্যামেরা ব্যবহার করুন", scShot: "ছবি তুলুন", scCamDone: "হয়েছে", scShots: "{n}টি তোলা হয়েছে", scAuto: "কোণ নিজে থেকে পাওয়া গেছে। যেগুলো ঠিক নয় টেনে ঠিক করুন।",
+    scCamDenied: "ক্যামেরা খোলা যায়নি। এই সাইটের জন্য ক্যামেরার অনুমতি দিন, বা ছবি বেছে নিন।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";
