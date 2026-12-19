@@ -4,6 +4,9 @@
 const { PDFDocument, PDFName, PDFBool, degrees, pushGraphicsState, popGraphicsState, concatTransformationMatrix, setLineWidth, setFillingRgbColor, setStrokingRgbColor, rectangle, moveTo, lineTo, appendBezierCurve, closePath, fill, stroke, fillAndStroke, setGraphicsState, PDFTextField, PDFCheckBox, PDFDropdown, PDFRadioGroup, PDFOptionList } = require('pdf-lib');
 const { zipSync } = require('fflate');
 const textEdit = require('./pdf-textedit.js');
+const crypt = require('./pdf-crypt.js');
+// Errors of the lock tools keep their own codes (password, objstm, unsupported ...).
+const lockJob = async (work) => { try { return await work(); } catch (error) { if (error instanceof crypt.CryptError) throw new ToolError(error.code, error.message); throw error; } };
 
 class ToolError extends Error {
   constructor(code, message) { super(message || code); this.code = code; }
@@ -255,6 +258,11 @@ const ops = {
     } else throw new ToolError('pages');
     return { kind: 'pdf', bytes: await save(doc), inserted, pages: count + inserted };
   },
+
+  // Is the PDF locked, and does it open without a password?
+  async lockInfo(bytes) { return lockJob(() => crypt.inspect(bytes)); },
+  async unlockPdf(bytes, { password }) { return lockJob(async () => ({ kind: 'pdf', bytes: await crypt.unlock(bytes, password || '') })); },
+  async protectPdf(bytes, args) { return lockJob(async () => ({ kind: 'pdf', bytes: await crypt.protect(bytes, args) })); },
 
   async zip(_, { files }) {
     const entries = {};
