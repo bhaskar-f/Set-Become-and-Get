@@ -6,7 +6,12 @@ const path = require('node:path');
 const { PDFDocument, StandardFonts, rgb, PDFName, PDFDict, degrees } = require('pdf-lib');
 const { ops } = require('./tools/workers/pdf-ops.js');
 const { parseContent } = require('./tools/workers/pdf-text.js');
-const { matchLetters } = require('./tools/workers/pdf-textedit.js');
+const { matchLetters, setFontLoader } = require('./tools/workers/pdf-textedit.js');
+// Noto font files, as the browser fetches them from /tools/fonts/.
+setFontLoader(async (name) => {
+  const pkg = name.includes('devanagari') ? 'noto-sans-devanagari' : name.includes('bengali') ? 'noto-sans-bengali' : 'noto-sans';
+  return new Uint8Array(fs.readFileSync(path.join(__dirname, 'node_modules/@fontsource', pkg, 'files', name)));
+});
 
 let pdfjsPromise;
 // Text of a PDF as pdf.js reads it: one string per page. This is the independent check that old text is gone.
@@ -163,10 +168,29 @@ test('an embedded font keeps its look; a letter it lacks is written in a standar
   assert.ok(page.node.Resources().get(PDFName.of('Font')) instanceof PDFDict);
 });
 
-test('a letter that no font can write is refused with the letter named', async () => {
+test('a letter no font can write is refused with the letter named', async () => {
   const source = await subsetPdf();
   const found = await blocks(source);
-  await assert.rejects(ops.editText(source, { edits: [{ page: 0, id: found[0].id, text: 'Hello ₹ 5' }] }), (error) => error.code === 'glyphs' && error.message.includes('₹'));
+  await assert.rejects(ops.editText(source, { edits: [{ page: 0, id: found[0].id, text: 'Hello 你好' }] }), (error) => error.code === 'glyphs' && error.message.includes('你'));
+});
+
+test('the rupee sign, Hindi and Bengali can be typed: Noto Sans is embedded for just those letters', async () => {
+  const source = await subsetPdf();
+  const found = await blocks(source);
+  const result = await ops.editText(source, { edits: [{ page: 0, id: found[0].id, text: 'Hello ₹500 नमस्ते আমি' }] });
+  assert.ok(result.notes.fonts.includes('Noto'));
+  assert.ok(result.notes.missing.includes('₹') && result.notes.missing.includes('न'));
+  const text = (await extract(result.bytes))[0];
+  assert.ok(/₹\s?500/.test(text), text);
+  assert.ok(/नमस्ते/.test(text), text);
+  // (Bengali vowel signs are stored in drawing order, so text readers may list ি before ম; the page shows আমি.)
+  assert.ok(text.includes('আ') && text.includes('ম') && text.includes('ি'), text);
+  assert.ok(text.includes('Hello'));
+  // Only a subset of the font is in the file, not the whole of it.
+  assert.ok(result.bytes.length < source.length + 120000, `file grew by ${result.bytes.length - source.length}`);
+  // Bold text gets the bold Noto.
+  const doc = await PDFDocument.load(result.bytes);
+  assert.ok(doc.context.enumerateIndirectObjects().some(([, object]) => /NotoSans/.test(String(object?.dict?.get?.(PDFName.of('FontName')) || ''))));
 });
 
 test('scanned pages, empty pages and Hindi or Bengali text are refused with a reason', async () => {

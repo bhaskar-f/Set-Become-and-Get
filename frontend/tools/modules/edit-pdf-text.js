@@ -130,7 +130,7 @@ $("#tePrev").addEventListener("click", () => step(-1));
 $("#teNext").addEventListener("click", () => step(1));
 $("#teCancel").addEventListener("click", deselect);
 
-const FONT_KEYS = { Helvetica: "teFontHelvetica", Times: "teFontTimes", Courier: "teFontCourier" };
+const FONT_KEYS = { Helvetica: "teFontHelvetica", Times: "teFontTimes", Courier: "teFontCourier", Noto: "teFontNoto" };
 async function reload(bytes) {
   state.bytes = bytes;
   state.pdf.close();
@@ -162,8 +162,8 @@ $("#teApply").addEventListener("click", async () => {
     const notes = result.notes || {};
     const lines = [T("teDone")];
     if (notes.missing && notes.missing.length) {
-      const family = /^Times/.test(notes.fallback || "") ? "Times" : /^Courier/.test(notes.fallback || "") ? "Courier" : "Helvetica";
-      lines.push(T("teSubstitute", { letters: notes.missing.join(" "), font: T(FONT_KEYS[family]) }));
+      const names = (notes.fonts && notes.fonts.length ? notes.fonts : ["Helvetica"]).map((family) => T(FONT_KEYS[family] || FONT_KEYS.Helvetica));
+      lines.push(T("teSubstitute", { letters: notes.missing.join(" "), font: names.join(" / ") }));
     }
     if (notes.moreLines > 0) lines.push(T("teMoreLines", { n: notes.moreLines }));
     status(lines.join(" "));

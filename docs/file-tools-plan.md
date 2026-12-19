@@ -355,9 +355,17 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
   it is and marked), and text in form objects, turned text, Type 3 and vertical fonts.
 - Known limits for the next steps: new text goes on top of the page (not at the old place in the drawing order);
   per-letter styles inside a block are kept by matching old and new letters, not by a style editor; no kerning in
-  new text; a single short line can grow up to its neighbour or the page margin; Noto fonts are not embedded yet
-  (needs fontkit plus static Noto files), so Hindi, Bengali and the rupee sign cannot be typed into English PDFs.
+  new text; a single short line can grow up to its neighbour or the page margin; Noto: see "Noto fonts" below.
 - Next steps: the editor items of item 5 are all built; see the Excel and Word editor notes.
+
+### Noto fonts in the PDF text editor (built)
+
+- A letter that neither the PDF's font nor the standard fonts have (the rupee sign, Hindi, Bengali) is written in Noto
+  Sans (regular, or bold when the text is bold). `tools/workers/pdf-noto.js` loads the static woff files from
+  `/tools/fonts/` (copied by `build.js` from `@fontsource/noto-sans*`, SIL OFL; fetched only when such a letter is typed),
+  shapes them with `@pdf-lib/fontkit` (MIT, with `regenerator-runtime` for its Indic shaper) and embeds a subset.
+- Text we typed in Hindi or Bengali becomes a locked block afterwards (Indic text is never edited in place); Undo
+  brings the earlier version back. Letters outside Noto (for example Chinese) are still refused with the letter named.
 
 ## PDF editor step 2: pictures and shapes (built, in `edit-pdf`)
 
