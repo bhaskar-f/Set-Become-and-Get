@@ -303,6 +303,11 @@ const ops = {
     try { return { kind: 'pdf', ...(await repairing.repair(bytes)) }; } catch (error) { if (error instanceof repairing.RepairError) throw new ToolError(error.code, error.message); throw error; }
   },
 
+  // A Word file with this text (plain paragraphs, page breaks between pages).
+  async makeDocx(_, { paragraphs }) {
+    try { return { kind: 'docx', bytes: extras.makeDocx(paragraphs), paragraphs: paragraphs.length }; } catch (error) { if (error instanceof extras.ExtraError) throw new ToolError(error.code, error.message); throw error; }
+  },
+
   // Is the PDF locked, and does it open without a password?
   async lockInfo(bytes) { return lockJob(() => crypt.inspect(bytes)); },
   async unlockPdf(bytes, { password }) { return lockJob(async () => ({ kind: 'pdf', bytes: await crypt.unlock(bytes, password || '') })); },

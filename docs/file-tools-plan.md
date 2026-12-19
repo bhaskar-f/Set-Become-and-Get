@@ -518,6 +518,15 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
 - Already existed, so not rebuilt: crop, rotate and flip a picture (`edit-image`), blur or cover a part (`photo-editor`), resize to a KB limit (`resize-image`).
 - Not built: automatic face blur and upscaling (both need a model download; to be weighed against size).
 
+## PDF to Word (text) and PDF table to Excel (built, `pdf-to-word`, `pdf-to-excel`; `tools/core/pdftext.js`)
+
+- The text pieces pdf.js finds on a page are grouped into lines (same level, left to right), paragraphs (a bigger gap than the usual line spacing) and table rows
+  (pieces far apart are cells; cells whose left edges line up share a column). Tested on synthetic pieces and on a real PDF.
+- PDF to Word: plain paragraphs with page breaks, as .docx (written with fflate, no library) and .txt; no fonts, pictures or tables, and the page says so. English,
+  Hindi and Bengali pass through as text.
+- PDF to Excel: each page that looks like a table (most lines with two or more cells) becomes a sheet; a preview is shown. No merged cells or lines.
+- Both refuse a PDF with no words and point to the OCR tool. Not done: multi-column page ordering, tables that wrap across pages.
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF

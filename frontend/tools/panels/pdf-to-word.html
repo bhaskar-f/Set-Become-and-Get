@@ -1,0 +1,24 @@
+      <section class="tool-panel" id="panel-pdf-to-word">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="p2wFile" type="file" accept="application/pdf" class="visually-hidden" />
+            <span class="tool-drop-empty" id="p2wEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><path d="M16 22h16M16 28h16M16 34h9"></path></svg>
+              <strong data-t="pdfPick">Choose a PDF</strong>
+              <span data-t="p2wPickHint">A PDF made from Word or typed text, not a scan.</span>
+            </span>
+            <span class="tool-drop-info" id="p2wInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="p2wLabel">TEXT TO WORD</span>
+            <p class="tool-waiting" id="p2wSummary" data-t="p2wHow">Choose a PDF, then tap Make Word file.</p>
+            <button type="button" class="tool-action" id="p2wRun" disabled data-t="p2wRun">Make Word file</button>
+            <p id="p2wStatus"></p>
+            <div class="page-actions">
+              <a class="tool-download" id="p2wDownload" download hidden data-t="p2wDownload">Download Word file (.docx)</a>
+              <a class="tool-download" id="p2wTxt" download hidden data-t="ocrTxt">Download text (.txt)</a>
+            </div>
+          </section>
+        </div>
+        <p class="tool-note" data-t="p2wNote">Only the words come over, in reading order, as plain paragraphs: no fonts, pictures or table layout. Check the text, especially in two-column pages. A scanned PDF has no words: use Read text from scans first.</p>
+      </section>
