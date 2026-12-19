@@ -1,0 +1,28 @@
+      <section class="tool-panel" id="panel-signature-maker">
+        <div class="tool-work">
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="sgLabel">SIGN HERE</span>
+            <p class="tool-waiting" id="sgSummary" data-t="sgHow">Sign with your finger or mouse in the box below.</p>
+            <div class="tool-chips" role="group" data-t-aria="wmColourLabel">
+              <button type="button" class="tool-chip pe-color" data-sg-ink="#111111" aria-pressed="true" aria-label="Black"><i style="background:#111111"></i></button>
+              <button type="button" class="tool-chip pe-color" data-sg-ink="#1d3fa8" aria-pressed="false" aria-label="Blue"><i style="background:#1d3fa8"></i></button>
+            </div>
+            <div class="tool-chips" role="group" data-t-aria="sgPen">
+              <button type="button" class="tool-chip" data-sg-pen="3" aria-pressed="false" data-t="sgThin">Thin</button>
+              <button type="button" class="tool-chip" data-sg-pen="5" aria-pressed="true" data-t="sgMedium">Medium</button>
+              <button type="button" class="tool-chip" data-sg-pen="8" aria-pressed="false" data-t="sgThick">Thick</button>
+            </div>
+            <div class="page-actions">
+              <button type="button" class="tool-chip" id="sgUndo" disabled data-t="peUndo">Undo</button>
+              <button type="button" class="tool-chip" id="sgClear" disabled data-t="sgClear">Clear</button>
+            </div>
+            <div class="page-actions">
+              <a class="tool-download" id="sgPng" download hidden data-t="sgPng">Download with clear background (PNG)</a>
+              <a class="tool-download" id="sgJpg" download hidden data-t="sgJpg">Download on white (JPG)</a>
+              <a class="tool-chip" id="sgResize" href="/tools/photo-resize/" hidden data-t="sgResize">Set the exact size for a form</a>
+            </div>
+          </section>
+        </div>
+        <div class="sg-pad-host"><canvas id="sgPad" class="sg-pad" width="1000" height="360" aria-label="Signature box"></canvas></div>
+        <p class="tool-note" data-t="sgNote">Your signature is drawn and saved on your device only. The picture is trimmed to the ink. Many forms need a plain white background and a small size: use the last button for that.</p>
+      </section>

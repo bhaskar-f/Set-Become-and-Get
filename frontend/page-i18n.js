@@ -2021,6 +2021,45 @@
     p2xDone: "{sheets}টি পাতায় টেবিল পাওয়া গেছে, মোট {rows}টি সারি। নিচে কলাম দেখে নিন।", p2xNoTable: "কোনো টেবিল পাওয়া যায়নি। শব্দ কলামে সারিবদ্ধ থাকলে এটি কাজ করে।",
     p2xNote: "টেবিলের মতো পাতা একটি করে শিট হয়, কলাম শব্দের সারি দেখে বের করা হয়। ব্যবহারের আগে সংখ্যা ও কলাম দেখে নিন। মেলানো ঘর ও দাগ থাকে না।",
   });
+  Object.assign(D.en, {
+    toolSig: "Signature maker", toolSigBlurb: "Draw your signature and save it as a picture",
+    sgLabel: "SIGN HERE", sgHow: "Sign with your finger or mouse in the box below.", sgPen: "Pen", sgThin: "Thin", sgMedium: "Medium", sgThick: "Thick", sgClear: "Clear",
+    sgPng: "Download with clear background (PNG)", sgJpg: "Download on white (JPG)", sgResize: "Set the exact size for a form",
+    sgNote: "Your signature is drawn and saved on your device only. The picture is trimmed to the ink. Many forms need a plain white background and a small size: use the last button for that.",
+    toolTextCompare: "Compare two texts", toolTextCompareBlurb: "See which words changed between two versions",
+    tcLabel: "COMPARE TEXTS", tcOld: "Older text", tcNew: "Newer text", tcResult: "{added} words added, {removed} words removed.",
+    tcNote: "Paste two versions of a notice or message. Removed words are crossed out in red; added words are underlined in green. Nothing leaves your device.",
+    toolWordCount: "Word counter", toolWordCountBlurb: "Count words, letters and sentences in English, Hindi or Bengali",
+    wcLabel: "YOUR TEXT", wcText: "Type or paste text", wcWords: "Words", wcChars: "Letters and signs", wcCharsNo: "Without spaces", wcSentences: "Sentences", wcParagraphs: "Paragraphs", wcRead: "Reading time", wcType: "Typing time at 40 words a minute",
+    wcLess: "under a second", wcSeconds: "{n} seconds", wcMinutes: "{n} minutes",
+    wcNote: "Words are counted by spaces, so it works for English, Hindi and Bengali. A Hindi or Bengali letter with its vowel signs counts once. Nothing leaves your device.",
+  });
+  Object.assign(D.hi, {
+    toolSig: "हस्ताक्षर बनाएँ", toolSigBlurb: "अपने हस्ताक्षर बनाएँ और तस्वीर की तरह सहेजें",
+    sgLabel: "यहाँ हस्ताक्षर करें", sgHow: "नीचे के बॉक्स में उँगली या माउस से हस्ताक्षर करें।", sgPen: "कलम", sgThin: "पतली", sgMedium: "मध्यम", sgThick: "मोटी", sgClear: "मिटाएँ",
+    sgPng: "पारदर्शी पीछे के साथ डाउनलोड (PNG)", sgJpg: "सफ़ेद पर डाउनलोड (JPG)", sgResize: "फ़ॉर्म के लिए सही साइज़ करें",
+    sgNote: "आपके हस्ताक्षर सिर्फ़ आपके डिवाइस पर बनते और सहेजे जाते हैं। तस्वीर स्याही तक काटी जाती है। कई फ़ॉर्म को सादा सफ़ेद पीछे का हिस्सा और छोटा साइज़ चाहिए: उसके लिए आख़िरी बटन इस्तेमाल करें।",
+    toolTextCompare: "दो लिखावटों की तुलना", toolTextCompareBlurb: "दो संस्करणों में कौन से शब्द बदले, देखें",
+    tcLabel: "लिखावट की तुलना", tcOld: "पुरानी लिखावट", tcNew: "नई लिखावट", tcResult: "{added} शब्द जुड़े, {removed} शब्द हटे।",
+    tcNote: "किसी सूचना या संदेश के दो संस्करण चिपकाएँ। हटे शब्द लाल कटे हुए दिखते हैं; जुड़े शब्द हरे रेखांकित। कुछ भी आपके डिवाइस से बाहर नहीं जाता।",
+    toolWordCount: "शब्द गिनें", toolWordCountBlurb: "अंग्रेज़ी, हिंदी या बंगला में शब्द, अक्षर और वाक्य गिनें",
+    wcLabel: "आपकी लिखावट", wcText: "लिखें या चिपकाएँ", wcWords: "शब्द", wcChars: "अक्षर और चिह्न", wcCharsNo: "खाली जगह के बिना", wcSentences: "वाक्य", wcParagraphs: "अनुच्छेद", wcRead: "पढ़ने का समय", wcType: "40 शब्द प्रति मिनट पर टाइपिंग का समय",
+    wcLess: "एक सेकंड से कम", wcSeconds: "{n} सेकंड", wcMinutes: "{n} मिनट",
+    wcNote: "शब्द खाली जगह से गिने जाते हैं, इसलिए अंग्रेज़ी, हिंदी और बंगला में चलता है। मात्राओं वाला हिंदी या बंगला अक्षर एक गिना जाता है। कुछ भी आपके डिवाइस से बाहर नहीं जाता।",
+  });
+  Object.assign(D.bn, {
+    toolSig: "স্বাক্ষর বানান", toolSigBlurb: "নিজের স্বাক্ষর এঁকে ছবি হিসেবে সংরক্ষণ করুন",
+    sgLabel: "এখানে স্বাক্ষর করুন", sgHow: "নিচের বাক্সে আঙুল বা মাউস দিয়ে স্বাক্ষর করুন।", sgPen: "কলম", sgThin: "সরু", sgMedium: "মাঝারি", sgThick: "মোটা", sgClear: "মুছুন",
+    sgPng: "স্বচ্ছ পেছন সহ ডাউনলোড (PNG)", sgJpg: "সাদার ওপর ডাউনলোড (JPG)", sgResize: "ফর্মের জন্য ঠিক মাপ করুন",
+    sgNote: "আপনার স্বাক্ষর শুধু আপনার ডিভাইসেই আঁকা ও সংরক্ষিত হয়। ছবি কালির মাপে কাটা হয়। অনেক ফর্মে সাদা পেছন ও ছোট মাপ লাগে: তার জন্য শেষ বোতাম ব্যবহার করুন।",
+    toolTextCompare: "দুটি লেখা তুলনা", toolTextCompareBlurb: "দুই সংস্করণে কোন শব্দ বদলেছে দেখুন",
+    tcLabel: "লেখা তুলনা", tcOld: "পুরনো লেখা", tcNew: "নতুন লেখা", tcResult: "{added}টি শব্দ যোগ, {removed}টি শব্দ বাদ।",
+    tcNote: "কোনো বিজ্ঞপ্তি বা বার্তার দুটি সংস্করণ পেস্ট করুন। বাদ যাওয়া শব্দ লাল কাটা দাগে; যোগ হওয়া শব্দ সবুজ দাগ দিয়ে। কিছুই আপনার ডিভাইস ছাড়ে না।",
+    toolWordCount: "শব্দ গোনা", toolWordCountBlurb: "ইংরেজি, হিন্দি বা বাংলায় শব্দ, অক্ষর ও বাক্য গুনুন",
+    wcLabel: "আপনার লেখা", wcText: "লিখুন বা পেস্ট করুন", wcWords: "শব্দ", wcChars: "অক্ষর ও চিহ্ন", wcCharsNo: "ফাঁকা ছাড়া", wcSentences: "বাক্য", wcParagraphs: "অনুচ্ছেদ", wcRead: "পড়ার সময়", wcType: "মিনিটে ৪০ শব্দে টাইপের সময়",
+    wcLess: "এক সেকেন্ডের কম", wcSeconds: "{n} সেকেন্ড", wcMinutes: "{n} মিনিট",
+    wcNote: "শব্দ ফাঁকা দেখে গোনা হয়, তাই ইংরেজি, হিন্দি ও বাংলায় কাজ করে। কার-চিহ্নসহ হিন্দি বা বাংলা অক্ষর একটি গোনা হয়। কিছুই আপনার ডিভাইস ছাড়ে না।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";
