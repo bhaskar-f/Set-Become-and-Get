@@ -1,0 +1,39 @@
+      <section class="tool-panel" id="panel-photo-collage">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="coFile" type="file" multiple accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
+            <span class="tool-drop-empty" id="coEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="6" width="16" height="16"></rect><rect x="26" y="6" width="16" height="16"></rect><rect x="6" y="26" width="16" height="16"></rect><rect x="26" y="26" width="16" height="16"></rect></svg>
+              <strong data-t="coPick">Choose 2 to 9 photos</strong>
+              <span data-t="coPickHint">They are joined into one picture. JPG, PNG or WEBP.</span>
+            </span>
+            <span class="tool-drop-info" id="coInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="coLabel">JOIN PHOTOS</span>
+            <div class="tool-chips" role="group" data-t-aria="coLayoutLabel">
+              <button type="button" class="tool-chip" data-co-layout="grid" aria-pressed="true" data-t="coGrid">Grid</button>
+              <button type="button" class="tool-chip" data-co-layout="row" aria-pressed="false" data-t="coRow">Side by side</button>
+              <button type="button" class="tool-chip" data-co-layout="column" aria-pressed="false" data-t="coColumn">One below another</button>
+            </div>
+            <div class="tool-chips" role="group" data-t-aria="coShapeLabel">
+              <button type="button" class="tool-chip" data-co-shape="1" aria-pressed="false" data-t="coSquare">Square</button>
+              <button type="button" class="tool-chip" data-co-shape="1.3333" aria-pressed="true" data-t="coWide">Wide</button>
+              <button type="button" class="tool-chip" data-co-shape="0.75" aria-pressed="false" data-t="coTall">Tall</button>
+            </div>
+            <div class="tool-chips" role="group" data-t-aria="coGapLabel">
+              <button type="button" class="tool-chip" data-co-gap="0" aria-pressed="false" data-t="coNoGap">No gap</button>
+              <button type="button" class="tool-chip" data-co-gap="12" aria-pressed="true" data-t="coSmallGap">Small gap</button>
+              <button type="button" class="tool-chip" data-co-gap="32" aria-pressed="false" data-t="coBigGap">Wide gap</button>
+            </div>
+            <div class="tool-chips" role="group" data-t-aria="coBackLabel">
+              <button type="button" class="tool-chip pe-color" data-co-back="#ffffff" aria-pressed="true" aria-label="White"><i style="background:#ffffff"></i></button>
+              <button type="button" class="tool-chip pe-color" data-co-back="#111111" aria-pressed="false" aria-label="Black"><i style="background:#111111"></i></button>
+            </div>
+            <p id="coStatus"></p>
+            <a class="tool-download" id="coDownload" download hidden data-t="downloadImage">Download picture</a>
+          </section>
+        </div>
+        <div class="wm-stage-host" id="coStageHost" hidden><canvas id="coCanvas" class="wm-canvas"></canvas></div>
+        <p class="tool-note" data-t="coNote">Each photo is cropped to fill its box, so the edges of very different shapes may be cut. Use the size tools afterwards for an exact pixel size or KB range.</p>
+      </section>

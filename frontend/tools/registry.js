@@ -111,6 +111,22 @@
       icon: '<rect x="8" y="8" width="12" height="12"></rect><rect x="28" y="8" width="12" height="12"></rect><rect x="8" y="28" width="12" height="12"></rect><path d="M28 28h4v4h-4zM36 36h4v4h-4zM28 38h2M38 28h2"></path>',
     },
     {
+      slug: "image-watermark", category: "image", uses: ["pages"],
+      nameKey: "toolWatermark", blurbKey: "toolWatermarkBlurb",
+      title: "Add a watermark to photos online, free",
+      description: "Put your words on one or many photos as a watermark, in the middle, in a corner or repeated, in English, Hindi or Bengali. Free, and your photos never leave your device.",
+      keywords: "watermark photo add watermark to image text watermark batch watermark protect photo copy",
+      icon: '<rect x="8" y="10" width="32" height="28" rx="2"></rect><path d="M14 30l6-8 5 6 4-4 5 6"></path>',
+    },
+    {
+      slug: "photo-collage", category: "image",
+      nameKey: "toolCollage", blurbKey: "toolCollageBlurb",
+      title: "Join photos into one picture (collage), free",
+      description: "Put 2 to 9 photos together in a grid, side by side or one below another, as one picture. Free, and your photos never leave your device.",
+      keywords: "collage maker join photos combine pictures merge images photo grid side by side",
+      icon: '<rect x="6" y="6" width="16" height="16"></rect><rect x="26" y="6" width="16" height="16"></rect><rect x="6" y="26" width="16" height="16"></rect><rect x="26" y="26" width="16" height="16"></rect>',
+    },
+    {
       slug: "image-to-pdf", category: "pdf", uses: ["images"],
       nameKey: "toolImageToPdf", blurbKey: "toolImageToPdfBlurb",
       title: "Image to PDF: turn photos into one PDF",

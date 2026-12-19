@@ -509,6 +509,15 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
 - Compare (`tools/core/textdiff.js`, `compare-pdf`): the words of each page, in order, compared word by word (changes shown as crossed-out red and underlined green;
   Hindi and Bengali work), with counts. Scanned PDFs have no words and say so. Pages are paired by number, so a page inserted early shows later pages as changed.
 
+## Watermark on photos and Join photos (built, `image-watermark`, `photo-collage`)
+
+- Watermark: words (English, Hindi or Bengali, via the shared text-picture helper) in the middle, a corner or tiled at an angle, in three sizes, strengths and colours,
+  with a live preview; one photo downloads as itself (JPG or PNG as it was), several as a ZIP. The mark is baked in.
+- Join photos: 2 to 9 photos as a grid, a row or a column, each cropped to fill its cell (square, wide or tall), with a gap and a white or black background;
+  2000 px wide JPG.
+- Already existed, so not rebuilt: crop, rotate and flip a picture (`edit-image`), blur or cover a part (`photo-editor`), resize to a KB limit (`resize-image`).
+- Not built: automatic face blur and upscaling (both need a model download; to be weighed against size).
+
 ## Where to start next (notes of 7 Dec 2026)
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF
