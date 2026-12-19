@@ -1571,6 +1571,30 @@
   Object.assign(D.bn, {
     teFontNoto: "Noto Sans",
   });
+  Object.assign(D.en, {
+    toolMergeExcel: "Merge Excel files", toolMergeExcelBlurb: "Join Excel or CSV lists into one file",
+    mxPick: "Choose Excel or CSV files", mxPickHint: "Two or more files, for example lists from different centres.", mxLabel: "JOIN",
+    mxStack: "One sheet, rows under each other", mxSheets: "Each file as its own sheet", mxHeader: "The first row is a header (keep it once)", mxSource: "Add a column with the file name",
+    mxRun: "Join into one Excel file", mxUp: "Move up", mxDown: "Move down", mxRemove: "Remove this file", xeRowsShort: "{n} rows",
+    mxDoneRows: "Done: {n} rows in one sheet, {size} KB.", mxDoneSheets: "Done: {n} sheets, {size} KB.",
+    mxNote: "Files are joined in the order shown. Roll numbers with leading zeros stay as text. Old .xls files cannot be opened here; save them as .xlsx first.",
+  });
+  Object.assign(D.hi, {
+    toolMergeExcel: "Excel फ़ाइलें जोड़ें", toolMergeExcelBlurb: "कई Excel या CSV सूचियों को एक फ़ाइल में जोड़ें",
+    mxPick: "Excel या CSV फ़ाइलें चुनें", mxPickHint: "दो या ज़्यादा फ़ाइलें, जैसे अलग-अलग केंद्रों की सूचियाँ।", mxLabel: "जोड़ें",
+    mxStack: "एक शीट, पंक्तियाँ एक के नीचे एक", mxSheets: "हर फ़ाइल अपनी शीट में", mxHeader: "पहली पंक्ति हेडर है (एक बार रखें)", mxSource: "फ़ाइल के नाम का कॉलम जोड़ें",
+    mxRun: "एक Excel फ़ाइल में जोड़ें", mxUp: "ऊपर करें", mxDown: "नीचे करें", mxRemove: "यह फ़ाइल हटाएँ", xeRowsShort: "{n} पंक्तियाँ",
+    mxDoneRows: "हो गया: एक शीट में {n} पंक्तियाँ, {size} KB।", mxDoneSheets: "हो गया: {n} शीट, {size} KB।",
+    mxNote: "फ़ाइलें दिखाए गए क्रम में जुड़ती हैं। शुरुआती शून्य वाले रोल नंबर टेक्स्ट ही रहते हैं। पुरानी .xls फ़ाइलें यहाँ नहीं खुलतीं; पहले उन्हें .xlsx में सेव करें।",
+  });
+  Object.assign(D.bn, {
+    toolMergeExcel: "Excel ফাইল জোড়া", toolMergeExcelBlurb: "কয়েকটি Excel বা CSV তালিকা এক ফাইলে জোড়ুন",
+    mxPick: "Excel বা CSV ফাইল বাছুন", mxPickHint: "দুই বা বেশি ফাইল, যেমন আলাদা কেন্দ্রের তালিকা।", mxLabel: "জোড়ুন",
+    mxStack: "একটি শিট, সারি একটার নিচে একটা", mxSheets: "প্রতিটি ফাইল নিজের শিটে", mxHeader: "প্রথম সারি হেডার (একবার রাখুন)", mxSource: "ফাইলের নামের কলাম যোগ করুন",
+    mxRun: "একটি Excel ফাইলে জোড়ুন", mxUp: "উপরে নিন", mxDown: "নিচে নিন", mxRemove: "এই ফাইল সরান", xeRowsShort: "{n}টি সারি",
+    mxDoneRows: "হয়ে গেছে: একটি শিটে {n}টি সারি, {size} KB।", mxDoneSheets: "হয়ে গেছে: {n}টি শিট, {size} KB।",
+    mxNote: "ফাইলগুলো দেখানো ক্রমে জোড়া হয়। শুরুতে শূন্য থাকা রোল নম্বর টেক্সটই থাকে। পুরনো .xls ফাইল এখানে খোলে না; আগে .xlsx হিসেবে সেভ করুন।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";

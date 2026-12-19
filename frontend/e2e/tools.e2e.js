@@ -517,6 +517,21 @@ test('word editor: words are changed, the look stays, the old words are gone', a
   await context.close();
 });
 
+test('merge Excel: two lists become one sheet with one header', async () => {
+  const { context, page } = await watchedPage();
+  const office = require('../tools/workers/office-ops.js');
+  const make = (name, rows) => ({ name, mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(office.writeXlsx([{ name: 'S', rows }])) });
+  await page.goto(`${base}/tools/merge-excel/`);
+  await upload(page, '#mxFile', [make('a.xlsx', [['Name', 'Roll'], ['Asha', '0071']]), make('b.xlsx', [['Name', 'Roll'], ['Ravi', '0072']])]);
+  await page.waitForFunction(() => document.querySelectorAll('#mxList li').length === 2 && !document.querySelector('#mxRun').disabled);
+  await page.click('#mxRun');
+  const saved = await downloaded(page, '#mxDownload');
+  assert.equal(saved.name, 'merged.xlsx');
+  assert.deepEqual(office.readXlsx(new Uint8Array(saved.bytes)).sheets[0].rows, [['Name', 'Roll'], ['Asha', '0071'], ['Ravi', '0072']]);
+  clean(page);
+  await context.close();
+});
+
 test('edit PDF text: the old words are removed from the file and the new ones are written', async () => {
   const { context, page } = await watchedPage();
   const { PDFDocument, StandardFonts, PDFName } = require('pdf-lib');

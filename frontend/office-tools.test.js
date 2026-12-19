@@ -167,3 +167,17 @@ test('docx editing keeps run formatting, tabs and other paragraphs, and removes 
   const tabs = editDocx(source, { edits: [{ index: listed[2].index, text: 'NameRoll' }] });
   assert.equal(docxParagraphs(tabs.bytes).paragraphs.find((item) => item.text.startsWith('Name')).text, 'NameRoll');
 });
+
+test('merging tables: every sheet as a sheet, or all rows stacked with one header', () => {
+  const { ops } = require('./tools/workers/office-ops.js');
+  const files = [
+    { name: 'list-a.xlsx', sheets: [{ name: 'Sheet1', rows: [['Name', 'Roll'], ['Asha', '0071']] }] },
+    { name: 'list-b.csv', sheets: [{ name: 'CSV', rows: [['Name', 'Roll'], ['Ravi', '0072'], ['', ''], ['Meena', '0073']] }] },
+  ];
+  const sheets = readXlsx(ops.mergeTables(null, { files, mode: 'sheets' }).bytes).sheets;
+  assert.deepEqual(sheets.map((sheet) => sheet.name), ['list-a', 'list-b']);
+  const stacked = ops.mergeTables(null, { files, mode: 'stack', header: true, sourceColumn: true });
+  assert.equal(stacked.rows, 3);
+  assert.deepEqual(readXlsx(stacked.bytes).sheets[0].rows, [['Source file', 'Name', 'Roll'], ['list-a.xlsx', 'Asha', '0071'], ['list-b.csv', 'Ravi', '0072'], ['list-b.csv', 'Meena', '0073']]);
+  assert.throws(() => ops.mergeTables(null, { files: [], mode: 'stack' }), { code: 'notTable' });
+});
