@@ -322,7 +322,7 @@ Order:
 1. ~~More image formats~~ done: BMP and ICO out; GIF, BMP, AVIF, SVG, HEIC and TIFF in (libheif-js, utif2; loaded only when needed).
 2. ~~Word viewer and Word to PDF~~ done (word-viewer, word-to-pdf): one .docx-to-pages renderer used by both. Close to Word's
    layout, not exact; the page says so. No upload and no server conversion.
-3. Image editor (adjust, text, erase / blur, draw, undo).
+3. ~~Image editor~~ done (photo-editor: brightness / contrast / colour, text, draw, blur or cover, undo; pictures over 2800 px are shrunk to edit).
 4. Real PDF editor: change the existing text itself, not a box drawn over it. Group letters back into lines
    and paragraphs, keep font, size, colour and alignment, remove the old glyphs from the content stream,
    re-wrap in the same box, and say so when a near-match font has to be used. Scanned PDFs need OCR first;
@@ -336,7 +336,7 @@ Rules: files never leave the device; no AGPL or paid editing engines (MuPDF, Onl
 
 - Done and merged: Batches A-D, app links and offline (#46), more image formats (#47, #48), Image to PDF
   (#49). All 23 tool pages answered on the live site on 7 Dec 2026 (load check only).
-- Next: item 3 above, the image editor. Start from the latest `origin/main`. Word pages are drawn by
+- Next: item 4 above, the real PDF editor. Start from the latest `origin/main`. Word pages are drawn by
   `tools/core/docpages.js` from `tools/workers/docx-model.js` (headers, footers, text boxes and columns not
   drawn; the PDF is made of page pictures, so its text cannot be selected).
 - Not yet tried on a real phone: Android opening a shared room link in the app (release 1.0.11), Android

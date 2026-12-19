@@ -202,6 +202,49 @@ test('Word viewer draws a .docx as pages and Word to PDF saves them', async () =
   await context.close();
 });
 
+test('Photo editor adjusts, writes, draws, hides and undoes, all on the device', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/photo-editor/`);
+  await upload(page, '#peFile', [await canaryPng(page, 400, 300)]);
+  await page.waitForSelector('#peStageBox:not([hidden])');
+  const pixel = (x, y) => page.evaluate(([px, py]) => Array.from(document.querySelector('#peCanvas').getContext('2d').getImageData(px, py, 1, 1).data), [x, y]);
+  const drag = async (from, to) => {
+    await page.locator('#peStage').evaluate((node) => node.scrollIntoView({ block: 'center' }));
+    const box = await page.locator('#peOverlay').boundingBox();
+    const at = ([u, v]) => [box.x + box.width * u, box.y + box.height * v];
+    await page.mouse.move(...at(from)); await page.mouse.down(); await page.mouse.move(...at(to), { steps: 5 }); await page.mouse.up();
+  };
+  const before = await pixel(300, 200);
+  await page.fill('#peBright', '60');
+  await page.dispatchEvent('#peBright', 'input');
+  await page.click('#peApply');
+  assert.ok((await pixel(300, 200))[0] >= before[0], 'brighter after Apply');
+  await page.click('[data-pe-mode="hide"]');
+  await page.click('[data-pe-hide="cover"]');
+  await drag([0.25, 0.25], [0.5, 0.5]);
+  assert.ok((await pixel(150, 110)).slice(0, 3).every((v) => v < 30), 'the part is covered');
+  await page.click('#peUndo');
+  assert.ok((await pixel(150, 110)).slice(0, 3).some((v) => v > 60), 'Undo brings the covered part back');
+  await page.click('#peRedo');
+  assert.ok((await pixel(150, 110)).slice(0, 3).every((v) => v < 30), 'the part is covered');
+  await page.click('[data-pe-mode="draw"]');
+  await page.click('[data-pe-color="#d62828"]');
+  await drag([0.6, 0.8], [0.9, 0.8]);
+  const ink = await Promise.all([238, 239, 240, 241, 242].map((row) => pixel(320, row)));
+  assert.ok(ink.some(([r, g]) => r > 180 && g < 80), `a red stroke was drawn: ${JSON.stringify(ink)}`);
+  await page.click('[data-pe-mode="text"]');
+  await page.fill('#peTextInput', 'Test आवेदन');
+  await page.locator('#peOverlay').click({ position: { x: 100, y: 40 } });
+  await page.click('#peRun');
+  await page.waitForSelector('#peDownload:not([hidden])');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#peDownload')]);
+  assert.match(download.suggestedFilename(), /-edited\.png$/);
+  assert.ok(fs.statSync(await download.path()).size > 500);
+  assert.deepEqual(page.violations, []);
+  assert.deepEqual(offSite(page), []);
+  await context.close();
+});
+
 test('merge PDF and convert image work under the CSP', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/merge-pdf/`);

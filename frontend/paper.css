@@ -2507,3 +2507,10 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 /* Word viewer: pages stacked, each as wide as the screen allows. */
 .doc-pages { display: grid; gap: 14px; margin-top: 22px; justify-items: center; }
 .doc-page { width: min(100%, 820px); height: auto; background: #fff; border: 1px solid #c9c4b8; box-shadow: 0 8px 22px rgba(0, 0, 0, .12); }
+
+/* Photo editor: the picture and a transparent layer on top that catches the pointer. */
+.pe-stage { position: relative; width: min(100%, 820px); margin: 0 auto; touch-action: none; }
+.pe-stage canvas { display: block; width: 100%; height: auto; }
+.pe-stage #peCanvas { background: repeating-conic-gradient(#e6e1d6 0 25%, #fff 0 50%) 0 0 / 16px 16px; border: 1px solid #c9c4b8; }
+.pe-stage #peOverlay { position: absolute; inset: 0; touch-action: none; }
+.pe-color i { display: block; width: 18px; height: 18px; border-radius: 50%; border: 1px solid #8a8577; }
