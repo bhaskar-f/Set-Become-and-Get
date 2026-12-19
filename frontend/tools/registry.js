@@ -103,6 +103,14 @@
       icon: '<rect x="10" y="6" width="28" height="36" rx="2"></rect><path d="M17 25l5 5 9-11"></path>',
     },
     {
+      slug: "qr-code", category: "image",
+      nameKey: "toolQr", blurbKey: "toolQrBlurb",
+      title: "QR code maker and reader, free",
+      description: "Make a QR code from a link or text and download it as PNG or SVG, or read a QR code from a photo or with the camera. Free, and nothing leaves your device.",
+      keywords: "qr code generator qr code reader scan qr code from image make qr code free link to qr",
+      icon: '<rect x="8" y="8" width="12" height="12"></rect><rect x="28" y="8" width="12" height="12"></rect><rect x="8" y="28" width="12" height="12"></rect><path d="M28 28h4v4h-4zM36 36h4v4h-4zM28 38h2M38 28h2"></path>',
+    },
+    {
       slug: "image-to-pdf", category: "pdf", uses: ["images"],
       nameKey: "toolImageToPdf", blurbKey: "toolImageToPdfBlurb",
       title: "Image to PDF: turn photos into one PDF",
