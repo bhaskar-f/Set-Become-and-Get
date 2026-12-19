@@ -1,7 +1,7 @@
 /* Small PDF jobs: crop pages, read and clear document information, and pull the pictures out of a PDF.
    Plain functions on bytes, so tests run them in Node. */
 const { PDFDocument, PDFName, PDFRawStream, PDFDict, PDFArray, PDFNumber, PDFString, PDFHexString } = require('pdf-lib');
-const { zlibSync, unzlibSync, zipSync } = require('fflate');
+const { zlibSync, unzlibSync, zipSync, strToU8 } = require('fflate');
 
 class ExtraError extends Error { constructor(code, message) { super(message || code); this.code = code; } }
 
@@ -143,4 +143,20 @@ function picturesZip(found) {
   return zipSync(files);
 }
 
-module.exports = { ExtraError, cropPages, getInfo, setInfo, extractPictures, picturesZip };
+/* ---------- A Word file from paragraphs ---------- */
+const xmlText = (text) => String(text).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// paragraphs: [{ text, pageBreak }]; pageBreak starts the paragraph on a new page. Plain text only (no styles or tables).
+function makeDocx(paragraphs) {
+  if (!paragraphs.length) throw new ExtraError('empty');
+  const body = paragraphs.map((paragraph) => `<w:p>${paragraph.pageBreak ? '<w:pPr><w:pageBreakBefore/></w:pPr>' : ''}<w:r><w:t xml:space="preserve">${xmlText(paragraph.text)}</w:t></w:r></w:p>`).join('');
+  const files = {
+    '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+    '_rels/.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+    'word/document.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>`,
+  };
+  const entries = {};
+  for (const [name, text] of Object.entries(files)) entries[name] = strToU8(text);
+  return zipSync(entries);
+}
+
+module.exports = { makeDocx, ExtraError, cropPages, getInfo, setInfo, extractPictures, picturesZip };

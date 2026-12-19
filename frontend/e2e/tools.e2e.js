@@ -1207,6 +1207,37 @@ test('watermark puts the words on a photo, and the collage joins photos into one
   await context.close();
 });
 
+test('PDF to Word takes the words out in order, and PDF to Excel takes a table out in columns', async () => {
+  const { context, page } = await watchedPage();
+  const { PDFDocument: Doc, StandardFonts: Fonts } = require('pdf-lib');
+  const { unzipSync } = require('fflate');
+  const doc = await Doc.create();
+  const font = await doc.embedFont(Fonts.Helvetica);
+  const sheet = doc.addPage([500, 400]);
+  sheet.drawText('Result list 2026', { x: 40, y: 350, size: 18, font });
+  const table = [['Roll', 'Name', 'Marks'], ['101', 'Asha Kumari', '82'], ['102', 'Ravi Singh', '78'], ['103', 'Meena Devi', '91']];
+  table.forEach((row, r) => row.forEach((cell, c) => sheet.drawText(cell, { x: [40, 120, 330][c], y: 300 - r * 22, size: 12, font })));
+  const source = { name: 'results.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) };
+  await page.goto(`${base}/tools/pdf-to-word/`);
+  await upload(page, '#p2wFile', [source]);
+  await page.click('#p2wRun');
+  const word = await downloaded(page, '#p2wDownload');
+  assert.equal(word.name, 'results.docx');
+  const xml = Buffer.from(unzipSync(new Uint8Array(word.bytes))['word/document.xml']).toString();
+  assert.ok(xml.includes('Result list 2026') && xml.includes('Asha Kumari'), xml.slice(0, 300));
+  await page.goto(`${base}/tools/pdf-to-excel/`);
+  await upload(page, '#p2xFile', [source]);
+  await page.click('#p2xRun');
+  const excel = await downloaded(page, '#p2xDownload');
+  assert.equal(excel.name, 'results.xlsx');
+  const files = unzipSync(new Uint8Array(excel.bytes));
+  const sheetXml = Buffer.from(files['xl/worksheets/sheet1.xml']).toString();
+  const strings = files['xl/sharedStrings.xml'] ? Buffer.from(files['xl/sharedStrings.xml']).toString() : '';
+  assert.ok((sheetXml + strings).includes('Asha Kumari') && (sheetXml + strings).includes('Marks'));
+  clean(page);
+  await context.close();
+});
+
 test('old /tools/#tab links open the tool page', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/#compress`);

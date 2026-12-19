@@ -199,6 +199,22 @@
       icon: '<rect x="6" y="8" width="16" height="30" rx="2"></rect><rect x="26" y="8" width="16" height="30" rx="2"></rect><path d="M10 16h8M10 22h8M30 16h8M30 22h8M30 28h5"></path>',
     },
     {
+      slug: "pdf-to-word", category: "pdf", uses: ["pdftext"],
+      nameKey: "toolP2w", blurbKey: "toolP2wBlurb",
+      title: "PDF to Word (text only), free",
+      description: "Take the words out of a PDF into an editable Word file and a text file, in reading order. No layout. Free, and your file never leaves your device.",
+      keywords: "pdf to word convert pdf to docx pdf to text extract text from pdf edit pdf in word",
+      icon: '<path d="M10 6h20l8 8v28H10z"></path><path d="M16 22h16M16 28h16M16 34h9"></path>',
+    },
+    {
+      slug: "pdf-to-excel", category: "pdf", uses: ["office", "pdftext"],
+      nameKey: "toolP2x", blurbKey: "toolP2xBlurb",
+      title: "PDF table to Excel, free",
+      description: "Turn a table in a PDF, such as a result list or fee chart, into an Excel file, with columns found from the words. Free, and your file never leaves your device.",
+      keywords: "pdf to excel convert pdf table to xlsx extract table from pdf pdf to csv result list to excel",
+      icon: '<rect x="8" y="10" width="32" height="28" rx="2"></rect><path d="M8 20h32M8 29h32M20 10v28M30 10v28"></path>',
+    },
+    {
       slug: "merge-pdf", category: "pdf", legacyHash: "pdf", uses: ["images"],
       nameKey: "toolMergePdf", blurbKey: "toolMergePdfBlurb",
       title: "Merge PDFs and photos into one PDF",

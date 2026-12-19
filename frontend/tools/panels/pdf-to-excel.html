@@ -1,0 +1,22 @@
+      <section class="tool-panel" id="panel-pdf-to-excel">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="p2xFile" type="file" accept="application/pdf" class="visually-hidden" />
+            <span class="tool-drop-empty" id="p2xEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="10" width="32" height="28" rx="2"></rect><path d="M8 20h32M8 29h32M20 10v28M30 10v28"></path></svg>
+              <strong data-t="pdfPick">Choose a PDF</strong>
+              <span data-t="p2xPickHint">A PDF with a table, such as a result list or a fee chart. Not a scan.</span>
+            </span>
+            <span class="tool-drop-info" id="p2xInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="p2xLabel">TABLE TO EXCEL</span>
+            <p class="tool-waiting" id="p2xSummary" data-t="p2xHow">Choose a PDF, then tap Make Excel file.</p>
+            <button type="button" class="tool-action" id="p2xRun" disabled data-t="p2xRun">Make Excel file</button>
+            <p id="p2xStatus"></p>
+            <div id="p2xPreview" class="tool-table-preview" hidden></div>
+            <a class="tool-download" id="p2xDownload" download hidden data-t="p2xDownload">Download Excel file (.xlsx)</a>
+          </section>
+        </div>
+        <p class="tool-note" data-t="p2xNote">Pages that look like a table become a sheet each, with columns found from how the words line up. Check the numbers and the columns before you use them. Merged cells and lines are not kept.</p>
+      </section>

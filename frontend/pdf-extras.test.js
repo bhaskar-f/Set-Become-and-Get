@@ -90,3 +90,14 @@ test('pictures come out of a PDF: JPEG as it is, other pictures as PNG with the 
   await assert.rejects(async () => ops.extractImages(await blank.save()), { code: 'none' });
 });
 function makeJpeg() { return new Uint8Array(require('node:fs').readFileSync(require('node:path').join(__dirname, 'e2e/fixtures/forty.jpg'))); }
+
+test('a Word file is made from paragraphs, in English, Hindi and Bengali, with page breaks, and reads back', async () => {
+  const { docxParagraphs } = require('./tools/workers/office-ops.js');
+  const result = await ops.makeDocx(null, { paragraphs: [{ text: 'Notice <1> & more' }, { text: 'अंतिम तिथि 5 मार्च' }, { text: 'শেষ তারিখ ৫ মার্চ', pageBreak: true }] });
+  assert.equal(result.kind, 'docx');
+  const read = await docxParagraphs(result.bytes);
+  const texts = (read.paragraphs || read).map((item) => item.text ?? item);
+  assert.deepEqual(texts.filter(Boolean), ['Notice <1> & more', 'अंतिम तिथि 5 मार्च', 'শেষ তারিখ ৫ মার্চ']);
+  assert.match(Buffer.from(unzipSync(result.bytes)['word/document.xml']).toString(), /pageBreakBefore/);
+  await assert.rejects(async () => ops.makeDocx(null, { paragraphs: [] }), { code: 'empty' });
+});

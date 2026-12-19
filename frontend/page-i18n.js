@@ -1991,6 +1991,36 @@
     coNeedTwo: "অন্তত ২টি ছবি বেছে নিন।", coTooMany: "শুধু প্রথম {n}টি ছবি ব্যবহার হয়েছে।", coCount: "{n}টি ছবি",
     coNote: "প্রতিটি ছবি নিজের ঘর ভরাতে কাটা হয়, তাই খুব আলাদা আকারের ছবির কিনারা কাটা যেতে পারে। ঠিক পিক্সেল মাপ বা KB সীমার জন্য পরে মাপের টুল ব্যবহার করুন।",
   });
+  Object.assign(D.en, {
+    toolP2w: "PDF to Word (text)", toolP2wBlurb: "Get the words of a PDF into a Word file",
+    p2wPickHint: "A PDF made from Word or typed text, not a scan.", p2wLabel: "TEXT TO WORD", p2wHow: "Choose a PDF, then tap Make Word file.", p2wRun: "Make Word file", p2wDownload: "Download Word file (.docx)",
+    p2wPage: "Reading page {n} of {total}…", p2wDone: "Made {n} paragraphs from {pages} pages.", p2wNoText: "This PDF has no words to take out. If it is a scan, use Read text from scans first.",
+    p2wNote: "Only the words come over, in reading order, as plain paragraphs: no fonts, pictures or table layout. Check the text, especially in two-column pages. A scanned PDF has no words: use Read text from scans first.",
+    toolP2x: "PDF table to Excel", toolP2xBlurb: "Get a table from a PDF into an Excel file",
+    p2xPickHint: "A PDF with a table, such as a result list or a fee chart. Not a scan.", p2xLabel: "TABLE TO EXCEL", p2xHow: "Choose a PDF, then tap Make Excel file.", p2xRun: "Make Excel file", p2xDownload: "Download Excel file (.xlsx)",
+    p2xDone: "Found tables on {sheets} pages, {rows} rows in all. Check the columns below.", p2xNoTable: "No table was found. This works when words line up in columns.",
+    p2xNote: "Pages that look like a table become a sheet each, with columns found from how the words line up. Check the numbers and the columns before you use them. Merged cells and lines are not kept.",
+  });
+  Object.assign(D.hi, {
+    toolP2w: "PDF से Word (लिखावट)", toolP2wBlurb: "PDF के शब्द Word फ़ाइल में लें",
+    p2wPickHint: "Word या टाइप की लिखावट से बनी PDF, स्कैन नहीं।", p2wLabel: "लिखावट से Word", p2wHow: "PDF चुनें, फिर \u201CWord फ़ाइल बनाएँ\u201D दबाएँ।", p2wRun: "Word फ़ाइल बनाएँ", p2wDownload: "Word फ़ाइल डाउनलोड करें (.docx)",
+    p2wPage: "पन्ना {n} / {total} पढ़ रहे हैं…", p2wDone: "{pages} पन्नों से {n} अनुच्छेद बने।", p2wNoText: "इस PDF में निकालने लायक शब्द नहीं हैं। अगर यह स्कैन है तो पहले \u201Cस्कैन से लिखावट पढ़ें\u201D इस्तेमाल करें।",
+    p2wNote: "सिर्फ़ शब्द आते हैं, पढ़ने के क्रम में, सादे अनुच्छेद बनकर: फ़ॉन्ट, तस्वीरें या तालिका की बनावट नहीं। लिखावट जाँच लें, ख़ासकर दो कॉलम वाले पन्नों में। स्कैन PDF में शब्द नहीं होते: पहले \u201Cस्कैन से लिखावट पढ़ें\u201D इस्तेमाल करें।",
+    toolP2x: "PDF की तालिका से Excel", toolP2xBlurb: "PDF की तालिका Excel फ़ाइल में लें",
+    p2xPickHint: "तालिका वाली PDF, जैसे परिणाम सूची या फ़ीस चार्ट। स्कैन नहीं।", p2xLabel: "तालिका से Excel", p2xHow: "PDF चुनें, फिर \u201CExcel फ़ाइल बनाएँ\u201D दबाएँ।", p2xRun: "Excel फ़ाइल बनाएँ", p2xDownload: "Excel फ़ाइल डाउनलोड करें (.xlsx)",
+    p2xDone: "{sheets} पन्नों पर तालिकाएँ मिलीं, कुल {rows} पंक्तियाँ। नीचे कॉलम जाँच लें।", p2xNoTable: "कोई तालिका नहीं मिली। यह तब काम करता है जब शब्द कॉलम में सीध में हों।",
+    p2xNote: "तालिका जैसे पन्ने एक-एक शीट बन जाते हैं, कॉलम शब्दों की सीध से ढूँढे जाते हैं। इस्तेमाल से पहले अंक और कॉलम जाँच लें। मिले हुए खाने और रेखाएँ नहीं रहतीं।",
+  });
+  Object.assign(D.bn, {
+    toolP2w: "PDF থেকে Word (লেখা)", toolP2wBlurb: "PDF-এর শব্দ Word ফাইলে নিন",
+    p2wPickHint: "Word বা টাইপ করা লেখা থেকে বানানো PDF, স্ক্যান নয়।", p2wLabel: "লেখা থেকে Word", p2wHow: "PDF বেছে \u201CWord ফাইল বানান\u201D চাপুন।", p2wRun: "Word ফাইল বানান", p2wDownload: "Word ফাইল ডাউনলোড করুন (.docx)",
+    p2wPage: "পাতা {n} / {total} পড়া হচ্ছে…", p2wDone: "{pages}টি পাতা থেকে {n}টি অনুচ্ছেদ হয়েছে।", p2wNoText: "এই PDF-এ বের করার মতো শব্দ নেই। এটি স্ক্যান হলে আগে \u201Cস্ক্যান থেকে লেখা পড়ুন\u201D ব্যবহার করুন।",
+    p2wNote: "শুধু শব্দ আসে, পড়ার ক্রমে, সাধারণ অনুচ্ছেদ হয়ে: ফন্ট, ছবি বা টেবিলের সাজ নয়। লেখা মিলিয়ে নিন, বিশেষ করে দুই কলামের পাতায়। স্ক্যান PDF-এ শব্দ থাকে না: আগে \u201Cস্ক্যান থেকে লেখা পড়ুন\u201D ব্যবহার করুন।",
+    toolP2x: "PDF-এর টেবিল থেকে Excel", toolP2xBlurb: "PDF-এর টেবিল Excel ফাইলে নিন",
+    p2xPickHint: "টেবিলসহ PDF, যেমন ফলাফল তালিকা বা ফির চার্ট। স্ক্যান নয়।", p2xLabel: "টেবিল থেকে Excel", p2xHow: "PDF বেছে \u201CExcel ফাইল বানান\u201D চাপুন।", p2xRun: "Excel ফাইল বানান", p2xDownload: "Excel ফাইল ডাউনলোড করুন (.xlsx)",
+    p2xDone: "{sheets}টি পাতায় টেবিল পাওয়া গেছে, মোট {rows}টি সারি। নিচে কলাম দেখে নিন।", p2xNoTable: "কোনো টেবিল পাওয়া যায়নি। শব্দ কলামে সারিবদ্ধ থাকলে এটি কাজ করে।",
+    p2xNote: "টেবিলের মতো পাতা একটি করে শিট হয়, কলাম শব্দের সারি দেখে বের করা হয়। ব্যবহারের আগে সংখ্যা ও কলাম দেখে নিন। মেলানো ঘর ও দাগ থাকে না।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";
