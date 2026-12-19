@@ -1919,6 +1919,42 @@
     imgsFound: "{n}টি ছবি পাওয়া গেছে।", imgsFoundOne: "১টি ছবি পাওয়া গেছে।", imgsSkipped: "{n}টি ছবি এমন ধরনের যা এই টুল সংরক্ষণ করতে পারে না, তাই বাদ গেছে।", imgsNone: "এই PDF-এ কোনো ছবি পাওয়া যায়নি।",
     imgsNote: "ছবি ফাইলে যেমন আছে তেমনই সংরক্ষিত হয় (JPG বা PNG)। খুব ছোট ছবি, স্বচ্ছতার মাস্ক ও কিছু বিশেষ ধরনের ছবি বাদ যায়। স্ক্যান করা পাতা একটি করে ছবি।",
   });
+  Object.assign(D.en, {
+    toolRepair: "Repair PDF", toolRepairBlurb: "Fix a PDF that will not open",
+    repPick: "Choose a PDF that will not open", repPickHint: "For files that say damaged, corrupt or cannot be opened.", repLabel: "REPAIR", repHow: "Choose the file, then tap Repair PDF.", repRun: "Repair PDF",
+    repClean: "The file was readable and has been tidied. It has {n} pages.", repRebuilt: "The file was damaged and has been rebuilt. It has {n} pages. Check the pages before you use it.",
+    repFailed: "This file could not be repaired. Too little of it is left, or it is not a PDF.", repLocked: "This file is locked with a password. Unlock it first.", repPacked: "This damaged file stores its parts in a form that cannot be rebuilt here.",
+    repNote: "This reads the whole file for its pages and writes them again with a fresh index. It helps with cut-off downloads and broken indexes. It cannot bring back pages whose data is lost, and it does not open locked files.",
+    toolCompare: "Compare two PDFs", toolCompareBlurb: "See which words changed between two versions",
+    cmpOld: "Older version", cmpNew: "Newer version", cmpPickHint: "Choose a PDF.", cmpLabel: "DIFFERENCES", cmpHow: "Choose both files, then tap Compare.", cmpRun: "Compare",
+    cmpSame: "No difference in the words.", cmpResult: "{pages} pages differ: {added} words added, {removed} words removed.", cmpPageCount: "The older file has {a} pages and the newer has {b}.",
+    cmpMore: "{n} more pages differ and are not shown.", cmpNoText: "One of the files has no words to compare. A scanned file needs the OCR tool first.",
+    cmpNote: "Compares the words on each page, in order. Removed words are crossed out in red; added words are underlined in green. Scanned pages have no words to compare; read them with the OCR tool first.",
+  });
+  Object.assign(D.hi, {
+    toolRepair: "PDF मरम्मत", toolRepairBlurb: "जो PDF नहीं खुलती उसे ठीक करें",
+    repPick: "जो PDF नहीं खुलती उसे चुनें", repPickHint: "उन फ़ाइलों के लिए जो खराब, करप्ट या न खुलने वाली बताई जाती हैं।", repLabel: "मरम्मत", repHow: "फ़ाइल चुनें, फिर \u201Cपीडीएफ़ की मरम्मत करें\u201D दबाएँ।", repRun: "PDF की मरम्मत करें",
+    repClean: "फ़ाइल पढ़ने लायक थी और साफ़ कर दी गई। इसमें {n} पन्ने हैं।", repRebuilt: "फ़ाइल खराब थी और फिर से बनाई गई। इसमें {n} पन्ने हैं। इस्तेमाल से पहले पन्ने देख लें।",
+    repFailed: "यह फ़ाइल ठीक नहीं हो सकी। इसका बहुत कम हिस्सा बचा है, या यह PDF नहीं है।", repLocked: "यह फ़ाइल पासवर्ड से बंद है। पहले इसे खोलें।", repPacked: "इस खराब फ़ाइल के हिस्से ऐसे रूप में हैं जिन्हें यहाँ दोबारा नहीं बनाया जा सकता।",
+    repNote: "यह पूरी फ़ाइल में पन्ने ढूँढकर उन्हें नई सूची के साथ फिर लिखता है। अधूरे डाउनलोड और टूटी सूची में काम आता है। जिन पन्नों का डेटा खो गया है उन्हें वापस नहीं ला सकता, और बंद फ़ाइलें नहीं खोलता।",
+    toolCompare: "दो PDF की तुलना", toolCompareBlurb: "दो संस्करणों में कौन से शब्द बदले, देखें",
+    cmpOld: "पुराना संस्करण", cmpNew: "नया संस्करण", cmpPickHint: "PDF चुनें।", cmpLabel: "अंतर", cmpHow: "दोनों फ़ाइलें चुनें, फिर \u201Cतुलना करें\u201D दबाएँ।", cmpRun: "तुलना करें",
+    cmpSame: "शब्दों में कोई अंतर नहीं।", cmpResult: "{pages} पन्नों में अंतर: {added} शब्द जुड़े, {removed} शब्द हटे।", cmpPageCount: "पुरानी फ़ाइल में {a} पन्ने हैं और नई में {b}।",
+    cmpMore: "{n} और पन्नों में अंतर है जो नहीं दिखाए गए।", cmpNoText: "एक फ़ाइल में तुलना लायक शब्द नहीं हैं। स्कैन की फ़ाइल के लिए पहले OCR टूल इस्तेमाल करें।",
+    cmpNote: "हर पन्ने के शब्दों की क्रम से तुलना करता है। हटे शब्द लाल कटे हुए दिखते हैं; जुड़े शब्द हरे रेखांकित। स्कैन पन्नों में तुलना के शब्द नहीं होते; पहले उन्हें OCR टूल से पढ़ें।",
+  });
+  Object.assign(D.bn, {
+    toolRepair: "PDF মেরামত", toolRepairBlurb: "যে PDF খোলে না তা ঠিক করুন",
+    repPick: "যে PDF খোলে না সেটি বেছে নিন", repPickHint: "যে ফাইলকে নষ্ট, করাপ্ট বা খোলা যাচ্ছে না বলে, তার জন্য।", repLabel: "মেরামত", repHow: "ফাইল বেছে \u201CPDF মেরামত করুন\u201D চাপুন।", repRun: "PDF মেরামত করুন",
+    repClean: "ফাইলটি পড়া যাচ্ছিল এবং গুছিয়ে দেওয়া হয়েছে। এতে {n}টি পাতা আছে।", repRebuilt: "ফাইলটি নষ্ট ছিল এবং নতুন করে বানানো হয়েছে। এতে {n}টি পাতা আছে। ব্যবহারের আগে পাতাগুলো দেখে নিন।",
+    repFailed: "এই ফাইল মেরামত করা যায়নি। খুব কম অংশ বাকি আছে, বা এটি PDF নয়।", repLocked: "এই ফাইল পাসওয়ার্ডে তালাবদ্ধ। আগে খুলুন।", repPacked: "এই নষ্ট ফাইলের অংশগুলো এমনভাবে রাখা যা এখানে আবার বানানো যায় না।",
+    repNote: "এটি পুরো ফাইলে পাতাগুলো খুঁজে নতুন সূচি দিয়ে আবার লেখে। অসম্পূর্ণ ডাউনলোড ও ভাঙা সূচিতে কাজে লাগে। যেসব পাতার ডেটা হারিয়েছে তা ফেরাতে পারে না, আর তালাবদ্ধ ফাইল খোলে না।",
+    toolCompare: "দুটি PDF তুলনা", toolCompareBlurb: "দুই সংস্করণে কোন শব্দ বদলেছে দেখুন",
+    cmpOld: "পুরনো সংস্করণ", cmpNew: "নতুন সংস্করণ", cmpPickHint: "PDF বেছে নিন।", cmpLabel: "পার্থক্য", cmpHow: "দুটি ফাইল বেছে \u201Cতুলনা করুন\u201D চাপুন।", cmpRun: "তুলনা করুন",
+    cmpSame: "শব্দে কোনো পার্থক্য নেই।", cmpResult: "{pages}টি পাতায় পার্থক্য: {added}টি শব্দ যোগ, {removed}টি শব্দ বাদ।", cmpPageCount: "পুরনো ফাইলে {a}টি পাতা, নতুনে {b}টি।",
+    cmpMore: "আরও {n}টি পাতায় পার্থক্য আছে, দেখানো হয়নি।", cmpNoText: "একটি ফাইলে তুলনার মতো শব্দ নেই। স্ক্যান করা ফাইলের জন্য আগে OCR টুল ব্যবহার করুন।",
+    cmpNote: "প্রতি পাতার শব্দ ক্রমানুসারে তুলনা করে। বাদ যাওয়া শব্দ লাল কাটা দাগে; যোগ হওয়া শব্দ সবুজ দাগ দিয়ে। স্ক্যান পাতায় তুলনার শব্দ থাকে না; আগে OCR টুলে পড়ে নিন।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";

@@ -8,6 +8,7 @@ const crypt = require('./pdf-crypt.js');
 const resume = require('./pdf-resume.js');
 const ocr = require('./pdf-ocr.js');
 const extras = require('./pdf-extras.js');
+const repairing = require('./pdf-repair.js');
 // Errors of the lock tools keep their own codes (password, objstm, unsupported ...).
 const lockJob = async (work) => { try { return await work(); } catch (error) { if (error instanceof crypt.CryptError) throw new ToolError(error.code, error.message); throw error; } };
 
@@ -295,6 +296,11 @@ const ops = {
     return found.length === 1
       ? { kind: 'image', bytes: found[0].bytes, name: names[0], count: 1, skipped, width: found[0].width, height: found[0].height }
       : { kind: 'zip', bytes: extras.picturesZip(found), name: 'pictures.zip', count: found.length, skipped };
+  },
+
+  // Repair: reads a damaged file for its objects and writes it again with a new table (see pdf-repair.js).
+  async repairPdf(bytes) {
+    try { return { kind: 'pdf', ...(await repairing.repair(bytes)) }; } catch (error) { if (error instanceof repairing.RepairError) throw new ToolError(error.code, error.message); throw error; }
   },
 
   // Is the PDF locked, and does it open without a password?
