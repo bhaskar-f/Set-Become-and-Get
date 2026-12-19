@@ -1041,6 +1041,7 @@ test('form file checker: a photo is checked against pixels, KB and format, with 
 test('QR code: one is made from a link, and the same picture is read back', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/qr-code/`);
+  assert.equal(await page.isVisible('#qrReadPane'), false, 'only the Make part shows at first');
   await page.fill('#qrText', 'https://example.org/apply?id=42');
   await page.waitForSelector('#qrPng:not([hidden])');
   const saved = await downloaded(page, '#qrPng');
@@ -1048,6 +1049,7 @@ test('QR code: one is made from a link, and the same picture is read back', asyn
   assert.equal(saved.bytes.slice(1, 4).toString(), 'PNG');
   assert.equal(await page.isVisible('#qrSvg'), true);
   await page.click('[data-qr-mode="read"]');
+  assert.equal(await page.isVisible('#qrMakePane'), false);
   await upload(page, '#qrFile', [{ name: 'qr-code.png', mimeType: 'image/png', buffer: saved.bytes }]);
   await page.waitForFunction(() => !document.querySelector('#qrResult').hidden);
   assert.equal(await page.inputValue('#qrResult'), 'https://example.org/apply?id=42');
