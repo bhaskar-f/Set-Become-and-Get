@@ -1,0 +1,31 @@
+      <section class="tool-panel" id="panel-file-checker">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="fcFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="visually-hidden" />
+            <span class="tool-drop-empty" id="fcEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="6" width="28" height="36" rx="2"></rect><path d="M17 25l5 5 9-11"></path></svg>
+              <strong data-t="chkPick">Choose the file to check</strong>
+              <span data-t="chkPickHint">A photo (JPG, PNG, WEBP) or a PDF.</span>
+            </span>
+            <span class="tool-drop-info" id="fcInfo" hidden></span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="chkLabel">THE FORM'S RULES</span>
+            <label class="tool-field"><span data-t="sizeRule">Size rule</span><select id="fcPreset"></select></label>
+            <div class="tool-numbers">
+              <label class="tool-field"><span data-t="width">Width (px)</span><input id="fcW" type="number" min="1" max="10000" inputmode="numeric" /></label>
+              <label class="tool-field"><span data-t="height">Height (px)</span><input id="fcH" type="number" min="1" max="10000" inputmode="numeric" /></label>
+              <label class="tool-field"><span data-t="minKb">Min KB</span><input id="fcMin" type="number" min="0" max="50000" inputmode="numeric" /></label>
+              <label class="tool-field"><span data-t="maxKb">Max KB</span><input id="fcMax" type="number" min="1" max="50000" inputmode="numeric" /></label>
+            </div>
+            <label class="tool-field"><span data-t="chkFormat">Format the form accepts</span>
+              <select id="fcFormat"><option value="any" data-t="chkAny">Any</option><option value="jpg">JPG</option><option value="png">PNG</option><option value="pdf">PDF</option></select>
+            </label>
+            <button type="button" class="tool-action" id="fcRun" disabled data-t="chkRun">Check my file</button>
+            <ul class="fc-list" id="fcList" aria-live="polite"></ul>
+            <p id="fcVerdict"></p>
+            <a class="tool-download" id="fcFix" hidden data-t="chkFix">Fix the size and KB</a>
+          </section>
+        </div>
+        <p class="tool-note" data-t="chkNote">Leave a box empty if the form does not ask for it. The check happens on your device; nothing is uploaded.</p>
+      </section>
