@@ -8,6 +8,7 @@
     "test:e2e": "node --test --test-concurrency=1 e2e/*.e2e.js"
   },
   "dependencies": {
+    "@dloizides/background-removal": "^0.3.0",
     "@fontsource-variable/anek-bangla": "^5.3.1",
     "@fontsource-variable/anek-devanagari": "^5.3.1",
     "@fontsource-variable/anek-latin": "^5.3.1",
@@ -25,6 +26,7 @@
     "@vercel/analytics": "^2.0.1",
     "fflate": "^0.8.3",
     "libheif-js": "^1.23.7",
+    "onnxruntime-web": "^1.31.1",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
     "regenerator-runtime": "^0.14.1",

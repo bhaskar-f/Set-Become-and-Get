@@ -1760,6 +1760,36 @@
     ocrErrLoad: "পাঠক লোড করা যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
     ocrNote: "সবকিছু আপনার ডিভাইসেই পড়া হয়। ছাপা লেখা সবচেয়ে ভালো পড়া যায়, হাতের লেখা নয়। ব্যবহারের আগে নাম ও সংখ্যা মিলিয়ে নিন। হিন্দি ও বাংলা ইংরেজির মতো নির্ভুল নয়।",
   });
+  Object.assign(D.en, {
+    toolBg: "Photo background", toolBgBlurb: "White, blue or grey background for passport and form photos",
+    bgPick: "Choose a photo of a person", bgPickHint: "JPG, PNG or WEBP. A front-facing photo works best.",
+    bgLabel: "BACKGROUND", bgHow: "Choose a photo, then tap Remove background. The picture is cut out on your device.",
+    bgWhite: "White", bgBlue: "Light blue", bgGrey: "Light grey", bgClear: "Transparent",
+    bgRun: "Remove background", bgBrushLabel: "Fix the edges", bgErase: "Erase left-over background", bgKeep: "Bring back a missing part",
+    bgFetching: "Getting the cut-out tools: {percent}%. Only the first time.", bgThinking: "Cutting out the person. This can take a little while.",
+    bgDone: "Done. Pick a colour, and use the two brush buttons to touch up the edges, then draw on the picture.",
+    bgFailed: "The background could not be removed. Try a clearer photo of a person.", bgNote: "The first time, about 40 MB of files are fetched once and kept on your device; the photo itself never leaves it. Check the edges of hair and clothes. Afterwards, use Photo and signature to set the exact size and KB.",
+  });
+  Object.assign(D.hi, {
+    toolBg: "फ़ोटो का बैकग्राउंड", toolBgBlurb: "पासपोर्ट और फ़ॉर्म फ़ोटो के लिए सफ़ेद, नीला या ग्रे बैकग्राउंड",
+    bgPick: "किसी व्यक्ति की फ़ोटो चुनें", bgPickHint: "JPG, PNG या WEBP। सामने से ली फ़ोटो सबसे अच्छी रहती है।",
+    bgLabel: "बैकग्राउंड", bgHow: "फ़ोटो चुनें, फिर \u201Cबैकग्राउंड हटाएँ\u201D दबाएँ। फ़ोटो आपके डिवाइस पर ही काटी जाती है।",
+    bgWhite: "सफ़ेद", bgBlue: "हल्का नीला", bgGrey: "हल्का ग्रे", bgClear: "पारदर्शी",
+    bgRun: "बैकग्राउंड हटाएँ", bgBrushLabel: "किनारे ठीक करें", bgErase: "बचा हुआ बैकग्राउंड मिटाएँ", bgKeep: "छूटा हिस्सा वापस लाएँ",
+    bgFetching: "काटने के औज़ार आ रहे हैं: {percent}%। सिर्फ़ पहली बार।", bgThinking: "व्यक्ति को काटा जा रहा है। थोड़ा समय लग सकता है।",
+    bgDone: "हो गया। रंग चुनें, और किनारे ठीक करने के लिए दो ब्रश बटन में से एक चुनकर फ़ोटो पर रगड़ें।",
+    bgFailed: "बैकग्राउंड नहीं हटाया जा सका। किसी व्यक्ति की साफ़ फ़ोटो आज़माएँ।", bgNote: "पहली बार लगभग 40 MB की फ़ाइलें एक बार आती हैं और आपके डिवाइस पर रहती हैं; फ़ोटो कभी बाहर नहीं जाती। बाल और कपड़ों के किनारे देख लें। फिर सही साइज़ और KB के लिए \u201Cफ़ोटो और हस्ताक्षर\u201D इस्तेमाल करें।",
+  });
+  Object.assign(D.bn, {
+    toolBg: "ছবির ব্যাকগ্রাউন্ড", toolBgBlurb: "পাসপোর্ট ও ফর্মের ছবির জন্য সাদা, নীল বা ধূসর ব্যাকগ্রাউন্ড",
+    bgPick: "একজন মানুষের ছবি বেছে নিন", bgPickHint: "JPG, PNG বা WEBP। সামনে থেকে তোলা ছবি সবচেয়ে ভালো।",
+    bgLabel: "ব্যাকগ্রাউন্ড", bgHow: "ছবি বেছে \u201Cব্যাকগ্রাউন্ড সরান\u201D চাপুন। ছবি আপনার ডিভাইসেই কাটা হয়।",
+    bgWhite: "সাদা", bgBlue: "হালকা নীল", bgGrey: "হালকা ধূসর", bgClear: "স্বচ্ছ",
+    bgRun: "ব্যাকগ্রাউন্ড সরান", bgBrushLabel: "কিনারা ঠিক করুন", bgErase: "বাকি ব্যাকগ্রাউন্ড মুছুন", bgKeep: "বাদ পড়া অংশ ফিরিয়ে আনুন",
+    bgFetching: "কাটার সরঞ্জাম আসছে: {percent}%। শুধু প্রথমবার।", bgThinking: "মানুষটিকে কাটা হচ্ছে। একটু সময় লাগতে পারে।",
+    bgDone: "হয়ে গেছে। রং বেছে নিন, আর কিনারা ঠিক করতে দুটি ব্রাশ বোতামের একটি বেছে ছবিতে আঁকুন।",
+    bgFailed: "ব্যাকগ্রাউন্ড সরানো যায়নি। মানুষের আরও পরিষ্কার ছবি চেষ্টা করুন।", bgNote: "প্রথমবার প্রায় ৪০ MB ফাইল একবার আসে ও আপনার ডিভাইসে থাকে; ছবি কখনও বাইরে যায় না। চুল ও পোশাকের কিনারা দেখে নিন। তারপর ঠিক মাপ ও KB-এর জন্য \u201Cছবি ও স্বাক্ষর\u201D ব্যবহার করুন।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";

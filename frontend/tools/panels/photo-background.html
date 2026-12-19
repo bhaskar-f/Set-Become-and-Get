@@ -1,0 +1,31 @@
+      <section class="tool-panel" id="panel-photo-background">
+        <div class="tool-work">
+          <label class="tool-drop">
+            <input id="bgFile" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
+            <span class="tool-drop-empty" id="bgEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="18" r="7"></circle><path d="M10 40c2-9 8-13 14-13s12 4 14 13"></path></svg>
+              <strong data-t="bgPick">Choose a photo of a person</strong>
+              <span data-t="bgPickHint">JPG, PNG or WEBP. A front-facing photo works best.</span>
+            </span>
+          </label>
+          <section class="tool-result" aria-live="polite">
+            <span class="tool-result-label" data-t="bgLabel">BACKGROUND</span>
+            <p class="tool-waiting" id="bgSummary" data-t="bgHow">Choose a photo, then tap Remove background. The picture is cut out on your device.</p>
+            <div class="tool-chips" role="group" data-t-aria="bgLabel">
+              <button type="button" class="tool-chip" data-bg-colour="#ffffff" aria-pressed="true" data-t="bgWhite">White</button>
+              <button type="button" class="tool-chip" data-bg-colour="#cfe3f7" aria-pressed="false" data-t="bgBlue">Light blue</button>
+              <button type="button" class="tool-chip" data-bg-colour="#e6e6e6" aria-pressed="false" data-t="bgGrey">Light grey</button>
+              <button type="button" class="tool-chip" data-bg-colour="clear" aria-pressed="false" data-t="bgClear">Transparent</button>
+            </div>
+            <button type="button" class="tool-action" id="bgRun" disabled data-t="bgRun">Remove background</button>
+            <p id="bgStatus"></p>
+            <div class="tool-chips" id="bgBrush" role="group" data-t-aria="bgBrushLabel" hidden>
+              <button type="button" class="tool-chip" data-bg-brush="erase" aria-pressed="true" data-t="bgErase">Erase left-over background</button>
+              <button type="button" class="tool-chip" data-bg-brush="keep" aria-pressed="false" data-t="bgKeep">Bring back a missing part</button>
+            </div>
+            <a class="tool-download" id="bgDownload" download hidden data-t="downloadImage">Download picture</a>
+          </section>
+        </div>
+        <div class="bg-stage-host" id="bgStageHost" hidden><canvas id="bgCanvas" class="bg-canvas"></canvas></div>
+        <p class="tool-note" data-t="bgNote">The first time, about 40 MB of files are fetched once and kept on your device; the photo itself never leaves it. Check the edges of hair and clothes. Afterwards, use Photo and signature to set the exact size and KB.</p>
+      </section>

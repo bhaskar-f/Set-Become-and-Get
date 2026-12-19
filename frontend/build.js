@@ -114,6 +114,13 @@ for (const name of ['tesseract-core-lstm.wasm.js', 'tesseract-core-simd-lstm.was
 fs.copyFileSync(path.join(root, 'node_modules', 'tesseract.js-core', 'LICENSE'), path.join(output, 'tools', 'lib', 'ocr', 'LICENSE-tesseract-core.txt'));
 for (const lang of ['eng', 'hin', 'ben'])
   fs.copyFileSync(path.join(root, 'node_modules', '@tesseract.js-data', lang, '4.0.0_best_int', `${lang}.traineddata.gz`), path.join(output, 'tools', 'lib', 'ocr', 'lang', `${lang}.traineddata.gz`));
+// Background removal for "Photo background": MODNet portrait matting (Apache-2.0, unmodified ONNX export of
+// https://huggingface.co/Xenova/modnet, via @dloizides/background-removal) run with onnxruntime-web (MIT). Fetched only on that page.
+fs.mkdirSync(path.join(output, 'tools', 'lib', 'bg'), { recursive: true });
+fs.copyFileSync(path.join(root, 'node_modules', '@dloizides', 'background-removal', 'models', 'modnet.onnx'), path.join(output, 'tools', 'lib', 'bg', 'modnet.onnx'));
+fs.copyFileSync(path.join(root, 'node_modules', '@dloizides', 'background-removal', 'models', 'NOTICE.md'), path.join(output, 'tools', 'lib', 'bg', 'NOTICE-model.txt'));
+for (const name of ['ort.wasm.min.js', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'])
+  fs.copyFileSync(path.join(root, 'node_modules', 'onnxruntime-web', 'dist', name), path.join(output, 'tools', 'lib', 'bg', name));
 // PDF rendering for "Compress PDF" (patched pdfjs-dist), loaded only when used.
 fs.mkdirSync(path.join(output, 'tools', 'pdfjs'), { recursive: true });
 for (const name of ['pdf.min.mjs', 'pdf.worker.min.mjs'])

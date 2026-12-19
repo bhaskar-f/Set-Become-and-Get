@@ -942,6 +942,37 @@ test('OCR: a photo of printed words becomes text and a searchable PDF, all on th
   await context.close();
 });
 
+test('photo background: the person is cut out and put on white, blue or transparent, with nothing sent away', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/photo-background/`);
+  // A plain red wall with a head-and-shoulders figure; the wall must turn white whatever the model makes of the figure.
+  const dataUrl = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 400; canvas.height = 520;
+    const c = canvas.getContext('2d');
+    c.fillStyle = '#b03030'; c.fillRect(0, 0, 400, 520);
+    c.fillStyle = '#e0b090'; c.beginPath(); c.ellipse(200, 190, 85, 110, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#233a6b'; c.beginPath(); c.moveTo(40, 520); c.quadraticCurveTo(200, 270, 360, 520); c.fill();
+    return canvas.toDataURL('image/jpeg', 0.92);
+  });
+  await upload(page, '#bgFile', [{ name: 'me.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(dataUrl.split(',')[1], 'base64') }]);
+  await page.waitForFunction(() => !document.querySelector('#bgRun').disabled);
+  await page.click('#bgRun');
+  await page.waitForSelector('#bgBrush:not([hidden])', { timeout: 120000 });
+  const corner = () => page.evaluate(() => [...document.querySelector('#bgCanvas').getContext('2d').getImageData(3, 3, 1, 1).data]);
+  assert.deepEqual(await corner(), [255, 255, 255, 255]);
+  await page.click('[data-bg-colour="#cfe3f7"]');
+  assert.deepEqual(await corner(), [0xcf, 0xe3, 0xf7, 255]);
+  await page.click('[data-bg-colour="clear"]');
+  assert.equal((await corner())[3], 0);
+  await page.waitForFunction(() => /\.png$/.test(document.querySelector('#bgDownload').download));
+  const saved = await downloaded(page, '#bgDownload');
+  assert.equal(saved.name, 'me-transparent.png');
+  assert.ok(page.requests.every((url) => url.startsWith(base) || url.startsWith('data:') || url.startsWith('blob:')));
+  clean(page);
+  await context.close();
+});
+
 test('old /tools/#tab links open the tool page', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/#compress`);

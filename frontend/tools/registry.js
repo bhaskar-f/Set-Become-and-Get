@@ -87,6 +87,14 @@
       icon: '<rect x="12" y="4" width="24" height="24" rx="2"></rect><circle cx="24" cy="13" r="4"></circle><path d="M17 24c2-3 12-3 14 0"></path><rect x="8" y="32" width="32" height="12" rx="2"></rect><path d="M13 40c3-4 5-4 6-1s3 2 5-1 4-2 7 0"></path>',
     },
     {
+      slug: "photo-background", category: "image",
+      nameKey: "toolBg", blurbKey: "toolBgBlurb",
+      title: "Change photo background to white or blue, free",
+      description: "Cut the person out and put a plain white, blue or grey background behind them, for passport, ID and exam form photos. Free, and your photo never leaves your device.",
+      keywords: "white background photo passport photo background change remove background blue background id photo exam form photo",
+      icon: '<circle cx="24" cy="17" r="7"></circle><path d="M10 40c2-9 8-13 14-13s12 4 14 13"></path><path d="M6 6h6M36 6h6M6 42h6M36 42h6"></path>',
+    },
+    {
       slug: "image-to-pdf", category: "pdf", uses: ["images"],
       nameKey: "toolImageToPdf", blurbKey: "toolImageToPdfBlurb",
       title: "Image to PDF: turn photos into one PDF",

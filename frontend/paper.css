@@ -2576,3 +2576,8 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 .sc-quad polygon { fill: rgba(217, 72, 15, 0.12); stroke: var(--sindoor, #d9480f); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
 .sc-handle { position: absolute; width: 32px; height: 32px; margin: -16px 0 0 -16px; border: 3px solid #fff; border-radius: 50%; background: var(--sindoor, #d9480f); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4); cursor: grab; padding: 0; touch-action: none; }
 .sc-handle:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* Photo background */
+.bg-stage-host { display: flex; justify-content: center; margin-top: 16px; }
+.bg-stage-host[hidden] { display: none; }
+.bg-canvas { display: block; width: 100%; max-width: 560px; height: auto; touch-action: none; cursor: crosshair; box-shadow: var(--sheet-shadow, 0 2px 8px rgba(0, 0, 0, 0.2)); }
