@@ -181,3 +181,23 @@ test('merging tables: every sheet as a sheet, or all rows stacked with one heade
   assert.deepEqual(readXlsx(stacked.bytes).sheets[0].rows, [['Source file', 'Name', 'Roll'], ['list-a.xlsx', 'Asha', '0071'], ['list-b.csv', 'Ravi', '0072'], ['list-b.csv', 'Meena', '0073']]);
   assert.throws(() => ops.mergeTables(null, { files: [], mode: 'stack' }), { code: 'notTable' });
 });
+
+test('a Google Sheets / LibreOffice .ods file is read as sheets of rows', () => {
+  const { readOds } = require('./tools/workers/office-ops.js');
+  const { zipSync, strToU8 } = require('fflate');
+  const content = `<?xml version="1.0" encoding="UTF-8"?><office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:body><office:spreadsheet>
+    <table:table table:name="Merit list">
+      <table:table-row><table:table-cell office:value-type="string"><text:p>Roll</text:p></table:table-cell><table:table-cell office:value-type="string"><text:p>Name</text:p></table:table-cell><table:table-cell office:value-type="string"><text:p>Marks</text:p></table:table-cell></table:table-row>
+      <table:table-row><table:table-cell office:value-type="string"><text:p>0071</text:p></table:table-cell><table:table-cell office:value-type="string"><text:p>Asha&amp;<text:s text:c="2"/>Rao</text:p></table:table-cell><table:table-cell office:value-type="float" office:value="88.5"><text:p>88.50</text:p></table:table-cell><table:table-cell table:number-columns-repeated="1020"/></table:table-row>
+      <table:table-row table:number-rows-repeated="2"><table:table-cell office:value-type="date" office:date-value="2026-03-01"><text:p>01/03/26</text:p></table:table-cell><table:table-cell table:number-columns-repeated="2"/></table:table-row>
+      <table:table-row table:number-rows-repeated="1048570"><table:table-cell table:number-columns-repeated="1024"/></table:table-row>
+    </table:table>
+    <table:table table:name="Two"><table:table-row><table:table-cell office:value-type="boolean" office:boolean-value="true"><text:p>TRUE</text:p></table:table-cell></table:table-row></table:table>
+  </office:spreadsheet></office:body></office:document-content>`;
+  const bytes = zipSync({ mimetype: strToU8('application/vnd.oasis.opendocument.spreadsheet'), 'content.xml': strToU8(content) });
+  const { sheets } = readOds(bytes);
+  assert.deepEqual(sheets.map((sheet) => sheet.name), ['Merit list', 'Two']);
+  assert.deepEqual(sheets[0].rows, [['Roll', 'Name', 'Marks'], ['0071', 'Asha&  Rao', '88.5'], ['2026-03-01', '', ''], ['2026-03-01', '', '']]);
+  assert.equal(sheets[0].columns, 3);
+  assert.deepEqual(sheets[1].rows, [['TRUE']]);
+});

@@ -245,6 +245,47 @@ function readXlsx(bytes, { maxRows = 200000 } = {}) {
   if (!sheets.length) throw new ToolError('unreadable');
   return { sheets };
 }
+// An OpenDocument spreadsheet (.ods: what Google Sheets, LibreOffice and WPS also save). content.xml holds
+// table:table elements of rows and cells; repeated rows and cells are written once with a count.
+function readOds(bytes, { maxRows = 200000 } = {}) {
+  const files = openZip(bytes);
+  const content = xmlFile(files, 'content.xml');
+  if (content === null) throw new ToolError(files['word/document.xml'] ? 'notExcel' : files['xl/workbook.xml'] ? 'unreadable' : 'unreadable');
+  const sheets = [];
+  for (const [, tableTag, inner] of content.matchAll(/(<table:table\b[^>]*>)([\s\S]*?)<\/table:table>/g)) {
+    const rows = [];
+    let width = 0, truncated = false, blank = 0;
+    for (const [, rowTag, rowInner = ''] of inner.matchAll(/(<table:table-row\b[^>]*?)(?:\/>|>([\s\S]*?)<\/table:table-row>)/g)) {
+      const row = [];
+      for (const [, cellTag, cellInner = ''] of rowInner.matchAll(/(<table:(?:covered-)?table-cell\b[^>]*?)(?:\/>|>([\s\S]*?)<\/table:(?:covered-)?table-cell>)/g)) {
+        const type = attribute(cellTag, 'office:value-type');
+        let value = '';
+        if (type === 'float' || type === 'percentage' || type === 'currency') value = tidyNumber(attribute(cellTag, 'office:value') ?? '');
+        else if (type === 'date') value = (attribute(cellTag, 'office:date-value') || '').replace(/T00:00:00$/, '');
+        else if (type === 'boolean') value = attribute(cellTag, 'office:boolean-value') === 'true' ? 'TRUE' : 'FALSE';
+        else value = [...cellInner.matchAll(/<text:p\b[^>]*?(?:\/>|>([\s\S]*?)<\/text:p>)/g)].map(([, p = '']) => decode(p.replace(/<text:s\b[^>]*\/>/g, (tag) => ' '.repeat(Math.min(Number(attribute(tag, 'text:c')) || 1, 1000))).replace(/<text:tab\b[^>]*\/>/g, '\t').replace(/<text:line-break\b[^>]*\/>/g, '\n').replace(/<[^>]+>/g, ''))).join('\n');
+        const times = Math.min(Number(attribute(cellTag, 'table:number-columns-repeated')) || 1, 16384);
+        for (let k = 0; k < times; k++) row.push(value);
+      }
+      // A blank run at the end of a row (a spreadsheet often repeats empty cells to the last column) is dropped.
+      while (row.length && row[row.length - 1] === '') row.pop();
+      const times = Number(attribute(rowTag, 'table:number-rows-repeated')) || 1;
+      // Empty rows are only counted: they are added when a filled row comes after them (a sheet ends with a million).
+      if (!row.length) { blank += times; continue; }
+      for (; blank > 0 && rows.length < maxRows; blank--) rows.push([]);
+      for (let k = 0; k < times; k++) {
+        if (rows.length >= maxRows) { truncated = true; break; }
+        rows.push(k ? row.slice() : row);
+      }
+      width = Math.max(width, row.length);
+      if (truncated || rows.length >= maxRows) { truncated = truncated || blank > 0; break; }
+    }
+    for (const row of rows) while (row.length < width) row.push('');
+    sheets.push({ name: attribute(tableTag, 'table:name') || `Sheet${sheets.length + 1}`, rows, columns: width, truncated });
+  }
+  if (!sheets.length) throw new ToolError('unreadable');
+  return { sheets };
+}
 function textOf(xml) {
   // Rich text runs and plain text; phonetic hints (rPh) are left out.
   return [...xml.replace(/<rPh\b[\s\S]*?<\/rPh>/g, '').matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map(([, text]) => decode(text)).join('');
@@ -469,10 +510,10 @@ const ops = {
   editDocx(bytes, args) { return editDocx(bytes, args); },
   // The document as styled paragraphs, tables and pictures, for drawing pages.
   docModel(bytes) { return docxModel(bytes); },
-  // kind: "xlsx" or "csv"; returns sheets of rows.
+  // kind: "xlsx", "ods" or "csv"; returns sheets of rows.
   table(bytes, { kind }) {
     if (kind === 'csv') { const { rows, columns } = readCsv(new TextDecoder().decode(bytes)); return { sheets: [{ name: 'CSV', rows, columns, truncated: false }] }; }
-    return readXlsx(bytes);
+    return kind === 'ods' ? readOds(bytes) : readXlsx(bytes);
   },
   toCsv(_, { rows }) { return { bytes: strToU8(writeCsv(rows)) }; },
   /* Several tables into one .xlsx. files: [{ name, sheets: [{ name, rows }] }].
@@ -511,4 +552,4 @@ const ops = {
   editXlsx(bytes, args) { return editXlsx(bytes, args); },
 };
 
-module.exports = { editXlsx, editDocx, docxParagraphs, ops, docxText, docxModel, readXlsx, writeXlsx, readCsv, writeCsv, serialToDate, columnName, ToolError };
+module.exports = { readOds, editXlsx, editDocx, docxParagraphs, ops, docxText, docxModel, readXlsx, writeXlsx, readCsv, writeCsv, serialToDate, columnName, ToolError };

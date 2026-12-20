@@ -285,8 +285,12 @@ const HANDOFF_DB = "setbget-handoff";
 function handoffDb() {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === "undefined") { reject(new Error("indexeddb-unavailable")); return; }
-    const request = indexedDB.open(HANDOFF_DB, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("files", { keyPath: "n" });
+    const request = indexedDB.open(HANDOFF_DB, 2);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("files")) db.createObjectStore("files", { keyPath: "n" });
+      if (!db.objectStoreNames.contains("back")) db.createObjectStore("back", { keyPath: "key" });
+    };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
@@ -303,6 +307,38 @@ async function handOffFiles(files) {
     transaction.onabort = () => reject(transaction.error || new Error("aborted"));
   });
   db.close();
+  await keepForBack();
+}
+// Going to another page with the file: this page's own files are kept too, so Back returns to this page as it was
+// (with its file), not to an empty "choose a file" page. The last few pages are kept; older ones are removed.
+const toRecord = (file, n) => ({ n, name: file.name, type: file.type, lastModified: file.lastModified, blob: file });
+const fromRecord = (record) => new File([record.blob], record.name, { type: record.type, lastModified: record.lastModified });
+async function keepForBack() {
+  const files = [...chosenFiles.values()].flat();
+  if (!files.length) return;
+  const key = history.state?.sbgBack || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const db = await handoffDb();
+  await new Promise((resolve, reject) => {
+    const transaction = db.transaction("back", "readwrite");
+    const store = transaction.objectStore("back");
+    store.put({ key, at: Date.now(), files: files.map(toRecord) });
+    const all = store.getAll();
+    all.onsuccess = () => all.result.sort((a, b) => b.at - a.at).slice(6).forEach((old) => store.delete(old.key));
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+  });
+  db.close();
+  history.replaceState({ ...(history.state || {}), sbgBack: key }, "");
+}
+async function takeBack(key) {
+  const db = await handoffDb();
+  const record = await new Promise((resolve, reject) => {
+    const request = db.transaction("back").objectStore("back").get(key);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  db.close();
+  return (record?.files || []).sort((a, b) => a.n - b.n).map(fromRecord);
 }
 async function takeHandOff() {
   const db = await handoffDb();
@@ -330,6 +366,9 @@ if (query.get("opened") === "1") {
   rest.delete("opened");
   history.replaceState(null, "", `${location.pathname}${String(rest) ? `?${rest}` : ""}${location.hash}`);
   handoffPool = takeHandOff().catch(() => []);
+} else if (history.state?.sbgBack) {
+  // Back (or a reload) on a page that had a file: open it again.
+  handoffPool = takeBack(history.state.sbgBack).catch(() => []);
 }
 function claimHandOff(accept, multiple, onFiles) {
   handoffPool?.then((pool) => {
@@ -480,5 +519,27 @@ if (slug) {
   document.addEventListener("setbget:localechange", () => showRelated(slug));
 }
 setupEdit();
+
+/* ---------- Clear the chosen file ---------- */
+// A small x on the "file · size · tap to change" line starts the tool again without the file.
+for (const info of document.querySelectorAll(".tool-drop > .tool-drop-info")) {
+  const label = info.parentElement;
+  const clear = make("button", { type: "button", className: "drop-clear", hidden: true });
+  clear.dataset.tAria = "clearFile";
+  clear.setAttribute("aria-label", T("clearFile"));
+  clear.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  label.append(clear);
+  const sync = () => { clear.hidden = info.hidden; };
+  new MutationObserver(sync).observe(info, { attributes: true, attributeFilter: ["hidden"] });
+  sync();
+  clear.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const keep = new URLSearchParams();
+    if (query.get("job")) keep.set("job", query.get("job"));
+    history.replaceState(null, "", `${location.pathname}${String(keep) ? `?${keep}` : ""}`);
+    location.reload();
+  });
+}
 registerOffline();
 })();

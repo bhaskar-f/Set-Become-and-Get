@@ -1343,6 +1343,9 @@ body.paper-standalone { margin: 0; font-size: 16px; }
 .tool-drop-empty strong { font-family: var(--font-heading); font-size: 24px; }
 .tool-drop-empty span, .tool-drop-info { color: var(--pencil); font-size: 14px; }
 .tool-drop img { max-width: 100%; max-height: 220px; object-fit: contain; }
+.tool-drop .drop-clear { position: absolute; z-index: 1; top: 8px; right: 8px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1.5px solid var(--rule); border-radius: 50%; background: var(--sheet); color: var(--ink); cursor: pointer; }
+.tool-drop .drop-clear[hidden] { display: none; }
+.tool-drop .drop-clear svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .tool-result {
   position: relative;
   min-height: 300px;
@@ -2509,11 +2512,6 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 .doc-page { width: min(100%, 820px); height: auto; background: #fff; border: 1px solid #c9c4b8; box-shadow: 0 8px 22px rgba(0, 0, 0, .12); }
 
 /* Photo editor: the picture and a transparent layer on top that catches the pointer. */
-.pe-stage { position: relative; width: min(100%, 820px); margin: 0 auto; touch-action: none; }
-.pe-stage canvas { display: block; width: 100%; height: auto; }
-.pe-stage #peCanvas { background: repeating-conic-gradient(#e6e1d6 0 25%, #fff 0 50%) 0 0 / 16px 16px; border: 1px solid #c9c4b8; }
-.pe-stage #peOverlay { position: absolute; inset: 0; touch-action: none; }
-.pe-color i { display: block; width: 18px; height: 18px; border-radius: 50%; border: 1px solid #8a8577; }
 
 /* ---------- File tools: edit PDF text ---------- */
 .te-group { display: flex; flex-direction: column; gap: 6px; }
@@ -2828,7 +2826,7 @@ body:not(.admin-shell) .job-form-kit-open { flex: none; display: inline-flex; al
 .studio:not(#_) .la.is-dragging { z-index: 3; background: var(--sheet); box-shadow: 0 8px 18px -8px rgba(0, 0, 0, .5); }
 .studio:not(#_) .ex i { display: block; } .studio:not(#_) .ex i canvas { width: 100%; height: 100%; object-fit: cover; }
 .studio:not(#_) .go.no { color: var(--red); }
-.studio:not(#_) .pad { touch-action: none; } .studio:not(#_) canvas.sign { display: block; width: 100%; height: 130px; border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; touch-action: none; }
+.studio:not(#_) canvas.sign { display: block; width: 100%; height: 130px; border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; touch-action: none; }
 .studio:not(#_) .ck i { font-style: normal; } .studio:not(#_) .ck i.no { color: var(--amber); }
 .studio:not(#_) .note { margin: 0; color: var(--pencil); font-size: 12.5px; }
 .studio:not(#_) .gap { padding-bottom: 10px; }

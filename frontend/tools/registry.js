@@ -63,14 +63,6 @@
       icon: '<rect x="6" y="10" width="36" height="28" rx="3"></rect><circle cx="18" cy="21" r="4"></circle><path d="M6 34l10-8 8 6 8-7 10 8"></path><path d="M30 6l4 4M34 6l-4 4"></path>',
     },
     {
-      slug: "photo-editor", category: "image",
-      nameKey: "toolPhotoEditor", blurbKey: "toolPhotoEditorBlurb",
-      title: "Photo editor: adjust, add text, draw, blur or hide parts",
-      description: "Brighten a photo, add text, draw on it, or blur or cover a part such as an ID number, then save it as JPG or PNG. Free, and the photo never leaves your device.",
-      keywords: "photo editor online edit photo add text to image blur image hide part draw on image brightness contrast",
-      icon: '<path d="M8 40l4-12L34 6l8 8-22 22z"></path><path d="M30 10l8 8"></path>',
-    },
-    {
       slug: "set-dpi", category: "image",
       nameKey: "toolSetDpi", blurbKey: "toolSetDpiBlurb",
       title: "Change image DPI to 200 or 300 without losing quality",
@@ -484,7 +476,7 @@
      [slug, tab text key]; a tool that is only another starting point of the first one has no tab. */
   const FAMILIES = [
     { id: "Resize", tabs: [["photo-resize", "tabFormPhoto"], ["resize-image", "tabAnySize"], ["photo-upscale", "tabBigger"], ["set-dpi", "tabDpi"]], also: ["thumb-resize"] },
-    { id: "EditPhoto", tabs: [["photo-studio", "tabStudio"], ["photo-editor", "tabAdjust"], ["edit-image", "tabCrop"], ["image-watermark", "tabWatermark"], ["face-blur", "tabFaces"]] },
+    { id: "EditPhoto", tabs: [["photo-studio", "tabStudio"], ["edit-image", "tabCrop"], ["image-watermark", "tabWatermark"], ["face-blur", "tabFaces"]] },
     { id: "JoinPhotos", tabs: [["photo-collage", "tabCollage"], ["photo-signature-join", "tabWithSignature"]] },
     { id: "MergePdf", tabs: [["merge-pdf", "tabMerge"], ["image-to-pdf", "tabPhotosPdf"]] },
     { id: "EditPdf", tabs: [["edit-pdf-text", "tabChangeWords"], ["edit-pdf", "tabAddText"], ["redact-pdf", "tabHide"]] },
