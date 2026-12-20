@@ -378,3 +378,37 @@ test('Jobs in the app shows its list without waiting for the signed-in user look
   assert.equal(await page.locator('.public-job-card').count(), 3);
   await page.context().close();
 });
+
+function smallPdf() {
+  const stream = 'BT /F1 18 Tf 20 100 Td (Marksheet 412) Tj ET';
+  const objects = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>', `<</Length ${stream.length}>>stream\n${stream}\nendstream`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
+  let body = '%PDF-1.4\n';
+  const offsets = objects.map((object, index) => { const at = body.length; body += `${index + 1} 0 obj${object}endobj\n`; return at; });
+  const xref = body.length;
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map(at => `${String(at).padStart(10, '0')} 00000 n \n`).join('')}trailer<</Size ${objects.length + 1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`;
+  return { name: 'marksheet.pdf', mimeType: 'application/pdf', buffer: Buffer.from(body, 'latin1') };
+}
+test('A PDF viewer has Edit: in the top bar in the app, listing the editors, and the file arrives open', async () => {
+  const page = await open('/tools/pdf-viewer/', { mode: 'tools' });
+  await page.waitForSelector('.app-top');
+  assert.equal(await page.locator('.app-edit').count(), 0, 'no Edit before a file is chosen');
+  await page.setInputFiles('#vwFile', smallPdf());
+  await page.waitForSelector('.app-edit');
+  await page.locator('.app-edit').click();
+  const rows = await page.locator('.edit-row strong').allInnerTexts();
+  assert.equal(rows.length, 6);
+  await page.locator('.edit-row').first().click();
+  await page.waitForURL(/\/tools\/edit-pdf-text\//);
+  await page.waitForFunction(() => /marksheet\.pdf/.test(document.body.innerText), null, { timeout: 15000 });
+  assert.deepEqual(page.problems.filter(text => !/Failed to load resource/.test(text)), []);
+  await page.context().close();
+});
+test('On the website the viewer has a plain Edit button, and no top bar of the app', async () => {
+  const page = await open('/tools/pdf-viewer/', { app: false });
+  await page.waitForSelector('#vwFile', { state: 'attached' });
+  assert.equal(await page.locator('#editFile:visible').count(), 0);
+  await page.setInputFiles('#vwFile', smallPdf());
+  await page.waitForSelector('#editFile:visible');
+  assert.equal(await page.locator('.app-top').count(), 0);
+  await page.context().close();
+});

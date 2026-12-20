@@ -204,6 +204,7 @@ const chosenFiles = new Map();
 function dropTarget(label, input, use) {
   const onFiles = (files) => {
     chosenFiles.set(input, input.multiple ? [...(chosenFiles.get(input) || []), ...files] : files);
+    document.dispatchEvent(new CustomEvent("setbget:filechosen"));
     use(files);
   };
   ["dragenter", "dragover"].forEach((name) => label.addEventListener(name, (event) => { event.preventDefault(); label.classList.add("is-dragging"); }));
@@ -362,6 +363,51 @@ document.addEventListener("click", async (event) => {
   if (open) row.scrollLeft = open.offsetLeft - row.offsetLeft - 20;
 }
 
+/* ---------- Edit this file ---------- */
+// A viewer gets an "Edit" button that opens the same file in the editor for it (the file travels by the same
+// one-hop hand-over as the tabs). A PDF can be changed in several ways, so it asks which; Word and Excel have one editor.
+const EDIT_WITH = {
+  "pdf-viewer": ["edit-pdf-text", "edit-pdf", "sign-pdf", "fill-pdf", "redact-pdf", "organize-pdf"],
+  "word-viewer": ["word-editor"],
+  "excel-viewer": ["excel-editor"],
+};
+async function editWith(slug) {
+  const files = [...chosenFiles.values()].flat();
+  if (!files.length) return;
+  try { await handOffFiles(files); } catch (error) { console.error("Could not hand the file to the editor:", error); return; }
+  location.href = `${window.SetBGetToolList.url(slug)}?opened=1`;
+}
+function setupEdit() {
+  const targets = EDIT_WITH[document.body.dataset.tool];
+  const result = $(".tool-result");
+  if (!targets || !result || !window.SetBGetToolList) return;
+  const bar = make("div", { className: "edit-bar", hidden: true });
+  const button = make("button", { type: "button", className: "tool-action", id: "editFile", textContent: T("editFile") });
+  button.dataset.t = "editFile";
+  bar.append(button);
+  result.before(bar);
+  document.addEventListener("setbget:filechosen", () => { bar.hidden = false; button.hidden = false; });
+  button.addEventListener("click", () => {
+    if (targets.length === 1) { editWith(targets[0]); return; }
+    const list = window.SetBGetToolList;
+    const sheet = make("dialog", { className: "edit-sheet" });
+    sheet.setAttribute("aria-label", T("editChoose"));
+    const rows = targets.map((slug) => {
+      const tool = list.find(slug);
+      const row = make("button", { type: "button", className: "edit-row" }, [make("strong", { textContent: T(tool.nameKey) }), make("span", { textContent: T(tool.blurbKey) })]);
+      row.addEventListener("click", () => editWith(slug));
+      return row;
+    });
+    const cancel = make("button", { type: "button", className: "tool-chip", textContent: T("cancel") });
+    cancel.addEventListener("click", () => sheet.close());
+    sheet.append(make("h2", { textContent: T("editChoose") }), ...rows, cancel);
+    sheet.addEventListener("close", () => sheet.remove());
+    sheet.addEventListener("click", (event) => { if (event.target === sheet) sheet.close(); });
+    document.body.append(sheet);
+    sheet.showModal();
+  });
+}
+
 /* ---------- Opened from a job page ---------- */
 // ?job=<slug> puts a way back to that job where "All tools" was.
 {
@@ -433,5 +479,6 @@ if (slug) {
   showRelated(slug);
   document.addEventListener("setbget:localechange", () => showRelated(slug));
 }
+setupEdit();
 registerOffline();
 })();

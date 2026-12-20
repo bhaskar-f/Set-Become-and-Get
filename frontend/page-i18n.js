@@ -1602,6 +1602,7 @@
     mxNote: "ফাইলগুলো দেখানো ক্রমে জোড়া হয়। শুরুতে শূন্য থাকা রোল নম্বর টেক্সটই থাকে। পুরনো .xls ফাইল এখানে খোলে না; আগে .xlsx হিসেবে সেভ করুন।",
   });
   Object.assign(D.en, {
+    editFile: "Edit", editChoose: "What do you want to change?",
     toolPdfViewer: "PDF viewer", toolPdfViewerBlurb: "Read, zoom and search a PDF",
     vwPickHint: "Read a PDF here, search it and zoom in. A locked PDF asks for its password.", vwLabel: "READ", vwWaiting: "Choose a PDF to read it here.",
     vwPassword: "Password of this PDF", vwOpen: "Open", pdfErrLocked2: "This PDF is locked. Type its password to read it.", vwWrongPassword: "That password did not open the PDF. Try again.",
@@ -1609,6 +1610,7 @@
     vwNote: "Nothing is uploaded. To change a PDF, use Edit PDF text or Edit a PDF.",
   });
   Object.assign(D.hi, {
+    editFile: "बदलाव करें", editChoose: "आप क्या बदलना चाहते हैं?",
     toolPdfViewer: "PDF व्यूअर", toolPdfViewerBlurb: "PDF पढ़ें, ज़ूम करें और खोजें",
     vwPickHint: "PDF यहाँ पढ़ें, उसमें खोजें और ज़ूम करें। लॉक की हुई PDF पासवर्ड माँगती है।", vwLabel: "पढ़ें", vwWaiting: "यहाँ पढ़ने के लिए PDF चुनें।",
     vwPassword: "इस PDF का पासवर्ड", vwOpen: "खोलें", pdfErrLocked2: "यह PDF लॉक है। पढ़ने के लिए उसका पासवर्ड लिखें।", vwWrongPassword: "इस पासवर्ड से PDF नहीं खुली। फिर कोशिश करें।",
@@ -1616,6 +1618,7 @@
     vwNote: "कुछ भी अपलोड नहीं होता। PDF बदलने के लिए \"PDF का टेक्स्ट बदलें\" या \"PDF में टेक्स्ट जोड़ें\" इस्तेमाल करें।",
   });
   Object.assign(D.bn, {
+    editFile: "সম্পাদনা", editChoose: "আপনি কী বদলাতে চান?",
     toolPdfViewer: "PDF ভিউয়ার", toolPdfViewerBlurb: "PDF পড়ুন, জুম করুন ও খুঁজুন",
     vwPickHint: "PDF এখানে পড়ুন, খুঁজুন ও জুম করুন। লক করা PDF পাসওয়ার্ড চায়।", vwLabel: "পড়ুন", vwWaiting: "এখানে পড়তে একটি PDF বেছে নিন।",
     vwPassword: "এই PDF-এর পাসওয়ার্ড", vwOpen: "খুলুন", pdfErrLocked2: "এই PDF লক করা। পড়তে তার পাসওয়ার্ড লিখুন।", vwWrongPassword: "এই পাসওয়ার্ডে PDF খুলল না। আবার চেষ্টা করুন।",
