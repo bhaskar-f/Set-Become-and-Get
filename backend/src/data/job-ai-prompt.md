@@ -48,6 +48,18 @@ Reply with EXACTLY two fenced code blocks and nothing else: first a ```json bloc
       "domicileRequired": "State name if residence of a state is required, otherwise null",
       "otherConditions": ["Any other eligibility rule: experience, height, physical standards, certificates, nationality"]
     }
+  ],
+  "uploads": [
+    {
+      "type": "photo, signature, thumb, declaration, or document",
+      "name": "What the notice calls it, e.g. Passport size photograph",
+      "format": "jpg, png, pdf, or null",
+      "widthPx": null, "heightPx": null,
+      "widthCm": null, "heightCm": null,
+      "minKb": null, "maxKb": null,
+      "nameAndDate": false,
+      "note": "Any other rule for this file, e.g. white background, black ink, or null"
+    }
   ]
 }
 ```
@@ -61,6 +73,7 @@ Allowed values (copy exactly):
 - Create one entry in "posts" for each separate post or post group that has its own eligibility.
 - If all posts share the same age and qualification, still list each post with its vacancies.
 - relaxationYears: years of upper age relaxation for each category as stated in the notice; null if not stated.
+- uploads: one entry for each file the application form asks to upload. Copy sizes exactly as the notice gives them: pixels in widthPx and heightPx, centimetres in widthCm and heightCm (do not convert one to the other), file size in KB (1 MB = 1024). nameAndDate is true only if the notice says the candidate's name and the photo date must be printed on the photo. Use null for anything not stated, and "uploads": null if the notice says nothing about uploads.
 - age.cutoffDate: the date on which age is calculated, as stated in the notice.
 
 ## Block 2: Markdown article

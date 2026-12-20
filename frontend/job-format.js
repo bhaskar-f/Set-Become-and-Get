@@ -209,6 +209,7 @@
       if (Number.isInteger(data.totalVacancies) && posts.every((post) => Number.isInteger(post?.vacancies)) && sum !== data.totalVacancies)
         warnings.push(`Post vacancies add up to ${sum}, but the total is ${data.totalVacancies}.`);
     }
+    if (data) checkUploads(data.uploads, errors, warnings);
     if (!markdown) errors.push("Couldn't find the article. The answer must include a ```markdown block.");
     const document = markdownToDocument(markdown);
     const headings = document.filter((node) => node.type === "h2").map(nodeText);
@@ -277,6 +278,65 @@
   function jobToAnswer(job) {
     if (!job?.articleData || !job.article) return "";
     return "```json\n" + JSON.stringify(job.articleData, null, 2) + "\n```\n\n```markdown\n" + job.article + "\n```";
+  }
+
+  // ---------- Files the form asks for (photo, signature, documents) ----------
+  // "uploads" holds only what the notice states. Each one opens the file tool that makes it, already set up.
+  const UPLOAD_TYPES = ["photo", "signature", "thumb", "declaration", "document"];
+  const UPLOAD_NUMBERS = ["widthPx", "heightPx", "widthCm", "heightCm", "minKb", "maxKb"];
+  const positive = (value) => (typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null);
+  function cleanUploads(list) {
+    return (Array.isArray(list) ? list : []).filter((item) => item && UPLOAD_TYPES.includes(item.type)).slice(0, 12).map((item) => ({
+      type: item.type,
+      name: isBlank(item.name) ? "" : String(item.name).slice(0, 120),
+      format: ["jpg", "png", "pdf"].includes(item.format) ? item.format : null,
+      ...Object.fromEntries(UPLOAD_NUMBERS.map((key) => [key, positive(item[key])])),
+      nameAndDate: item.nameAndDate === true,
+      note: isBlank(item.note) ? "" : String(item.note).slice(0, 300),
+    }));
+  }
+  function checkUploads(list, errors, warnings) {
+    if (list == null) { warnings.push("No photo or signature sizes (\"uploads\"). The job page will tell candidates to look in the notice."); return; }
+    if (!Array.isArray(list)) { errors.push("uploads must be a list."); return; }
+    list.forEach((item, index) => {
+      const label = `Upload ${index + 1}${item?.name ? ` (${item.name})` : ""}`;
+      if (!item || typeof item !== "object") { errors.push(`${label} is not an object.`); return; }
+      if (!UPLOAD_TYPES.includes(item.type)) errors.push(`${label}: type must be one of ${UPLOAD_TYPES.join(", ")}.`);
+      for (const key of UPLOAD_NUMBERS) if (item[key] != null && positive(item[key]) == null) errors.push(`${label}: ${key} must be a number above 0, or null.`);
+      if (item.minKb != null && item.maxKb != null && item.minKb > item.maxKb) errors.push(`${label}: minKb is above maxKb.`);
+      if ((item.widthPx == null) !== (item.heightPx == null) || (item.widthCm == null) !== (item.heightCm == null)) warnings.push(`${label}: only one of width and height is given.`);
+    });
+  }
+  // The tool and its address settings for one upload. Centimetres become pixels at 300 DPI, a common print size.
+  function uploadTool(upload, jobSlug = "") {
+    const query = new URLSearchParams();
+    const set = (key, value) => { if (value != null && value !== "") query.set(key, String(value)); };
+    let tool;
+    if (upload.type === "document" && upload.format !== "pdf") {
+      tool = "resize-image";
+      set("max", upload.maxKb);
+    } else if (upload.format === "pdf") {
+      tool = upload.maxKb ? "compress-pdf" : "merge-pdf";
+      set("max", upload.maxKb);
+    } else {
+      tool = upload.type === "photo" && upload.nameAndDate ? "photo-name-date" : "photo-resize";
+      if (tool === "photo-resize") set("kind", upload.type === "declaration" ? "signature" : upload.type);
+      const pixels = upload.widthPx && upload.heightPx;
+      const centimetres = !pixels && upload.widthCm && upload.heightCm;
+      set("w", pixels ? upload.widthPx : centimetres ? Math.round(upload.widthCm / 2.54 * 300) : null);
+      set("h", pixels ? upload.heightPx : centimetres ? Math.round(upload.heightCm / 2.54 * 300) : null);
+      if (centimetres && tool === "photo-resize") set("dpi", 300);
+      set("min", upload.minKb);
+      set("max", upload.maxKb);
+    }
+    if (/^[a-z0-9-]+$/i.test(jobSlug)) set("job", jobSlug);
+    return { tool, href: `/tools/${tool}/${String(query) ? `?${query}` : ""}` };
+  }
+  // "200 × 230 px · 20–50 KB · JPG": only what is known.
+  function uploadRule(upload) {
+    const size = upload.widthPx && upload.heightPx ? `${upload.widthPx} × ${upload.heightPx} px` : upload.widthCm && upload.heightCm ? `${upload.widthCm} × ${upload.heightCm} cm` : "";
+    const weight = upload.minKb && upload.maxKb ? `${upload.minKb}–${upload.maxKb} KB` : upload.maxKb ? `≤ ${upload.maxKb} KB` : upload.minKb ? `≥ ${upload.minKb} KB` : "";
+    return [size, weight, upload.format ? upload.format.toUpperCase() : ""].filter(Boolean).join(" · ");
   }
 
   // ---------- 5. Eligibility ----------
@@ -353,5 +413,5 @@
   }
   // </eligibility>
 
-  return { SECTIONS, LEVELS, RESERVATION, extractBlocks, markdownToDocument, parseAnswer, matchBoard, overviewText, toJobPayload, jobToAnswer, ageOn, evaluatePost };
+  return { SECTIONS, LEVELS, RESERVATION, extractBlocks, markdownToDocument, parseAnswer, matchBoard, overviewText, toJobPayload, jobToAnswer, cleanUploads, uploadTool, uploadRule, ageOn, evaluatePost };
 });

@@ -510,6 +510,33 @@
     form.addEventListener("submit", (event) => { event.preventDefault(); update(); });
     update();
   }
+  // The photo, signature and documents the form asks for. Each opens the file tool with the notice's sizes filled in.
+  function renderFormKit(parent, job) {
+    const F = window.SetBGetJobFormat;
+    if (!F?.uploadTool) return;
+    const uploads = F.cleanUploads(job.uploads);
+    const box = section(parent, t("jobDetails.kitTitle"));
+    box.classList.add("job-form-kit");
+    box.append(el("p", "job-detail-muted", t(uploads.length ? "jobDetails.kitIntro" : "jobDetails.kitNoSizes")));
+    const list = el("ol", "job-form-kit-list");
+    const items = uploads.length ? uploads : F.cleanUploads([{ type: "photo" }, { type: "signature" }, { type: "document", format: "pdf" }]);
+    items.forEach((upload) => {
+      const row = el("li");
+      const text = el("div", "job-form-kit-text");
+      const typeName = t(`jobDetails.kit_${upload.type}`);
+      text.append(el("h3", "", upload.name || typeName));
+      const rule = F.uploadRule(upload);
+      if (uploads.length) text.append(el("p", "job-form-kit-rule", rule || t("jobDetails.kitNoRule")));
+      if (upload.nameAndDate) text.append(el("p", "job-detail-muted", t("jobDetails.kitNameDate")));
+      if (upload.note) text.append(el("p", "job-detail-muted", upload.note));
+      const open = el("a", "tool-chip job-form-kit-open", t("jobDetails.kitMake"));
+      open.href = F.uploadTool(upload, job.slug).href;
+      open.setAttribute("aria-label", `${t("jobDetails.kitMake")}: ${upload.name || typeName}`);
+      row.append(text, open);
+      list.append(row);
+    });
+    box.append(list, el("p", "job-detail-muted", t("jobDetails.kitPrivacy")));
+  }
   // Splits the article's "How to Apply" section out so it can sit with the video.
   function splitHowToApply(nodes) {
     const text = (node) => (node?.text || "") + (node?.content || []).map(text).join("");
@@ -844,6 +871,7 @@
       sections.append(articleSection);
     }
     else if (job.description) section(sections, t("jobDetails.aboutRecruitment")).append(el("p", "", job.description));
+    if (!closed) renderFormKit(sections, job);
     renderHowToApply(sections, job, steps);
     listSection(sections, t("jobDetails.syllabus"), job.syllabusResources);
     listSection(sections, t("jobDetails.previousYearPapers"), job.pyqResources);

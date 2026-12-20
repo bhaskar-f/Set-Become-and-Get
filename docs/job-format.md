@@ -43,6 +43,7 @@ Existing field names are kept where other code already reads them, so search, re
 | posts[] | posts[] (simplified, see below) | eligibility check, matching |
 | — | qualification (derived: lowest level across posts) | search, matching |
 | — | ageMin / ageMax / ageCutoffDate (derived: widest range) | matching |
+| uploads[] | articleData.uploads, returned as `uploads` | "Get your files ready" on the job page |
 | Part B | article (new, Markdown string) | job page, search (`description` = Overview text) |
 
 ### New `posts[]` shape
@@ -56,6 +57,15 @@ gender, domicileRequired, otherConditions[]
 ```
 
 `qualification.level` is a fixed list (8th, 10th, 12th, iti, diploma, graduate, postgraduate, doctorate, other), so the eligibility check compares levels instead of guessing from free text.
+
+### `uploads[]`: files the form asks for
+
+```
+type (photo, signature, thumb, declaration, document), name, format (jpg, png, pdf),
+widthPx, heightPx, widthCm, heightCm, minKb, maxKb, nameAndDate, note
+```
+
+Optional, and only what the notice states. The job page turns each entry into a button that opens the matching file tool with the sizes filled in (`uploadTool` in `job-format.js`); centimetres become pixels at 300 DPI. Jobs without `uploads` show the same tools with no sizes and tell the candidate to check the notice. To add sizes to an existing job, open it in the paste editor, add `uploads` to the JSON and save.
 
 ## Admin workflow (one screen)
 

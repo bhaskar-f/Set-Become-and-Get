@@ -12,7 +12,10 @@ const PUBLIC_JOB_FIELDS=['_id','formatVersion','title','slug','organization','bo
 const publicJob= (job) => {
   const value=typeof job.toObject==='function'?job.toObject({ flattenMaps: true }):job;
   const fields = PUBLIC_JOB_FIELDS;
-  return Object.fromEntries(fields.filter(key=>value[key]!==undefined).map(key=>[key,value[key]]));
+  const result = Object.fromEntries(fields.filter(key=>value[key]!==undefined).map(key=>[key,value[key]]));
+  // The photo, signature and document sizes from the notice. The rest of the pasted answer stays private.
+  if (Array.isArray(value.articleData?.uploads)) result.uploads = value.articleData.uploads.slice(0, 12);
+  return result;
 };
 // Visitors who are not signed in all get the same list, so it is kept briefly.
 const visitorLists = staleWhileRevalidate({ freshMs: 30000, staleMs: 5 * 60000 });

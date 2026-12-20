@@ -331,6 +331,18 @@ function claimHandOff(accept, multiple, onFiles) {
   }).catch((error) => console.error("Could not open the handed-over file:", error));
 }
 
+/* ---------- Opened from a job page ---------- */
+// ?job=<slug> puts a way back to that job where "All tools" was.
+{
+  const job = query.get("job") || "";
+  const crumb = $(".tool-crumbs a");
+  if (crumb && /^[a-z0-9-]{1,200}$/i.test(job)) {
+    crumb.href = `/jobs/${job}`;
+    crumb.dataset.t = "backToJob";
+    crumb.textContent = T("backToJob");
+  }
+}
+
 /* ---------- Recently used and related tools ---------- */
 const RECENT = "setbget_tools_recent";
 function rememberUse(slug) {

@@ -1305,6 +1305,15 @@
       section.append(tableWrap);
       article.append(section);
     }
+    const uploads = F?.cleanUploads(data.uploads) || [];
+    if (uploads.length) {
+      const section = el("section", "admin-paste-posts");
+      section.append(el("h2", "", "Files the form asks for (check against the notice)"));
+      const list = el("ul");
+      uploads.forEach((upload) => list.append(el("li", "", `${upload.name || upload.type}: ${[F.uploadRule(upload) || "no size given", upload.nameAndDate ? "name and date on the photo" : "", upload.note].filter(Boolean).join("; ")}`)));
+      section.append(list);
+      article.append(section);
+    }
     if (documentNodes?.length && window.JInfoJobContent) article.append(window.JInfoJobContent.renderDocument(documentNodes));
     const videoId = window.JInfoYouTubeVideoId?.(videoUrl) || null;
     if (videoId) {
