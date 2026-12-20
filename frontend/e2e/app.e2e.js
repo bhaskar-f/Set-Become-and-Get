@@ -362,3 +362,19 @@ test('No pills: choices are tabs, a joined bar or a picker, in the app and on th
   assert.deepEqual(pills, []);
   await page.context().close();
 });
+
+test('Jobs in the app shows its list without waiting for the signed-in user lookup', async () => {
+  const cors = { 'access-control-allow-origin': base, 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  const page = await open('/jobs', { mode: 'student', api: jobsApi, init: signedIn, before: async context => {
+    // A slow, cold server: signed-in requests take four seconds.
+    await context.route('http://127.0.0.1:9/api/**', async route => {
+      const request = route.request(), url = new URL(request.url()), address = url.pathname.slice(4) + url.search;
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (address.startsWith('/users/me') || address.startsWith('/notifications/unread-count')) { await new Promise(resolve => setTimeout(resolve, 4000)); return route.fulfill({ status: 401, contentType: 'application/json', headers: cors, body: '{"success":false}' }); }
+      route.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ success: true, data: jobsApi(address), pagination: { page: 1, limit: 20, total: 3, pages: 1 } }) });
+    });
+  } });
+  await page.waitForSelector('.public-job-card', { timeout: 2500 });
+  assert.equal(await page.locator('.public-job-card').count(), 3);
+  await page.context().close();
+});
