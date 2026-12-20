@@ -2660,3 +2660,7 @@ body:not(.admin-shell) .job-form-kit-open { flex: none; display: inline-flex; al
   .tool-family { flex-wrap: nowrap; overflow-x: auto; margin-inline: -20px; padding-inline: 20px; scrollbar-width: none; }
   .tool-family::-webkit-scrollbar { display: none; }
 }
+
+/* Daily learning: "Last week" and "Last month" are shortcuts, so they read as links, not as choices. */
+.learn-quick { display: flex; gap: 20px; margin: 4px 0 0; }
+.learn-quick button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: 600 14px var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

@@ -7,6 +7,7 @@ if (!App) return;
 /* ---------- Words ---------- */
 const WORDS = {
   en: {
+    choose: "Choose",
     tryAgain: "Try again",
     closing: "Closing soon", newCard: "New jobs", newSince: "{n} posted since yesterday", nothingNew: "Nothing new since yesterday", quick: "Quick start", formPhoto: "Form photo", mockShort: "Mock test", daysLeft: "{n} days left", lastDay: "Last day", unread: "Unread", markAll: "Mark all read", groupToday: "Today", groupEarlier: "Earlier", noAlerts: "No alerts yet.", needSignIn: "Sign in to see this.", signIn: "Sign in", signOut: "Sign out", counts: "Your jobs", newAlerts: "New alerts", aboutYou: "About you", account: "Account", education: "Education", prefs: "Job preferences", alertSettings: "Alert settings", loadFail: "Could not load. Check your connection.", noJobs: "No open jobs right now.",
     newJobs: "New", closingSoon: "Closing soon", savedChip: "Saved", postedToday: "posted today", postedYesterday: "posted yesterday", postedAgo: "posted {n} days ago", filters: "Filters", saveJob: "Save job", unsaveJob: "Remove from saved", shareJob: "Share job", applyOfficial: "Apply on official site", trackJob: "Track my application", fold: "Show or hide",
@@ -23,6 +24,7 @@ const WORDS = {
     all: "All", photos: "Photos", pdf: "PDF", office: "Word and Excel", other: "Other", openFile: "Open a file",
   },
   hi: {
+    choose: "चुनें",
     tryAgain: "फिर कोशिश करें",
     closing: "जल्द बंद", newCard: "नई नौकरियाँ", newSince: "कल से {n} नई", nothingNew: "कल से कुछ नया नहीं", quick: "जल्दी शुरू करें", formPhoto: "फ़ॉर्म की फ़ोटो", mockShort: "मॉक टेस्ट", daysLeft: "{n} दिन बाकी", lastDay: "आख़िरी दिन", unread: "अनपढ़ी", markAll: "सब पढ़ी हुई करें", groupToday: "आज", groupEarlier: "पहले", noAlerts: "अभी कोई सूचना नहीं।", needSignIn: "देखने के लिए साइन इन करें।", signIn: "साइन इन", signOut: "साइन आउट", counts: "आपकी नौकरियाँ", newAlerts: "नई सूचनाएँ", aboutYou: "आपके बारे में", account: "खाता", education: "शिक्षा", prefs: "नौकरी की पसंद", alertSettings: "सूचना सेटिंग", loadFail: "लोड नहीं हुआ। कनेक्शन जाँचें।", noJobs: "अभी कोई खुली नौकरी नहीं।",
     newJobs: "नई", closingSoon: "जल्द बंद", savedChip: "सहेजी", postedToday: "आज डाली गई", postedYesterday: "कल डाली गई", postedAgo: "{n} दिन पहले डाली गई", filters: "फ़िल्टर", saveJob: "नौकरी सहेजें", unsaveJob: "सहेजी से हटाएँ", shareJob: "नौकरी शेयर करें", applyOfficial: "आधिकारिक साइट पर आवेदन करें", trackJob: "मेरा आवेदन ट्रैक करें", fold: "दिखाएँ या छिपाएँ",
@@ -39,6 +41,7 @@ const WORDS = {
     all: "सभी", photos: "फ़ोटो", pdf: "PDF", office: "Word और Excel", other: "अन्य", openFile: "फ़ाइल खोलें",
   },
   bn: {
+    choose: "বেছে নিন",
     tryAgain: "আবার চেষ্টা করুন",
     closing: "শীঘ্রই শেষ", newCard: "নতুন চাকরি", newSince: "গতকাল থেকে {n}টি নতুন", nothingNew: "গতকাল থেকে নতুন কিছু নেই", quick: "দ্রুত শুরু", formPhoto: "ফর্মের ছবি", mockShort: "মক টেস্ট", daysLeft: "{n} দিন বাকি", lastDay: "শেষ দিন", unread: "না-পড়া", markAll: "সব পড়া হয়েছে", groupToday: "আজ", groupEarlier: "আগে", noAlerts: "এখনও কোনো বিজ্ঞপ্তি নেই।", needSignIn: "দেখতে সাইন ইন করুন।", signIn: "সাইন ইন", signOut: "সাইন আউট", counts: "আপনার চাকরি", newAlerts: "নতুন বিজ্ঞপ্তি", aboutYou: "আপনার সম্পর্কে", account: "অ্যাকাউন্ট", education: "শিক্ষা", prefs: "চাকরির পছন্দ", alertSettings: "বিজ্ঞপ্তি সেটিংস", loadFail: "লোড হয়নি। সংযোগ দেখুন।", noJobs: "এখন কোনো খোলা চাকরি নেই।",
     newJobs: "নতুন", closingSoon: "শীঘ্রই শেষ", savedChip: "সেভ করা", postedToday: "আজ দেওয়া হয়েছে", postedYesterday: "গতকাল দেওয়া হয়েছে", postedAgo: "{n} দিন আগে দেওয়া হয়েছে", filters: "ফিল্টার", saveJob: "চাকরি সেভ করুন", unsaveJob: "সেভ থেকে সরান", shareJob: "চাকরি শেয়ার করুন", applyOfficial: "অফিসিয়াল সাইটে আবেদন করুন", trackJob: "আমার আবেদন ট্র্যাক করুন", fold: "দেখান বা লুকান",
@@ -90,6 +93,20 @@ const ICONS = {
 };
 const svg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.file}</svg>`;
 const make = (tag, cls = "", text) => { const item = document.createElement(tag); if (cls) item.className = cls; if (text !== undefined) item.textContent = text; return item; };
+// Underlined tabs: the app's way to switch between views of one list. aria-selected marks the open one.
+function tabs(list, selected, go, cls = "") {
+  const box = make("div", `app-tabs ${cls}`.trim());
+  box.setAttribute("role", "tablist");
+  for (const [key, text] of list) {
+    const tab = make("button", "", text);
+    tab.type = "button";
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-selected", String(key === selected));
+    tab.addEventListener("click", () => go(key));
+    box.append(tab);
+  }
+  return box;
+}
 // Every icon is drawn in one of five pencils, with the line under it.
 function inked(name, ink) { const box = make("span", `app-ink ink-${ink}`); box.innerHTML = svg(name); return box; }
 // One row of a list: [icon, title, line under it, pencil, address or action]
@@ -214,18 +231,20 @@ function openFilters(focusSearch) {
   if (more && !focusSearch) more.open = open;
   if (open) { form.scrollIntoView({ block: "start" }); if (focusSearch) form.querySelector('input[name="q"]')?.focus(); }
 }
-const kindChips = make("div", "app-chips app-jobkinds");
+const kindChips = make("div", "app-tabs app-jobkinds");
+kindChips.setAttribute("role", "tablist");
 function drawKinds2() {
   const query = new URLSearchParams(location.search);
   const now = query.get("sort") === "newest" ? "new" : query.get("deadlineBefore") ? "closing" : "all";
   const go = (address) => () => location.assign(address);
   const items = [["all", w("all"), "/jobs"], ["new", w("newJobs"), `/jobs?sort=newest&deadlineAfter=${today()}`], ["closing", w("closingSoon"), `/jobs?deadlineAfter=${today()}&deadlineBefore=${inDays(7)}`], ["saved", w("savedChip"), "/dashboard/saved"]];
   kindChips.replaceChildren(...items.map(([key, text, address]) => {
-    const chip = make("button", "app-chip", text);
-    chip.type = "button";
-    chip.setAttribute("aria-pressed", String(key === now));
-    chip.addEventListener("click", go(address));
-    return chip;
+    const tab = make("button", "", text);
+    tab.type = "button";
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-selected", String(key === now));
+    tab.addEventListener("click", go(address));
+    return tab;
   }));
 }
 // "posted 2 days ago" on the cards of the New list, and the days left in red when it is nearly over.
@@ -423,11 +442,10 @@ async function drawAlerts(into) {
     try { await load(); } catch (error) { into.replaceChildren(error.status === 401 ? signInCard("/notifications") : failed()); return; }
   }
   const isNew = (item) => Boolean(item.user && !item.read);
-  const chips = make("div", "app-chips");
-  const chip = (key, text) => { const item = make("button", "app-chip", text); item.type = "button"; item.setAttribute("aria-pressed", String(alertFilter === key)); item.addEventListener("click", () => { alertFilter = key; drawAlerts(into); }); return item; };
-  chips.append(chip("all", w("all")), chip("unread", w("unread")));
+  const chips = make("div", "app-tabrow");
+  chips.append(tabs([["all", w("all")], ["unread", w("unread")]], alertFilter, (key) => { alertFilter = key; drawAlerts(into); }));
   if (alertItems.some(isNew)) {
-    const all = make("button", "app-chip app-plain", w("markAll"));
+    const all = make("button", "app-linkbtn", w("markAll"));
     all.type = "button";
     all.addEventListener("click", async () => { try { await call("/notifications/read-all", { method: "PATCH" }); alertItems.forEach((item) => { item.read = true; }); unread = 0; draw(); drawAlerts(into); } catch { /* try again */ } });
     chips.append(all);
@@ -483,9 +501,9 @@ function languageRow() {
   const box = make("div", "app-row app-language");
   const text = make("span", "app-row-text");
   text.append(make("strong", "", w("language")));
-  const chips = make("span", "app-chips");
+  const chips = make("span", "app-sg");
   for (const [code, name] of LOCALES) {
-    const chip = make("button", "app-chip", name);
+    const chip = make("button", "", name);
     chip.type = "button";
     chip.lang = code;
     chip.setAttribute("aria-pressed", String(code === locale()));
@@ -546,20 +564,102 @@ function drawScreen() {
 /* ---------- Tools home: one view at a time ---------- */
 const CATEGORIES = [["", "all"], ["image", "photos"], ["pdf", "pdf"], ["office", "office"], ["other", "other"]];
 let category = "";
-const kinds = make("div", "app-chips app-kinds");
+const kinds = make("div", "app-tabs app-kinds");
+kinds.setAttribute("role", "tablist");
 function drawKinds() {
   const list = document.querySelector("#allTools");
   if (!list) return;
   list.open = true;
   list.dataset.show = category;
   kinds.replaceChildren(...CATEGORIES.map(([id, key]) => {
-    const chip = make("button", "app-chip", w(key));
+    const chip = make("button", "", w(key));
     chip.type = "button";
-    chip.setAttribute("aria-pressed", String(id === category));
+    chip.setAttribute("role", "tab");
+    chip.setAttribute("aria-selected", String(id === category));
     chip.addEventListener("click", () => { category = id; drawKinds(); });
     return chip;
   }));
   if (!kinds.isConnected) list.before(kinds);
+}
+
+/* ---------- Choices on the website's own pages: no walls of pills ---------- */
+// Few choices: a joined bar. Four to six: underlined tabs. More: one row that opens a searchable list.
+// Pills the page script draws later are converted as they appear.
+const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+function openSheet(title, rows, current, choose) {
+  const over = make("div", "app-over");
+  const dim = make("div", "app-dim");
+  const sheet = make("div", "app-pk");
+  sheet.setAttribute("role", "dialog");
+  sheet.setAttribute("aria-label", title);
+  const list = make("div", "app-pl");
+  const done = () => { over.remove(); document.documentElement.classList.remove("app-sheet"); };
+  dim.addEventListener("click", done);
+  sheet.append(make("div", "app-grab"), make("h3", "", title));
+  if (rows.length > 8) {
+    const box = make("label", "app-search");
+    const input = make("input");
+    input.type = "search";
+    input.placeholder = w("search");
+    input.addEventListener("input", () => list.querySelectorAll("button").forEach((row) => { row.hidden = !row.textContent.toLowerCase().includes(input.value.toLowerCase()); }));
+    box.append(input);
+    sheet.append(box);
+  }
+  for (const [text, key] of rows) {
+    const row = make("button", "app-pr", text);
+    row.type = "button";
+    if (text === current) row.setAttribute("aria-current", "true");
+    row.addEventListener("click", () => { choose(key); done(); });
+    list.append(row);
+  }
+  sheet.append(list);
+  over.append(dim, sheet);
+  document.body.append(over);
+  document.documentElement.classList.add("app-sheet");
+}
+function groupLabel(group) {
+  const named = group.getAttribute("aria-label") || group.getAttribute("aria-labelledby") && document.getElementById(group.getAttribute("aria-labelledby"))?.textContent;
+  const before = group.previousElementSibling;
+  return (named || (before?.matches(".tool-result-label, .tool-field > span, h3, label, p") ? before.textContent : "") || w("choose")).trim();
+}
+function makePicker(group, items) {
+  const label = groupLabel(group);
+  const row = make("button", "app-pickrow");
+  row.type = "button";
+  const text = make("span", "");
+  const small = make("span", "app-mu", label);
+  const value = make("b", "");
+  text.append(small, value);
+  row.append(text);
+  row.insertAdjacentHTML("beforeend", CHEVRON);
+  const refresh = () => { const chosen = items.find((item) => item.getAttribute("aria-pressed") === "true"); value.textContent = chosen ? chosen.textContent.trim() : `${w("choose")}…`; };
+  row.addEventListener("click", () => openSheet(label, items.map((item) => [item.textContent.trim(), item]), value.textContent, (item) => item.click()));
+  new MutationObserver(refresh).observe(group, { attributes: true, subtree: true, attributeFilter: ["aria-pressed"] });
+  refresh();
+  group.before(row);
+  group.hidden = false;
+}
+function enhanceChoices() {
+  // Groups named by a class, and any other row of pressed-state chips (Daily learning's Day, Week, Month).
+  const groups = new Set(document.querySelectorAll(".tool-chips, .mock-chips"));
+  for (const chip of document.querySelectorAll("button.tool-chip[aria-pressed]")) if (!chip.parentElement.matches(".tool-family, .page-actions")) groups.add(chip.parentElement);
+  for (const group of groups) {
+    if (group.dataset.sel) continue;
+    const items = [...group.children];
+    if (!items.length) continue;
+    if (!items.every((item) => item.matches("button[aria-pressed]"))) { group.dataset.sel = "none"; continue; }
+    if (items.some((item) => item.matches("[data-pe-color], .pe-color"))) { group.dataset.sel = "swatch"; continue; }
+    // Preset sizes that fill a number box are shortcuts to pick from, not a choice to keep on show.
+    const kind = items.some((item) => item.matches("[data-target-kb]")) || items.length > 6 ? "pick" : items.length <= 3 ? "bar" : "tabs";
+    group.dataset.sel = kind;
+    group.classList.add(`sel-${kind}`);
+    if (kind === "pick") makePicker(group, items);
+  }
+}
+let enhanceTimer = 0;
+function watchChoices() {
+  enhanceChoices();
+  new MutationObserver(() => { clearTimeout(enhanceTimer); enhanceTimer = setTimeout(enhanceChoices, 60); }).observe(document.body, { childList: true, subtree: true });
 }
 
 /* ---------- First question ---------- */
@@ -691,6 +791,7 @@ function start() {
   document.addEventListener("focusout", () => setTimeout(typing, 50));
   if (openedTool()) watchResults();
   watchJobs();
+  watchChoices();
   loadUnread();
   // Page scripts may still be putting in the chosen language.
   document.addEventListener("DOMContentLoaded", draw, { once: true });
