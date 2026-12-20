@@ -1460,3 +1460,61 @@ test('a tool opened once works with the site unreachable', async () => {
   assert.match(await page.textContent('#resizeVerdict'), /KB/);
   await context.close();
 });
+
+test('Open a file: suggests tools that fit, and the chosen tool opens with the file already loaded', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/open/`);
+  await upload(page, '#openFile', [canaryPdf()]);
+  await page.waitForSelector('#openCards .tool-card');
+  const slugs = await page.$$eval('#openSuggest .tool-card', (cards) => cards.map((card) => card.dataset.slug));
+  assert.ok(slugs.includes('pdf-viewer') && slugs.includes('compress-pdf') && slugs.includes('edit-pdf-text'));
+  assert.ok(!slugs.includes('photo-resize') && !slugs.includes('word-viewer'), 'only tools that open a PDF are suggested');
+  assert.match(await page.textContent('#openFiles'), /canary\.pdf/);
+  await Promise.all([page.waitForURL(/\/tools\/pdf-viewer\/\?opened=1/), page.click('#openCards .tool-card[data-slug="pdf-viewer"]')]);
+  await page.waitForSelector('#vwPages canvas', { timeout: 20000 });
+  assert.equal(await page.evaluate(() => location.search), '', 'the hand-over mark is removed from the address');
+  // The file was used once: a second visit starts empty.
+  await page.goto(`${base}/tools/pdf-viewer/?opened=1`);
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('#vwPages canvas').count(), 0);
+  assert.deepEqual(page.violations, []);
+  assert.deepEqual(offSite(page), []);
+  await context.close();
+});
+
+test('Open a file: two pictures offer the tools that take several; a file no tool takes says so', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/open/`);
+  const png = await canaryPng(page, 200, 200);
+  await upload(page, '#openFile', [png, { ...png, name: 'two.png' }]);
+  await page.waitForSelector('#openCards .tool-card');
+  const shown = await page.$$eval('#openSuggest .tool-card', (cards) => cards.map((card) => card.dataset.slug));
+  assert.ok(shown.includes('image-to-pdf') && shown.includes('merge-pdf') && shown.includes('photo-collage'));
+  assert.ok(!shown.includes('photo-resize'), 'a tool that takes one picture is not offered for two');
+  await upload(page, '#openFile', [{ name: 'movie.mp4', mimeType: 'video/mp4', buffer: Buffer.from('x') }]);
+  await page.waitForFunction(() => document.querySelector('#openSuggest').hidden);
+  assert.match(await page.textContent('#openStatus'), /no tool for this kind/);
+  await context.close();
+});
+
+test('Open a file: the address the Android app uses is read from this page only, from the app itself', async () => {
+  const { context, page } = await watchedPage();
+  const token = 'a'.repeat(32);
+  // Stands in for the app, which answers these addresses itself.
+  await page.route(`${base}/__opened/${token}/*`, (route) => {
+    const last = route.request().url().split('/').pop();
+    if (last === 'index.json') return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ files: [{ name: 'shared.pdf', type: 'application/pdf', size: 10 }] }) });
+    if (last === '0') return route.fulfill({ contentType: 'application/pdf', body: canaryPdf().buffer });
+    return route.fulfill({ status: 200, body: '' });
+  });
+  await page.goto(`${base}/tools/open/#t=${token}`);
+  await page.waitForSelector('#openCards .tool-card');
+  assert.match(await page.textContent('#openFiles'), /shared\.pdf/);
+  await Promise.all([page.waitForURL(/pdf-viewer/), page.click('#openCards .tool-card[data-slug="pdf-viewer"]')]);
+  await page.waitForSelector('#vwPages canvas', { timeout: 20000 });
+  assert.deepEqual(page.violations, []);
+  // A bad address is ignored and says the file could not be read.
+  await page.goto(`${base}/tools/open/#t=none`);
+  assert.match(await page.textContent('#openStatus'), /could not be read/);
+  await context.close();
+});

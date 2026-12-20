@@ -2610,3 +2610,9 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 .wc-list dt { font-size: 0.85rem; opacity: 0.75; }
 .wc-list dd { margin: 2px 0 0; font-size: 1.3rem; font-weight: 700; }
 .mc-result { margin: 8px 0 0; font-size: 1.25rem; font-weight: 700; min-height: 1.6em; }
+
+/* Open a file: the chosen files and the tools that fit them */
+.open-files { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.25rem; overflow-wrap: anywhere; }
+.open-more { margin-top: 1rem; }
+.open-more > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0; }
+.open-more > .tool-cards { margin-top: 0.6rem; }

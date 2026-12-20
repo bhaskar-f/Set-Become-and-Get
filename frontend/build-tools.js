@@ -36,7 +36,7 @@ function buildToolPages({ root, output, canonicalHost }) {
   const outDir = path.join(output, 'tools');
   fs.mkdirSync(path.join(outDir, 'core'), { recursive: true });
   fs.mkdirSync(path.join(outDir, 'modules'), { recursive: true });
-  for (const name of ['registry.js', 'hub.js', 'offline-pack.js']) fs.copyFileSync(path.join(toolsDir, name), path.join(outDir, name));
+  for (const name of ['registry.js', 'hub.js', 'open.js', 'offline-pack.js']) fs.copyFileSync(path.join(toolsDir, name), path.join(outDir, name));
   for (const name of ['kit.js', 'store.js', 'pages.js', 'images.js', 'office.js', 'docpages.js', 'corners.js', 'textdiff.js', 'pdftext.js', 'textstats.js', 'reader.js', 'resample.js', 'exif.js', 'marks.js']) fs.copyFileSync(path.join(toolsDir, 'core', name), path.join(outDir, 'core', name));
 
   const pages = [];
@@ -61,6 +61,11 @@ ${tools.map((tool) => cardHtml(tool, en)).join('\n')}
   const hubHtml = fill(fs.readFileSync(path.join(toolsDir, 'index.html'), 'utf8'), { CANONICAL: `${canonicalHost}${hub}`, HUB: hub, CARDS: groups, MANIFEST: manifestUrl });
   fs.writeFileSync(path.join(outDir, 'index.html'), hubHtml);
   pages.push(path.join('tools', 'index.html'));
+
+  // "Open a file": choose a file (or receive one from the Android app) and see the tools that fit it. Not in the sitemap.
+  fs.mkdirSync(path.join(outDir, 'open'), { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'open', 'index.html'), fill(fs.readFileSync(path.join(toolsDir, 'open.html'), 'utf8'), { CANONICAL: `${canonicalHost}${hub}open/`, HUB: hub, MANIFEST: manifestUrl }));
+  pages.push(path.join('tools', 'open', 'index.html'));
 
   const template = fs.readFileSync(path.join(toolsDir, 'tool.html'), 'utf8');
   for (const tool of registry.TOOLS) {

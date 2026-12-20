@@ -55,7 +55,7 @@ test('every tool in the registry has a panel, a module and a built page', () => 
 test('every tool text key exists in English, Hindi and Bengali', () => {
   const keys = new Set(registry.CATEGORIES.map((category) => category.nameKey));
   for (const tool of registry.TOOLS) { keys.add(tool.nameKey); keys.add(tool.blurbKey); }
-  const markup = [path.join('tools', 'index.html'), path.join('tools', 'tool.html'), ...registry.TOOLS.filter((tool) => !tool.base).map((tool) => path.join('tools', 'panels', `${tool.slug}.html`))]
+  const markup = [path.join('tools', 'index.html'), path.join('tools', 'open.html'), path.join('tools', 'tool.html'), ...registry.TOOLS.filter((tool) => !tool.base).map((tool) => path.join('tools', 'panels', `${tool.slug}.html`))]
     .map((file) => fs.readFileSync(path.join(root, file), 'utf8')).join('\n');
   for (const [, key] of markup.matchAll(/data-t(?:-placeholder|-aria)?="([^"{]+)"/g)) keys.add(key);
   const scripts = ['kit.js', 'store.js', 'pages.js', 'images.js', 'office.js', 'docpages.js'].map((name) => path.join('tools', 'core', name)).concat(['hub.js', ...registry.TOOLS.filter((tool) => !tool.base).map((tool) => path.join('modules', `${tool.slug}.js`))].map((name) => path.join('tools', name)))
@@ -115,4 +115,37 @@ test('built tools pages and scripts load nothing from other hosts', () => {
   for (const page of ['index.html', path.join('typing', 'index.html'), path.join('app', 'index.html'), path.join('daily-learning', 'index.html')])
     assert.doesNotMatch(fs.readFileSync(path.join(publicDir, page), 'utf8'), /fonts\.googleapis\.com/, `${page} still loads Google Fonts`);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(publicDir, 'site-links.json'), 'utf8')), {});
+});
+
+test('Open a file lists the same file types as each tool\'s own file box', () => {
+  const source = fs.readFileSync(path.join(root, 'tools', 'open.js'), 'utf8');
+  const accept = new Function(`return (${source.match(/const ACCEPT = (\{[\s\S]*?\n\});/)[1]});`)();
+  const order = new Function(`return (${source.match(/const ORDER = (\[[\s\S]*?\]);/)[1]});`)();
+  const many = new Function(`return ${source.match(/const MANY = (new Set\(\[[^\]]*\]\));/)[1]};`)();
+  assert.equal(new Set(order).size, order.length, 'a tool is listed twice');
+  for (const slug of order) {
+    const tool = registry.find(slug);
+    assert.ok(tool, `${slug} is not a tool`);
+    const panel = fs.readFileSync(path.join(root, 'tools', 'panels', `${tool.base || tool.slug}.html`), 'utf8');
+    const inputs = [...panel.matchAll(/<input\b[^>]*type="file"[^>]*>/g)].map((match) => match[0]);
+    assert.ok(inputs.length, `${slug} has no file box`);
+    assert.equal(accept[slug], inputs[0].match(/\baccept="([^"]*)"/)[1], `${slug}: open.js lists other file types than the tool's panel`);
+    if (many.has(slug)) assert.ok(inputs.some((input) => /\bmultiple\b/.test(input)) || inputs.length >= 2, `${slug} cannot take several files`);
+  }
+  for (const slug of Object.keys(accept)) assert.ok(order.includes(slug), `${slug} has file types but is missing from the order`);
+  for (const slug of many) assert.ok(order.includes(slug), `${slug} is in MANY but not in the order`);
+  assert.ok(fs.existsSync(path.join(publicDir, 'tools', 'open', 'index.html')));
+  assert.match(fs.readFileSync(path.join(publicDir, 'tools', 'open', 'index.html'), 'utf8'), /name="robots" content="noindex"/);
+  assert.doesNotMatch(fs.readFileSync(path.join(publicDir, 'sitemap.xml'), 'utf8'), /tools\/open\//);
+});
+
+test('the Android app offers its tools for the files they can open', () => {
+  const manifest = fs.readFileSync(path.join(root, '..', 'mobile', 'android', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
+  for (const type of ['application/pdf', 'image/jpeg', 'image/heic', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/csv'])
+    assert.match(manifest, new RegExp(`android:mimeType="${type.replace(/\./g, '\\.')}"`), `${type} is not offered in "Open with"`);
+  assert.match(manifest, /android\.intent\.action\.SEND_MULTIPLE/);
+  // Only files other apps share are read, and never a file:// address or the app's own provider.
+  const java = fs.readFileSync(path.join(root, '..', 'mobile', 'android', 'app', 'src', 'main', 'java', 'in', 'setbget', 'app', 'OpenedFiles.java'), 'utf8');
+  assert.match(java, /"content"\.equals\(uri\.getScheme\(\)\)/);
+  assert.match(java, /authority\.startsWith\(context\.getPackageName\(\)\)/);
 });
