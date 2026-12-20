@@ -403,7 +403,7 @@ test('A PDF viewer has Edit: in the top bar in the app, listing the editors, and
   assert.deepEqual(page.problems.filter(text => !/Failed to load resource/.test(text)), []);
   await page.context().close();
 });
-test('On the website the viewer has a plain Edit button, and none of the app's top bar', async () => {
+test('On the website the viewer has a plain Edit button, and no top bar of the app', async () => {
   const page = await open('/tools/pdf-viewer/', { app: false });
   await page.waitForSelector('#vwFile', { state: 'attached' });
   assert.equal(await page.locator('#editFile:visible').count(), 0);
