@@ -329,12 +329,13 @@ function drawMenu(here) {
 }
 
 /* ---------- Today, Alerts and Profile ---------- */
-const API = window.JPEDIA_CONFIG?.API_BASE_URL || `${location.origin}/api`;
+// Read when used: api-config.js may load after this file.
+const apiBase = () => window.JPEDIA_CONFIG?.API_BASE_URL || `${location.origin}/api`;
 async function call(address, options = {}) {
-  const ask = () => fetch(`${API}${address}`, { credentials: "include", ...options });
+  const ask = () => fetch(`${apiBase()}${address}`, { credentials: "include", ...options });
   let response = await ask();
   if (response.status === 401 && address !== "/auth/refresh") {
-    const again = await fetch(`${API}/auth/refresh`, { method: "POST", credentials: "include" }).catch(() => null);
+    const again = await fetch(`${apiBase()}/auth/refresh`, { method: "POST", credentials: "include" }).catch(() => null);
     if (again?.ok) response = await ask();
   }
   const result = await response.json().catch(() => ({}));

@@ -45,8 +45,9 @@ test.after(async () => { await browser?.close(); server?.closeAllConnections?.()
 
 const START = { jobs: [], communities: [], notifications: [], boards: [], faqs: [], preparation: [], resources: [] };
 const nothing = address => (address === '/bootstrap' ? START : []);
-async function open(address, { app = true, mode, api = nothing, init } = {}) {
+async function open(address, { app = true, mode, api = nothing, init, slowConfig } = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block', ...(app ? { userAgent: APP, isMobile: true, hasTouch: true } : {}) });
+  if (slowConfig) await context.route('**/api-config.js', async route => { await new Promise(resolve => setTimeout(resolve, slowConfig)); await route.continue(); });
   await context.route('http://127.0.0.1:9/api/**', route => {
     const url = new URL(route.request().url());
     route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': base, 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: JSON.stringify({ success: true, data: api(url.pathname.slice(4) + url.search, route.request()) }) });
@@ -275,4 +276,19 @@ test('Profile: name, counts, rows; and a sign-in card when signed out', async ()
   await page.waitForSelector('.app-card a.app-main');
   assert.match(await page.locator('.app-card a.app-main').getAttribute('href'), /^\/\?auth=login&returnTo=%2Fdashboard$/);
   await page.context().close();
+});
+
+test('The top bar stays put while scrolling, and Today and Alerts ask the API named in api-config.js', async () => {
+  const page = await open('/tools/photo-background/', { mode: 'tools' });
+  await page.waitForSelector('.app-top');
+  await page.evaluate(() => scrollTo(0, 400));
+  assert.equal(await page.locator('.app-top').evaluate(bar => Math.round(bar.getBoundingClientRect().top)), 0);
+  assert.equal(await page.locator('.app-top').evaluate(bar => getComputedStyle(bar).position), 'fixed');
+  await page.context().close();
+  // app-shell.js can run before api-config.js: the address must be read when used, not when the file loads.
+  const late = await open('/', { mode: 'student', api: homeApi, slowConfig: 600 });
+  await late.waitForSelector('.app-card-link');
+  assert.ok(late.asked.some(url => url.startsWith('http://127.0.0.1:9/api/jobs')), 'the API address from api-config.js is used');
+  assert.equal(late.asked.some(url => url.startsWith(`${base}/api/`)), false, 'never this site\'s own /api');
+  await late.context().close();
 });

@@ -9,7 +9,7 @@ html.app-shell {
   -webkit-tap-highlight-color: transparent;
 }
 .ink-red { --ink-now: var(--red); } .ink-blue { --ink-now: var(--blue); } .ink-amber { --ink-now: var(--amber); } .ink-green { --ink-now: var(--green); } .ink-purple { --ink-now: var(--purple); }
-html.app-shell body:not(#_) { margin: 0; padding-top: 0; padding-bottom: var(--menu-height); background-color: var(--desk); }
+html.app-shell body:not(#_) { margin: 0; padding-top: calc(64px + env(safe-area-inset-top)); padding-bottom: var(--menu-height); background-color: var(--desk); }
 
 html.app-shell body:not(#_)::before { display: none; }
 
@@ -29,7 +29,7 @@ html.app-asking body:not(#_) > :is(.app-top, .app-menu, .app-screen) { display: 
 .app-ink svg { width: 28px; height: 28px; }
 
 /* ---------- Top bar ---------- */
-.app-top { position: sticky; z-index: 40; top: 0; box-sizing: border-box; display: flex; align-items: center; gap: 2px; min-height: calc(64px + env(safe-area-inset-top)); padding: calc(10px + env(safe-area-inset-top)) 10px 8px 18px; background: var(--desk); color: var(--ink); }
+.app-top { position: fixed; z-index: 40; top: 0; left: 0; right: 0; height: calc(64px + env(safe-area-inset-top)); box-sizing: border-box; display: flex; align-items: center; gap: 2px; padding: calc(10px + env(safe-area-inset-top)) 10px 8px 18px; background: var(--desk); color: var(--ink); }
 .app-top.is-sub { padding-left: 6px; }
 html.app-shell body:not(#_) .app-title { flex: 1; min-width: 0; margin: 0; font: 800 27px/1.1 var(--font-heading); letter-spacing: 0; text-transform: none; }
 html.app-shell body:not(#_) .is-sub .app-title { font-size: 19px; }
@@ -71,7 +71,7 @@ html.app-typing .app-menu { display: none; }
 html.app-shell body:not(#_) .app-first h1 { margin: 0; font: 800 34px/1.1 var(--font-heading); }
 .app-first p { margin: 0 0 8px; font-size: 17px; }
 .app-first .app-first-note { margin-top: 4px; color: var(--pencil); font-size: 13px; }
-html.app-asking body:not(#_) { padding-bottom: 0; }
+html.app-asking body:not(#_) { padding-top: 0; padding-bottom: 0; }
 
 /* ---------- Website pages inside the frame ---------- */
 html.app-shell body:not(#_) .paper-page { box-sizing: border-box; width: 100%; max-width: 760px; margin: 0 auto; padding: 8px 16px 20px; }
