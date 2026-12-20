@@ -729,6 +729,7 @@ async function keep(link, share) {
   if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; }
   toast(w("updateApp"), [w("update"), "/app/"]);
 }
+App.keep = (link, share) => keepOnce(link, share);   // the photo editor saves and shares through this
 let keeping = false;
 async function keepOnce(link, share) {
   if (keeping) return;
@@ -800,7 +801,8 @@ function start() {
   const typing = () => document.documentElement.classList.toggle("app-typing", Boolean(document.activeElement?.matches?.('textarea, [contenteditable="true"], input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"])')));
   document.addEventListener("focusin", typing);
   document.addEventListener("focusout", () => setTimeout(typing, 50));
-  if (openedTool()) watchResults();
+  // The photo editor has its own Save and Share in its Export panel, and takes the whole screen.
+  if (openedTool() && openedTool() !== "photo-studio") watchResults();
   // The photo editor needs the whole screen: its own tool strip stands where the menu would be.
   if (openedTool() === "photo-studio") document.documentElement.classList.add("app-editor");
   document.addEventListener("setbget:filechosen", () => setTimeout(draw, 0));

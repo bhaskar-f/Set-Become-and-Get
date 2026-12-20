@@ -336,3 +336,16 @@ html.app-editor .app-menu { display: none; }
 html.app-editor body:not(#_) { padding-bottom: 16px; }
 html.app-shell body:not(#_) .tool-page:has(#psStudio:not([hidden])) { padding-top: 0; }
 html.app-shell body:not(#_) .studio-panel { border-radius: 12px; }
+
+/* ---------- The photo editor takes the whole screen in the app, as in the mockup ---------- */
+html.app-shell.ps-editing .app-top, html.app-shell.ps-editing .app-menu, html.app-shell.ps-editing .app-dock, html.app-shell.ps-editing #psDrop { display: none !important; }
+html.app-shell.ps-editing body:not(#_) { padding: 0; overflow: hidden; }
+html.app-shell.ps-editing .tool-page { padding: 0; max-width: none; }
+html.app-shell.ps-editing .tool-work { display: none; }
+html.app-shell.ps-editing .studio { position: fixed; inset: 0; z-index: 60; margin: 0; }
+html.app-shell.ps-editing .studio-appbar { padding-top: calc(8px + env(safe-area-inset-top)); min-height: calc(60px + env(safe-area-inset-top)); flex: none; }
+html.app-shell.ps-editing .studio-stage { flex: 1 1 auto; min-height: 0; }
+html.app-shell.ps-editing .studio-panel { flex: none; max-height: 46vh; overflow-y: auto; scrollbar-width: none; }
+html.app-shell.ps-editing .studio-rail { flex: none; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+html.app-shell.ps-editing .studio-panel .app-pickrow { min-height: 56px; }
+html.app-shell.ps-editing :is(main, .tool-page, .tool-panel) { transform: none !important; animation: none !important; filter: none !important; }

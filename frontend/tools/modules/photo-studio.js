@@ -9,14 +9,37 @@ const { stem, fitJpeg } = window.SetBGetImages;
 const MAX_SOURCE = 3200;     // longer sides are made smaller, so a phone does not run out of memory
 const PREVIEW_SIDE = 1400;
 const HISTORY = 40;
-const COLORS = ["#111111", "#ffffff", "#d62828", "#1d4ed8", "#15803d", "#facc15", "#7c3aed", "#f97316"];
+const COLORS = ["#171512", "#ffffff", "#bd3a20", "#2264a6"];
 const view = $("#psView"), overlay = $("#psOverlay");
 const ctx = view.getContext("2d"), octx = overlay.getContext("2d");
 
 const photoLayer = () => ({ id: "L1", type: "photo", nameKey: "lyPhoto", visible: true, opacity: 1, blend: "normal", look: "photo" });
 const fresh = () => ({ rotate: 0, flipH: false, flipV: false, straighten: 0, crop: null, adjust: { ...S.DEFAULT_ADJUST }, curve: [[0, 0], [255, 255]], filter: { id: "none", strength: 100 }, layers: [photoLayer()], n: 1 });
-const state = { file: null, src: null, W: 0, H: 0, doc: fresh(), tool: "crop", past: [], future: [], textColor: COLORS[0], brushColor: COLORS[0], brush: "paint", cutBrush: "erase", sel: "L1", mattes: {}, drag: null, stroke: null, ratio: 0, cache: null, adjTab: "light", out: { w: 0, h: 0 }, type: "image/jpeg", busy: false };
-const status = (text) => { $("#psStatus").textContent = text; };
+const state = { file: null, src: null, W: 0, H: 0, doc: fresh(), tool: "crop", past: [], future: [], textColor: COLORS[0], brushColor: COLORS[0], brush: "paint", cutBrush: "erase", sel: "L1", mattes: {}, drag: null, stroke: null, cache: null, adjTab: "light", out: { w: 0, h: 0 }, type: "image/jpeg", busy: false };
+// A list in a sheet: the shape, the font and the blend are chosen this way (the same look as the app's other pickers).
+function openList(title, rows, current, choose) {
+  const sheet = make("dialog", { className: "edit-sheet" });
+  sheet.setAttribute("aria-label", title);
+  const list = rows.map(([text, key, note]) => {
+    const row = make("button", { type: "button", className: "edit-row" }, [make("strong", { textContent: text }), ...(note ? [make("span", { textContent: note })] : [])]);
+    if (key === current) row.setAttribute("aria-current", "true");
+    row.addEventListener("click", () => { sheet.close(); choose(key); });
+    return row;
+  });
+  const cancel = make("button", { type: "button", className: "tool-chip", textContent: T("cancel") });
+  cancel.addEventListener("click", () => sheet.close());
+  sheet.append(make("h2", { textContent: title }), ...list, cancel);
+  sheet.addEventListener("close", () => sheet.remove());
+  sheet.addEventListener("click", (event) => { if (event.target === sheet) sheet.close(); });
+  document.body.append(sheet);
+  sheet.showModal();
+}
+// How a slider's number is written beside it, as in the mockup: +0.3, +12, −20, 2 px, 70%.
+const signed = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}`;
+const OUT = { exposure: (v) => signed(Math.round(v / 5) / 10), contrast: signed, highlights: signed, shadows: signed, saturation: signed, warmth: signed, vignette: (v) => `${v}`, sharpen: (v) => `${v}` };
+// The shape lock belongs to the crop (so it is part of Undo): reading it gives 0 when the frame is free.
+Object.defineProperty(state, "ratio", { get() { return state.doc.crop?.ratio || 0; }, set(value) { if (state.doc.crop) state.doc.crop.ratio = value; } });
+const status = (text, note = "") => { const line = $("#psStatus"); line.dataset.t = ""; line.textContent = text || T("psReady"); $("#psStatusNote").textContent = note; };
 const clone = (doc) => JSON.parse(JSON.stringify(doc));
 const layers = () => state.doc.layers;
 const selLayer = () => layers().find((layer) => layer.id === state.sel) || layers()[0];
@@ -88,12 +111,23 @@ function paintStroke(c, stroke, scale) {
   else { c.beginPath(); c.moveTo(pts[0][0] * scale, pts[0][1] * scale); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0] * scale, pts[i][1] * scale); c.stroke(); }
   c.restore();
 }
+// The model's result at this size, with the layer's soft edge, turned over when it is inverted.
+function drawMatte(c, matte, w, h, spec, scale) {
+  const sheet = make("canvas", { width: w, height: h });
+  const t = sheet.getContext("2d");
+  t.imageSmoothingQuality = "high";
+  if (spec.feather > 0 && "filter" in t) t.filter = `blur(${Math.max(0.5, spec.feather * scale * (state.W / 600))}px)`;
+  t.drawImage(matte, 0, 0, w, h);
+  t.filter = "none";
+  if (spec.invert) { const flipped = make("canvas", { width: w, height: h }); const f = flipped.getContext("2d"); f.fillStyle = "#000"; f.fillRect(0, 0, w, h); f.globalCompositeOperation = "destination-out"; f.drawImage(sheet, 0, 0); c.drawImage(flipped, 0, 0); }
+  else c.drawImage(sheet, 0, 0);
+}
 // The soft mask of a cut-out layer: the model's result, then the person's own touch-ups (bring back / remove).
 function maskFor(layer, w, h, scale) {
   const mask = make("canvas", { width: w, height: h });
   const c = mask.getContext("2d");
   const matte = state.mattes[layer.matte];
-  if (matte) { c.imageSmoothingQuality = "high"; c.drawImage(matte, 0, 0, w, h); }
+  if (matte) drawMatte(c, matte, w, h, layer, scale);
   for (const stroke of layer.strokes || []) paintStroke(c, { ...stroke, color: "#000", opacity: 1, kind: stroke.kind === "keep" ? "paint" : "erase" }, scale);
   return mask;
 }
@@ -133,8 +167,11 @@ function compose(scale) {
 // The frame the finished picture is drawn at on screen.
 function displaySize() {
   const full = state.tool === "crop" ? S.turnedSize(state.W, state.H, state.doc) : S.outputSize(state.W, state.H, state.doc);
-  const room = Math.max(240, Math.min(900, $("#psStage").clientWidth - 8));
-  const tall = Math.max(200, Math.min(520, Math.round(innerHeight * 0.3)));  // leaves room for the controls below
+  const stage = $("#psStage");
+  const room = Math.max(240, Math.min(900, stage.clientWidth - 8));
+  // In the full-screen editor the picture uses the room the stage has; on the website it leaves room for the controls below.
+  const fullScreen = getComputedStyle($("#psStudio")).position === "fixed";
+  const tall = fullScreen ? Math.max(120, stage.clientHeight - 24) : Math.max(200, Math.min(520, Math.round(innerHeight * 0.3)));
   const scale = Math.min(room / full.w, tall / full.h, 1.6);
   return { w: Math.max(40, Math.round(full.w * scale)), h: Math.max(40, Math.round(full.h * scale)) };
 }
@@ -151,7 +188,9 @@ function draw() {
   S.drawTransformed(ctx, comp, comp.width, comp.height, doc, size.w, size.h);
   overlayDraw();
   const out = S.outputSize(state.W, state.H, state.doc);
-  $("#psSize").textContent = `${out.w} × ${out.h} px`;
+  const hit = SHAPES.find(([, , ratio]) => Math.abs(ratio - state.ratio) < 0.001);
+  const shape = hit ? ({ 34: "3 : 4", 45: "4 : 5", 43: "4 : 3", 169: "16 : 9", square: "1 : 1" }[hit[0]] || "") : "";
+  $("#psSize").textContent = `${shape ? `${shape} · ` : ""}${out.w} × ${out.h} px`;
 }
 // Transparent parts show as a light chequerboard, so they can be told from white.
 function drawChecks(c, w, h) {
@@ -174,6 +213,8 @@ function overlayDraw() {
     for (let i = 1; i < 3; i++) { octx.beginPath(); octx.moveTo(x + (w * i) / 3, y); octx.lineTo(x + (w * i) / 3, y + h); octx.moveTo(x, y + (h * i) / 3); octx.lineTo(x + w, y + (h * i) / 3); octx.stroke(); }
     octx.fillStyle = "#fff";
     for (const [hx, hy] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) { octx.beginPath(); octx.arc(hx, hy, 9, 0, Math.PI * 2); octx.fill(); octx.strokeStyle = "#111"; octx.lineWidth = 2; octx.stroke(); }
+  } else if (state.tool === "cut" && state.pending) {
+    octx.drawImage(antsRing(), 0, 0);
   } else if (state.tool === "text" && selText()) {
     const box = textBox(selText());
     if (box) { octx.strokeStyle = "#2f7fd0"; octx.lineWidth = 2; octx.setLineDash([6, 4]); octx.strokeRect(box.x, box.y, box.w, box.h); octx.setLineDash([]); }
@@ -237,7 +278,7 @@ function moveCrop(p) {
       if (y + h > 1) { h = 1 - y; w = (h * turned.h * state.ratio) / turned.w; if (d.part.includes("w")) x = x2 - w; }
     }
   }
-  state.doc.crop = { x, y, w, h };
+  state.doc.crop = { x, y, w, h, ratio: start.ratio || 0 };
   overlayDraw();
 }
 function textAt(p) {
@@ -251,6 +292,24 @@ function textAt(p) {
   return null;
 }
 const cutLayer = () => (selLayer().type === "cutout" ? selLayer() : layers().find((layer) => layer.type === "cutout"));
+// Subject is found first and shown outlined; "Cut out" then puts it on its own layer.
+const cutTarget = () => state.pending || cutLayer();
+function antsRing() {
+  const sel = state.pending;
+  const w = overlay.width, h = overlay.height;
+  const mask = make("canvas", { width: w, height: h });
+  drawMatte(mask.getContext("2d"), sel.matte, w, h, { feather: 0, invert: sel.invert }, 1);
+  // The outline is the mask grown by a pixel or two, minus the mask itself.
+  const ring = make("canvas", { width: w, height: h }), r = ring.getContext("2d");
+  for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1.5, -1.5], [1.5, 1.5], [-1.5, 1.5], [1.5, -1.5]]) r.drawImage(mask, dx, dy);
+  r.globalCompositeOperation = "destination-out"; r.drawImage(mask, 0, 0);
+  r.globalCompositeOperation = "source-in";
+  const shift = (Date.now() / 60) % 12;
+  for (let i = -h; i < w + h; i += 12) { r.fillStyle = "#ffffff"; r.beginPath(); r.moveTo(i + shift, 0); r.lineTo(i + shift + 6, 0); r.lineTo(i + shift + 6 - h, h); r.lineTo(i + shift - h, h); r.fill(); r.fillStyle = "#171512"; r.beginPath(); r.moveTo(i + shift + 6, 0); r.lineTo(i + shift + 12, 0); r.lineTo(i + shift + 12 - h, h); r.lineTo(i + shift + 6 - h, h); r.fill(); }
+  return ring;
+}
+let antsTimer = 0;
+function startAnts() { clearInterval(antsTimer); antsTimer = setInterval(() => { if (state.pending && state.tool === "cut") overlayDraw(); else clearInterval(antsTimer); }, 120); }
 function startStroke(layer, kind, color, size, opacity, p) {
   const s = toSource(p);
   state.stroke = { layer, data: { kind, color, size: size * (state.W / 600), opacity, points: [[s.x, s.y]] } };
@@ -298,6 +357,8 @@ overlay.addEventListener("pointercancel", release);
 const BOXES = { crop: "#psCropBox", adjust: "#psAdjustBox", filters: "#psFiltersBox", text: "#psTextBox", draw: "#psDrawBox", cut: "#psCutBox", layers: "#psLayersBox", export: "#psExportBox" };
 function setTool(tool) {
   state.tool = tool;
+  if (tool !== "cut") clearInterval(antsTimer); else if (state.pending) startAnts();
+  $("#psStudio").dataset.tool = tool;
   $$("[data-ps-tool]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.psTool === tool)));
   for (const [key, selector] of Object.entries(BOXES)) $(selector).hidden = key !== tool;
   overlay.style.pointerEvents = ["crop", "text", "draw", "cut"].includes(tool) ? "auto" : "none";
@@ -314,29 +375,62 @@ $("#psRedo").addEventListener("click", redo);
 
 // Crop and turn
 const turn = (change) => { remember(); change(); state.doc.crop = null; state.ratio = 0; syncShapes(); render(); };
-$("#psRotL").addEventListener("click", () => turn(() => { state.doc.rotate = (state.doc.rotate + 3) % 4; }));
 $("#psRotR").addEventListener("click", () => turn(() => { state.doc.rotate = (state.doc.rotate + 1) % 4; }));
 $("#psFlipH").addEventListener("click", () => turn(() => { state.doc.flipH = !state.doc.flipH; }));
-$("#psFlipV").addEventListener("click", () => turn(() => { state.doc.flipV = !state.doc.flipV; }));
 $("#psCropReset").addEventListener("click", () => { remember(); Object.assign(state.doc, { rotate: 0, flipH: false, flipV: false, straighten: 0, crop: null }); state.ratio = 0; syncControls(); render(); });
 rememberFirst($("#psStraighten"));
-$("#psStraighten").addEventListener("input", (event) => { state.doc.straighten = Number(event.target.value); render(); });
-function setRatio(ratio) { remember(); state.ratio = ratio; state.doc.crop = ratio ? S.cropForRatio(state.W, state.H, state.doc, ratio) : null; syncRatioFields(); render(); }
-$$("#psShapes [data-ratio]").forEach((button) => button.addEventListener("click", () => { setRatio(Number(button.dataset.ratio)); syncShapes(button); }));
-function syncShapes(active) { $$("#psShapes [data-ratio]").forEach((button) => button.setAttribute("aria-pressed", String(active ? button === active : Number(button.dataset.ratio) === state.ratio))); }
-// A shape typed as two numbers (3 and 4, or 35 and 45).
-const typedRatio = () => { const w = Number($("#psRatioW").value), h = Number($("#psRatioH").value); return w > 0 && h > 0 ? w / h : 0; };
-for (const id of ["#psRatioW", "#psRatioH"]) $(id).addEventListener("change", () => { const ratio = typedRatio(); if (ratio) { setRatio(ratio); syncShapes(null); } });
+$("#psStraighten").addEventListener("input", (event) => { state.doc.straighten = Number(event.target.value); $("#psStraightenOut").textContent = `${event.target.value}°`; render(); });
+const SHAPES = [["free", "shapeFree", 0], ["square", "shapeSquare", 1], ["34", "shape34", 0.75], ["45", "shape45", 0.8], ["43", "shape43", 1.3333], ["169", "shape169", 1.7778]];
+function shapeLabel() {
+  const hit = SHAPES.find(([, , ratio]) => Math.abs(ratio - state.ratio) < 0.001);
+  $("#psShapeValue").textContent = hit ? T(hit[1]) : state.ratio ? T("shapeCustom") : T("shapeFree");
+}
+function setRatio(ratio) { remember(); state.doc.crop = ratio ? { ...S.cropForRatio(state.W, state.H, state.doc, ratio), ratio } : null; state.out.auto = ""; syncRatioFields(); shapeLabel(); render(); }
+$("#psShapeRow").addEventListener("click", () => openList(T("psShape"), [...SHAPES.map(([key, label]) => [T(label), key, ""]), [T("shapeCustomRow"), "custom", ""]], (SHAPES.find(([, , r]) => Math.abs(r - state.ratio) < 0.001) || ["custom"])[0], (key) => {
+  if (key === "custom") { $("#psOutW").focus(); return; }
+  setRatio(SHAPES.find(([k]) => k === key)[2]);
+}));
+const syncShapes = shapeLabel;
+// Typing a width and a height makes the picture exactly that shape and size.
+function typedSize(ids) {
+  const w = Number($(ids.w).value), h = Number($(ids.h).value);
+  if (!(w > 0 && h > 0)) return;
+  const out = S.outputSize(state.W, state.H, state.doc);
+  if (Math.abs(w / h - out.w / out.h) > 0.01) setRatio(w / h);
+  const now = S.outputSize(state.W, state.H, state.doc);
+  state.out.w = w; state.out.h = h; state.out.auto = `${now.w}x${now.h}`;
+  for (const [id, value] of [["#psOutW", w], ["#psOutH", h], ["#psExpW", w], ["#psExpH", h]]) $(id).value = value;
+}
+for (const pair of [{ w: "#psOutW", h: "#psOutH" }, { w: "#psExpW", h: "#psExpH" }]) for (const id of [pair.w, pair.h]) $(id).addEventListener("change", () => typedSize(pair));
 function syncRatioFields() {
   const out = S.outputSize(state.W, state.H, state.doc);
-  $("#psOutW").value = state.out.w = out.w; $("#psOutH").value = state.out.h = out.h;
+  for (const [id, value] of [["#psOutW", out.w], ["#psOutH", out.h], ["#psExpW", out.w], ["#psExpH", out.h]]) $(id).value = value;
+  state.out.w = out.w; state.out.h = out.h;
 }
 
 // Adjust
 const adjustInputs = () => $$("[data-adj]");
 adjustInputs().forEach((input) => {
   rememberFirst(input);
-  input.addEventListener("input", () => { state.doc.adjust[input.dataset.adj] = Number(input.value); render(); });
+  input.addEventListener("input", () => { state.doc.adjust[input.dataset.adj] = Number(input.value); writeOut(input); render(); });
+});
+function writeOut(input) { const out = $(`[data-out-for="${input.dataset.adj}"]`); if (out) out.textContent = (OUT[input.dataset.adj] || String)(Number(input.value)); }
+// Auto: stretch the tones so the darkest and lightest parts of the picture use the whole range.
+$("#psAuto").addEventListener("click", () => {
+  const side = Math.min(1, 200 / Math.max(state.W, state.H));
+  const tiny = make("canvas", { width: Math.max(1, Math.round(state.W * side)), height: Math.max(1, Math.round(state.H * side)) });
+  tiny.getContext("2d").drawImage(state.src, 0, 0, tiny.width, tiny.height);
+  const data = tiny.getContext("2d").getImageData(0, 0, tiny.width, tiny.height).data;
+  const counts = new Array(256).fill(0);
+  for (let i = 0; i < data.length; i += 4) counts[Math.round(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2])]++;
+  const total = data.length / 4;
+  let low = 0, high = 255, run = 0;
+  for (let i = 0; i < 256; i++) { run += counts[i]; if (run >= total * 0.01) { low = i; break; } }
+  run = 0;
+  for (let i = 255; i >= 0; i--) { run += counts[i]; if (run >= total * 0.01) { high = i; break; } }
+  remember();
+  state.doc.curve = high - low > 20 ? [[low, 0], [high, 255]] : [[0, 0], [255, 255]];
+  syncControls(); render();
 });
 $("#psAdjTabs").addEventListener("click", (event) => {
   const tab = event.target.closest("[data-adj-tab]");
@@ -414,7 +508,7 @@ function paintFilterThumbs() {
   });
 }
 rememberFirst($("#psStrength"));
-$("#psStrength").addEventListener("input", (event) => { state.doc.filter.strength = Number(event.target.value); render(); });
+$("#psStrength").addEventListener("input", (event) => { state.doc.filter.strength = Number(event.target.value); $("#psStrengthOut").textContent = `${event.target.value}%`; render(); });
 
 // Text
 function colorDots(host, pick, current) {
@@ -429,7 +523,7 @@ function syncText() {
   const item = selText();
   $("#psTextTools").hidden = !item;
   if (!item) return;
-  $("#psTextInput").value = item.text; $("#psFont").value = item.font; $("#psTextSize").value = Math.round(item.size * 100);
+  $("#psTextInput").value = item.text; $("#psFont").value = item.font; $("#psFontValue").textContent = $("#psFont").selectedOptions[0]?.textContent || item.font; $("#psTextSizeOut").textContent = Math.round(item.size * 300);
   $$("#psAlign [data-align]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.align === item.align)));
   $$("#psTextColors .studio-dot").forEach((d) => d.setAttribute("aria-pressed", String(d.getAttribute("aria-label") === item.color)));
 }
@@ -444,12 +538,18 @@ function editText(change) { const item = selText(); if (!item) return; change(it
 rememberFirst($("#psTextInput"));
 $("#psTextInput").addEventListener("input", (event) => editText((item) => { item.text = event.target.value || " "; }));
 $("#psFont").addEventListener("change", async (event) => { remember(); const font = event.target.value; try { await document.fonts.load(`16px "${font}"`, selText()?.text || "A"); } catch { /* the page's own fallback font is used */ } editText((item) => { item.font = font; }); });
-rememberFirst($("#psTextSize"));
-$("#psTextSize").addEventListener("input", (event) => editText((item) => { item.size = Number(event.target.value) / 100; }));
+// Size is shown as a number you step up and down (as in the mockup); 24 is the usual size for a name on a photo.
+function stepText(by) { const item = selText(); if (!item) return; remember(); item.size = Math.min(0.3, Math.max(0.02, Math.round(item.size * 300 + by) / 300)); $("#psTextSizeOut").textContent = Math.round(item.size * 300); render(); }
+$("#psTextSmaller").addEventListener("click", () => stepText(-2));
+$("#psTextBigger").addEventListener("click", () => stepText(2));
+$("#psFontRow").addEventListener("click", () => openList(T("psFont"), [...$("#psFont").options].map((o) => [o.textContent, o.value, ""]), $("#psFont").value, async (font) => { $("#psFont").value = font; $("#psFont").dispatchEvent(new Event("change")); }));
 $("#psAlign").addEventListener("click", (event) => { const b = event.target.closest("[data-align]"); if (!b) return; remember(); editText((item) => { item.align = b.dataset.align; }); syncText(); });
 $("#psTextDelete").addEventListener("click", () => deleteLayer());
 
 // Draw
+$("#psBrushSize").addEventListener("input", (event) => { $("#psBrushSizeOut").textContent = event.target.value; });
+$("#psOpacity").addEventListener("input", (event) => { $("#psOpacityOut").textContent = `${event.target.value}%`; });
+$("#psCutSize").addEventListener("input", (event) => { $("#psCutSizeOut").textContent = event.target.value; });
 $("#psBrushKind").addEventListener("click", (event) => { const b = event.target.closest("[data-brush]"); if (!b) return; state.brush = b.dataset.brush; $$("#psBrushKind [data-brush]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); });
 $("#psClearDraw").addEventListener("click", () => { const layer = selLayer(); if (layer.type !== "paint" || !layer.strokes.length) return; remember(); layer.strokes = []; render(); });
 
@@ -461,20 +561,45 @@ $("#psFind").addEventListener("click", async () => {
   try {
     cutStatus(T("psLoadingModel", { percent: 0 }));
     const matte = await window.SetBGetMatting.cutOut(state.src, (percent) => cutStatus(T("psLoadingModel", { percent })), () => cutStatus(T("psFinding")));
-    remember();
-    const layer = addLayer({ type: "cutout", nameKey: "lyPerson", matte: `M${state.doc.n}`, strokes: [] });
-    state.mattes[layer.matte] = matte;
-    cutStatus(T("psCutDone"));
-    syncControls(); render();
+    state.pending = { matte, invert: false, feather: Number($("#psFeather").value) };
+    $("#psCutOut").disabled = false;
+    cutStatus(T("psSelectedDone"));
+    startAnts(); overlayDraw();
   } catch (error) {
     console.error("Photo studio could not cut the person out:", error);
     cutStatus(T("psCutFail"));
   } finally { state.busy = false; $("#psFind").disabled = false; }
 });
+$("#psCutOut").addEventListener("click", () => {
+  const sel = state.pending;
+  if (!sel) return;
+  remember();
+  const layer = addLayer({ type: "cutout", nameKey: "lyPerson", matte: `M${state.doc.n}`, strokes: [], feather: sel.feather, invert: sel.invert });
+  state.mattes[layer.matte] = sel.matte;
+  state.pending = null;
+  $("#psCutOut").disabled = true;
+  cutStatus(T("psCutDone"));
+  syncControls(); render();
+});
+$("#psInvert").addEventListener("click", () => {
+  if (state.pending) { state.pending.invert = !state.pending.invert; overlayDraw(); return; }
+  const layer = cutLayer();
+  if (layer) { remember(); layer.invert = !layer.invert; render(); }
+});
+rememberFirst($("#psFeather"));
+$("#psFeather").addEventListener("input", (event) => {
+  const value = Number(event.target.value);
+  $("#psFeatherOut").textContent = `${value} px`;
+  if (state.pending) { state.pending.feather = value; return; }
+  const layer = cutLayer();
+  if (layer) { layer.feather = value; render(); }
+});
 $("#psLook").addEventListener("click", (event) => { const b = event.target.closest("[data-look]"); if (!b) return; remember(); layers()[0].look = b.dataset.look; layers()[0].visible = true; syncControls(); render(); });
 $("#psLookColor").addEventListener("change", (event) => { remember(); layers()[0].look = event.target.value; layers()[0].visible = true; syncControls(); render(); });
 $("#psCutBrush").addEventListener("click", (event) => { const b = event.target.closest("[data-cut]"); if (!b) return; state.cutBrush = b.dataset.cut; $$("#psCutBrush [data-cut]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); });
 function syncCut() {
+  const own = cutLayer();
+  if (own && !state.pending) { $("#psFeather").value = own.feather ?? 0; $("#psFeatherOut").textContent = `${own.feather ?? 0} px`; }
   const has = layers().some((layer) => layer.type === "cutout");
   $("#psCutTools").hidden = !has;
   const look = layers()[0].look;
@@ -484,10 +609,13 @@ function syncCut() {
 
 /* ---------- Layers ---------- */
 const ICON = { photo: "M3 17l5-4 4 3 3-2 6 4M3 4h18v16H3z", cutout: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM5 21c0-4 3-7 7-7s7 3 7 7", text: "M5 6V4h14v2M12 4v16M9 20h6", paint: "M4 20l1-4L16 5l3 3L8 19z" };
+const INK = { photo: "purple", cutout: "green", text: "blue", paint: "amber" };
+const GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"></path></svg>';
 function syncLayers() {
   const list = $("#psLayerList");
   const rows = [...layers()].reverse().map((layer) => {
     const row = make("div", { className: "studio-layer" });
+    row.dataset.id = layer.id;
     row.setAttribute("role", "listitem");
     row.setAttribute("aria-current", String(layer.id === state.sel));
     const eye = make("button", { type: "button", className: "studio-eye" });
@@ -495,29 +623,73 @@ function syncLayers() {
     eye.setAttribute("aria-label", T(layer.visible ? "psHide" : "psShow", { name: layerName(layer) }));
     eye.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
     eye.addEventListener("click", () => { remember(); layer.visible = !layer.visible; syncLayers(); render(); });
+    const thumb = make("span", { className: `studio-thumb ps-${INK[layer.type]}` });
+    thumb.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[layer.type]}"></path></svg>`;
     const pick = make("button", { type: "button", className: "studio-pick" });
-    pick.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[layer.type]}"></path></svg>`;
-    pick.append(make("span", { textContent: layerName(layer) }), make("small", { textContent: `${Math.round(layer.opacity * 100)}%` }));
+    pick.append(thumb, make("span", { className: "studio-name" }, [make("b", { textContent: layerName(layer) }), make("small", { textContent: `${Math.round(layer.opacity * 100)}%` })]));
     pick.addEventListener("click", () => { state.sel = layer.id; syncLayers(); syncText(); render(); });
     row.append(eye, pick);
+    // Every row has the handle; the picture's is dimmed, because it always stays at the bottom.
+    const grip = make("span", { className: `studio-grip${layer.type === "photo" ? " is-still" : ""}` });
+    grip.setAttribute("aria-label", T("psDrag"));
+    grip.innerHTML = GRIP;
+    if (layer.type !== "photo") grip.addEventListener("pointerdown", (event) => dragLayer(event, layer, row));
+    row.append(grip);
     return row;
   });
   list.replaceChildren(...rows);
-  const layer = selLayer(), index = S.layerIndex(layers(), layer.id);
+  const layer = selLayer();
   $("#psLayerOpacity").value = Math.round(layer.opacity * 100);
-  $$("#psBlend [data-blend]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.blend === layer.blend)));
+  $("#psLayerOpacityOut").textContent = `${Math.round(layer.opacity * 100)}%`;
+  $("#psBlendValue").textContent = T(`bm_${layer.blend}`);
   const isPhoto = layer.type === "photo";
-  $("#psLayerUp").disabled = isPhoto || index >= layers().length - 1;
-  $("#psLayerDown").disabled = isPhoto || index <= 1;
   $("#psLayerCopy").disabled = isPhoto;
+  // Merge puts this drawing into the drawing just below it.
+  const below = layers()[S.layerIndex(layers(), layer.id) - 1];
+  $("#psLayerMerge").disabled = !(layer.type === "paint" && below && below.type === "paint");
   $("#psLayerDelete").disabled = isPhoto;
 }
+// Drag a layer by its handle to a new place in the list (the top of the list is the top layer).
+function dragLayer(event, layer, row) {
+  event.preventDefault();
+  const handle = event.currentTarget;
+  handle.setPointerCapture(event.pointerId);
+  const rows = () => [...$$("#psLayerList .studio-layer")];
+  row.classList.add("is-dragging");
+  const startIndex = S.layerIndex(layers(), layer.id);
+  let target = startIndex;
+  const move = (e) => {
+    const list = rows();
+    const above = list.filter((item) => item !== row).findIndex((item) => e.clientY < item.getBoundingClientRect().top + item.getBoundingClientRect().height / 2);
+    const place = above < 0 ? list.length - 1 : above;           // position among the others, from the top
+    target = Math.max(1, layers().length - 1 - place);
+    row.style.transform = `translateY(${e.clientY - event.clientY}px)`;
+  };
+  const end = () => {
+    handle.removeEventListener("pointermove", move);
+    handle.removeEventListener("pointerup", end);
+    handle.removeEventListener("pointercancel", end);
+    row.classList.remove("is-dragging"); row.style.transform = "";
+    if (target !== startIndex) { remember(); let list = layers(); for (let i = startIndex; i !== target; i += Math.sign(target - startIndex)) list = S.layerMove(list, i, Math.sign(target - startIndex)); state.doc.layers = list; }
+    syncLayers(); render();
+  };
+  handle.addEventListener("pointermove", move);
+  handle.addEventListener("pointerup", end);
+  handle.addEventListener("pointercancel", end);
+}
 rememberFirst($("#psLayerOpacity"));
-$("#psLayerOpacity").addEventListener("input", (event) => { selLayer().opacity = Number(event.target.value) / 100; const small = $(".studio-layer[aria-current='true'] small"); if (small) small.textContent = `${Math.round(selLayer().opacity * 100)}%`; render(); });
-$("#psBlend").addEventListener("click", (event) => { const b = event.target.closest("[data-blend]"); if (!b) return; remember(); selLayer().blend = b.dataset.blend; syncLayers(); render(); });
-function moveSelected(delta) { remember(); state.doc.layers = S.layerMove(layers(), S.layerIndex(layers(), state.sel), delta); syncLayers(); render(); }
-$("#psLayerUp").addEventListener("click", () => moveSelected(1));
-$("#psLayerDown").addEventListener("click", () => moveSelected(-1));
+$("#psLayerOpacity").addEventListener("input", (event) => { selLayer().opacity = Number(event.target.value) / 100; $("#psLayerOpacityOut").textContent = `${event.target.value}%`; const small = $(".studio-layer[aria-current='true'] small"); if (small) small.textContent = `${event.target.value}%`; render(); });
+$("#psBlendRow").addEventListener("click", () => openList(T("psBlend"), S.BLENDS.map(([key]) => [T(`bm_${key}`), key, ""]), selLayer().blend, (key) => { remember(); selLayer().blend = key; syncLayers(); render(); }));
+$("#psLayerMerge").addEventListener("click", () => {
+  const index = S.layerIndex(layers(), state.sel), layer = layers()[index], below = layers()[index - 1];
+  if (!(layer && layer.type === "paint" && below && below.type === "paint")) return;
+  remember();
+  below.strokes = [...below.strokes, ...layer.strokes];
+  state.doc.layers = S.layerRemove(layers(), index);
+  state.sel = below.id;
+  syncLayers(); render();
+});
+$("#psLayerAdd").addEventListener("click", () => { remember(); addLayer({ type: "paint", nameKey: "lyDraw", strokes: [] }); syncLayers(); render(); });
 $("#psLayerCopy").addEventListener("click", () => {
   const index = S.layerIndex(layers(), state.sel);
   if (index < 1) return;
@@ -544,17 +716,21 @@ function syncControls() {
   $("#psStraighten").value = state.doc.straighten;
   $("#psStrength").value = state.doc.filter.strength;
   $$(".studio-filter").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.filter === state.doc.filter.id)));
+  adjustInputs().forEach(writeOut);
+  $("#psStraightenOut").textContent = `${state.doc.straighten}°`; $("#psStrengthOut").textContent = `${state.doc.filter.strength}%`;
   syncShapes(); syncRatioFields(); syncText(); syncLayers(); syncCut(); drawCurve();
 }
 
 /* ---------- Open and save ---------- */
 function syncExport() {
   const out = S.outputSize(state.W, state.H, state.doc);
-  if (!state.out.w || state.out.auto !== `${out.w}x${out.h}`) { $("#psOutW").value = state.out.w = out.w; $("#psOutH").value = state.out.h = out.h; state.out.auto = `${out.w}x${out.h}`; }
+  if (!state.out.w || state.out.auto !== `${out.w}x${out.h}`) { for (const [id, value] of [["#psOutW", out.w], ["#psOutH", out.h], ["#psExpW", out.w], ["#psExpH", out.h]]) $(id).value = value; state.out.w = out.w; state.out.h = out.h; state.out.auto = `${out.w}x${out.h}`; }
 }
-// Changing one side changes the other, so the shape of the picture is kept.
-$("#psOutW").addEventListener("input", () => { const out = S.outputSize(state.W, state.H, state.doc); const w = Number($("#psOutW").value); if (w > 0) $("#psOutH").value = state.out.h = Math.max(1, Math.round((w * out.h) / out.w)); state.out.w = w; });
-$("#psOutH").addEventListener("input", () => { const out = S.outputSize(state.W, state.H, state.doc); const h = Number($("#psOutH").value); if (h > 0) $("#psOutW").value = state.out.w = Math.max(1, Math.round((h * out.w) / out.h)); state.out.h = h; });
+// Changing one side changes the other while you type, so the shape of the picture is kept; typing both changes the shape (see typedSize).
+for (const [wid, hid] of [["#psOutW", "#psOutH"], ["#psExpW", "#psExpH"]]) {
+  $(wid).addEventListener("input", () => { const out = S.outputSize(state.W, state.H, state.doc); const w = Number($(wid).value); if (w > 0) $(hid).value = state.out.h = Math.max(1, Math.round((w * out.h) / out.w)); state.out.w = w; });
+  $(hid).addEventListener("input", () => { const out = S.outputSize(state.W, state.H, state.doc); const h = Number($(hid).value); if (h > 0) $(wid).value = state.out.w = Math.max(1, Math.round((h * out.w) / out.h)); state.out.h = h; });
+}
 $("#psFormat").addEventListener("click", (event) => { const b = event.target.closest("[data-type]"); if (!b) return; state.type = b.dataset.type; $$("#psFormat [data-type]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); resetResult(); });
 
 dropTarget($("#psFile").closest("label"), $("#psFile"), async ([file]) => {
@@ -564,13 +740,15 @@ dropTarget($("#psFile").closest("label"), $("#psFile"), async ([file]) => {
     const src = make("canvas", { width: Math.max(1, Math.round(image.naturalWidth * scale)), height: Math.max(1, Math.round(image.naturalHeight * scale)) });
     const c = src.getContext("2d"); c.imageSmoothingQuality = "high"; c.drawImage(image, 0, 0, src.width, src.height);
     URL.revokeObjectURL(url);
-    Object.assign(state, { file, src, W: src.width, H: src.height, doc: fresh(), past: [], future: [], sel: "L1", mattes: {}, cache: null, ratio: 0, out: { w: 0, h: 0 }, type: file.type === "image/png" ? "image/png" : "image/jpeg" });
+    Object.assign(state, { file, src, W: src.width, H: src.height, doc: fresh(), past: [], future: [], sel: "L1", mattes: {}, pending: null, cache: null, out: { w: 0, h: 0 }, type: file.type === "image/png" ? "image/png" : "image/jpeg" });
     $$("#psFormat [data-type]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.type === state.type)));
     $("#psEmpty").hidden = true;
     const info = $("#psInfo");
     info.textContent = `${file.name} · ${image.naturalWidth} × ${image.naturalHeight} px · ${kb(file.size)} KB · ${T("tapToChange")}`;
     info.hidden = false;
     $("#psStudio").hidden = false;
+    document.documentElement.classList.add("ps-editing");
+    if (window.SetBGetApp) { const run = $("#psRun"); run.dataset.t = "psSaveApp"; run.textContent = T("psSaveApp"); }
     buildFilters(); paintFilterThumbs(); colorDots($("#psTextColors"), (color) => { state.textColor = color; editText((item) => { item.color = color; }); }, () => state.textColor);
     colorDots($("#psBrushColors"), (color) => { state.brushColor = color; }, () => state.brushColor);
     syncControls(); buttons(); resetResult();
@@ -582,14 +760,14 @@ dropTarget($("#psFile").closest("label"), $("#psFile"), async ([file]) => {
   }
 });
 const toBlobAs = (canvas, type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality));
-$("#psRun").addEventListener("click", async () => {
-  if (!state.src || state.busy) return;
+async function exportPicture() {
+  if (!state.src || state.busy) return null;
   state.busy = true; $("#psRun").disabled = true; status(T("psWorking"));
   try {
     await new Promise((resolve) => setTimeout(resolve, 30));
     const comp = compose(1);
     const out = S.outputSize(state.W, state.H, state.doc);
-    const w = Math.max(16, Math.min(8000, Number($("#psOutW").value) || out.w)), h = Math.max(16, Math.min(8000, Number($("#psOutH").value) || out.h));
+    const w = Math.max(16, Math.min(8000, Number($("#psExpW").value) || out.w)), h = Math.max(16, Math.min(8000, Number($("#psExpH").value) || out.h));
     const keep = Number($("#psKeep").value);
     // A size limit needs a format that can be squeezed: a PNG becomes a JPG.
     if (keep > 0 && state.type === "image/png") { state.type = "image/jpeg"; $$("#psFormat [data-type]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.type === state.type))); }
@@ -598,23 +776,38 @@ $("#psRun").addEventListener("click", async () => {
     c.imageSmoothingQuality = "high";
     if (state.type !== "image/png") { c.fillStyle = "#ffffff"; c.fillRect(0, 0, w, h); }
     S.drawTransformed(c, comp, comp.width, comp.height, state.doc, w, h);
-    let blob, note = "";
+    let blob, title = "";
     if (keep > 0) {
       const result = await fitJpeg(canvas, { max: keep, type: state.type });
-      blob = result.blob; note = result.fits ? T("psFits", { kb: keep }) : T("psTooBig", { kb: keep });
-    } else blob = await toBlobAs(canvas, state.type, 0.92);
+      blob = result.blob; title = T(result.fits ? "psFitTitle" : "psTooBigTitle", { size: kb(blob.size), kb: keep });
+    } else { blob = await toBlobAs(canvas, state.type, 0.92); title = T("psSizeTitle", { size: kb(blob.size) }); }
     const ext = state.type === "image/png" ? "png" : state.type === "image/webp" ? "webp" : "jpg";
     const link = $("#psDownload");
     link.href = setUrl("photoStudio", blob);
     link.download = `${stem(state.file.name)}-edited.${ext}`;
     link.hidden = false;
     showImagePreview(link, link.href);
-    status(`${T("editorDone", { w, h, size: kb(blob.size) })} ${note}`.trim());
+    status(title, `${w} × ${h} px · ${ext.toUpperCase()}`);
+    return link;
   } catch (error) {
     console.error("Photo studio could not save:", error);
     status(T("imageFailed"));
+    return null;
   } finally { state.busy = false; $("#psRun").disabled = false; }
+}
+// In the app, Save and Share hand the finished file to the phone (Downloads, or the share sheet); on the website the Download link appears.
+$("#psRun").addEventListener("click", async () => { const link = await exportPicture(); if (link && window.SetBGetApp?.keep) window.SetBGetApp.keep(link, false); });
+$("#psShare").addEventListener("click", async () => {
+  const link = await exportPicture();
+  if (!link) return;
+  if (window.SetBGetApp?.keep) { window.SetBGetApp.keep(link, true); return; }
+  const blob = window.SetBGetToolKit.resultBlob("photoStudio");
+  const file = new File([blob], link.download, { type: blob.type });
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch { /* cancelled */ } }
 });
+// The editor's own top bar.
+$("#psClose").addEventListener("click", () => { if (history.length > 1) history.back(); else location.href = window.SetBGetToolList.url(""); });
+$("#psExportTop").addEventListener("click", () => setTool("export"));
 offerSave($("#psDownload"), "photoStudio", () => "photo");
 addEventListener("resize", () => { if (state.src) render(); });
 document.addEventListener("setbget:localechange", () => { $$(".studio-filter").forEach((button) => { button.querySelector("span").textContent = T(`flt_${button.dataset.filter}`); }); if (state.src) syncLayers(); });

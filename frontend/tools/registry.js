@@ -57,7 +57,7 @@
     {
       slug: "photo-studio", category: "image", uses: ["studio", "matting"],
       nameKey: "toolPhotoStudio", blurbKey: "toolPhotoStudioBlurb",
-      title: "Photo studio: crop, colours, curves, filters and text",
+      title: "Photo editor with layers, curves, filters and text",
       description: "Crop, turn, adjust colours with curves, add filters, text and drawings, and save at the size and KB you need. Free, and nothing is uploaded.",
       keywords: "photo editor online crop photo curves filters add text to photo draw on photo resize photo to kb lightroom photoshop lite edit photo free",
       icon: '<rect x="6" y="10" width="36" height="28" rx="3"></rect><circle cx="18" cy="21" r="4"></circle><path d="M6 34l10-8 8 6 8-7 10 8"></path><path d="M30 6l4 4M34 6l-4 4"></path>',

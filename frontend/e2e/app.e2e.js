@@ -431,14 +431,15 @@ test('Photo studio: tone, shape, turn, text, drawing, undo, and saving under a s
   const page = await open('/tools/photo-studio/', { mode: 'tools' });
   await studioPicture(page);
   assert.equal(await studioSize(page), '800 × 600 px');
-  // Shape: 3:4 as large as fits (the shapes are tabs, so this also checks no pill row is left).
+  // Shape: 3:4 as large as fits, chosen from the shape list.
+  await page.locator('#psShapeRow').click();
   await page.getByRole('button', { name: '3:4 form photo' }).click();
-  assert.equal(await studioSize(page, '450 × 600 px'), '450 × 600 px');
+  assert.equal(await studioSize(page, '3 : 4 · 450 × 600 px'), '3 : 4 · 450 × 600 px');
   // Turning swaps the shape and resets the frame.
   await page.locator('#psRotR').click();
   assert.equal(await studioSize(page, '600 × 800 px'), '600 × 800 px');
   await page.locator('#psUndo').click();
-  assert.equal(await studioSize(page, '450 × 600 px'), '450 × 600 px');
+  assert.equal(await studioSize(page, '3 : 4 · 450 × 600 px'), '3 : 4 · 450 × 600 px');
   // Light: more exposure makes the picture brighter, and undo takes it back exactly.
   await page.locator('[data-ps-tool="adjust"]').click();
   await page.waitForTimeout(300);
@@ -466,13 +467,12 @@ test('Photo studio: tone, shape, turn, text, drawing, undo, and saving under a s
   assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.layers.filter(l => l.type === 'paint').reduce((n, l) => n + l.strokes.length, 0)), 1);
   // Save under 12 KB, at 120 wide (the height follows). The source is a PNG, which a size limit turns into a JPG.
   await page.locator('[data-ps-tool="export"]').click();
-  await page.locator('#psOutW').fill('120');
-  await page.locator('#psOutW').dispatchEvent('input');
-  assert.equal(await page.locator('#psOutH').inputValue(), '160');
+  await page.locator('#psExpW').fill('120');
+  await page.locator('#psExpW').dispatchEvent('input');
+  assert.equal(await page.locator('#psExpH').inputValue(), '160');
   await page.locator('#psKeep').fill('12');
   await page.locator('#psRun').click();
   await page.waitForSelector('#psDownload:not([hidden])', { state: 'attached', timeout: 20000 });
-  await page.waitForSelector('.app-dock:visible');   // in the app, Save to phone and Share wait at the bottom
   const saved = await page.evaluate(() => { const blob = window.SetBGetToolKit.resultBlob('photoStudio'); return { size: blob.size, type: blob.type }; });
   assert.equal(saved.type, 'image/jpeg');
   assert.ok(saved.size <= 12 * 1024, `${saved.size} bytes`);
@@ -501,7 +501,7 @@ test('Photo studio: the tone curve moves a tone and a point can be removed', asy
   await page.context().close();
 });
 
-const layerNames = page => page.locator('.studio-pick span').allInnerTexts();
+const layerNames = page => page.locator('.studio-name b').allInnerTexts();
 test('Photo studio layers: text and drawings are layers that can be hidden, moved, copied, blended and removed', async () => {
   const page = await open('/tools/photo-studio/', { mode: 'tools' });
   await studioPicture(page);
@@ -519,11 +519,15 @@ test('Photo studio layers: text and drawings are layers that can be hidden, move
   await page.getByRole('button', { name: 'Hide Text' }).click();
   assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.layers.find(l => l.type === 'text').visible), false);
   await page.getByRole('button', { name: 'Show Text' }).click();
-  // Move the drawing down below the text.
-  await page.locator('#psLayerDown').click();
+  // Drag the drawing by its handle below the text.
+  const grip = await page.locator('.studio-layer').first().locator('.studio-grip').boundingBox();
+  const lower = await page.locator('.studio-layer').nth(1).boundingBox();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2); await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2, lower.y + lower.height - 6, { steps: 8 }); await page.mouse.up();
   assert.deepEqual(await layerNames(page), ['Text', 'Drawing', 'Photo']);
   // Opacity and blend belong to the chosen layer.
   await page.locator('#psLayerOpacity').evaluate(input => { input.value = 40; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.locator('#psBlendRow').click();
   await page.getByRole('button', { name: 'Darken' }).click();
   const chosen = await page.evaluate(() => { const s = window.SetBGetStudioState; const layer = s.doc.layers.find(l => l.id === s.sel); return [layer.type, layer.opacity, layer.blend]; });
   assert.deepEqual(chosen, ['paint', 0.4, 'multiply']);
@@ -556,7 +560,10 @@ test('Photo studio cut-out: the person goes on their own layer, the background c
   await page.locator('[data-ps-tool="cut"]').click();
   assert.equal(await page.locator('#psCutTools:visible').count(), 0, 'background choices appear after the person is found');
   await page.locator('#psFind').click();
-  await page.waitForSelector('#psCutTools:not([hidden])', { timeout: 150000 });
+  await page.waitForFunction(() => !document.querySelector('#psCutOut').disabled, null, { timeout: 150000 });
+  assert.equal(await page.locator('#psCutTools:visible').count(), 0, 'nothing is cut until Cut out is tapped');
+  await page.locator('#psCutOut').click();
+  await page.waitForSelector('#psCutTools:not([hidden])');
   await page.locator('[data-ps-tool="layers"]').click();
   assert.deepEqual(await layerNames(page), ['Person', 'Photo']);
   await page.locator('[data-ps-tool="cut"]').click();
@@ -586,5 +593,29 @@ test('Photo studio cut-out: the person goes on their own layer, the background c
   assert.ok(alpha.centre > 200, 'the person is kept');
   // Nothing about the photo left the phone.
   assert.ok(page.asked.every(url => url.startsWith(base) || url.startsWith('blob:') || url.startsWith('data:') || url.includes('127.0.0.1:9') || url.includes('vercel')));
+  await page.context().close();
+});
+
+test('Photo studio layers: two drawings can be merged into one', async () => {
+  const page = await open('/tools/photo-studio/', { mode: 'tools' });
+  await studioPicture(page);
+  await page.locator('[data-ps-tool="draw"]').click();
+  await page.waitForTimeout(300);
+  const box = await page.locator('#psOverlay').boundingBox();
+  const stroke = async (dx) => { await page.mouse.move(box.x + dx, box.y + 30); await page.mouse.down(); await page.mouse.move(box.x + dx + 40, box.y + 60, { steps: 4 }); await page.mouse.up(); };
+  await stroke(20);
+  await page.locator('[data-ps-tool="layers"]').click();
+  await page.locator('#psLayerAdd').click();
+  await page.locator('[data-ps-tool="draw"]').click();
+  await page.waitForTimeout(200);
+  await stroke(90);
+  await page.locator('[data-ps-tool="layers"]').click();
+  assert.deepEqual(await layerNames(page), ['Drawing 2', 'Drawing', 'Photo']);
+  assert.equal(await page.locator('#psLayerMerge').isDisabled(), false);
+  await page.locator('#psLayerMerge').click();
+  assert.deepEqual(await layerNames(page), ['Drawing', 'Photo']);
+  assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.layers.find(l => l.type === 'paint').strokes.length), 2);
+  await page.locator('#psUndo').click();
+  assert.deepEqual(await layerNames(page), ['Drawing 2', 'Drawing', 'Photo']);
   await page.context().close();
 });
