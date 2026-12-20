@@ -7,6 +7,7 @@ if (!App) return;
 /* ---------- Words ---------- */
 const WORDS = {
   en: {
+    newJobs: "New", closingSoon: "Closing soon", savedChip: "Saved", postedToday: "posted today", postedYesterday: "posted yesterday", postedAgo: "posted {n} days ago", filters: "Filters", saveJob: "Save job", unsaveJob: "Remove from saved", shareJob: "Share job", applyOfficial: "Apply on official site", trackJob: "Track my application", fold: "Show or hide",
     save: "Save to phone", share: "Share", savedIn: "Saved in Downloads: {name}", saveFailed: "The file could not be saved. Please try again.", updateApp: "To save files, please update the app.", update: "Update",
     today: "Today", jobs: "Jobs", tools: "Tools", practice: "Practice", more: "More", allTools: "All tools", myDocs: "My documents",
     back: "Back", alerts: "Alerts", profile: "Profile", search: "Search", menu: "App menu",
@@ -20,6 +21,7 @@ const WORDS = {
     all: "All", photos: "Photos", pdf: "PDF", office: "Word and Excel", other: "Other", openFile: "Open a file",
   },
   hi: {
+    newJobs: "नई", closingSoon: "जल्द बंद", savedChip: "सहेजी", postedToday: "आज डाली गई", postedYesterday: "कल डाली गई", postedAgo: "{n} दिन पहले डाली गई", filters: "फ़िल्टर", saveJob: "नौकरी सहेजें", unsaveJob: "सहेजी से हटाएँ", shareJob: "नौकरी शेयर करें", applyOfficial: "आधिकारिक साइट पर आवेदन करें", trackJob: "मेरा आवेदन ट्रैक करें", fold: "दिखाएँ या छिपाएँ",
     save: "फ़ोन में सेव करें", share: "शेयर", savedIn: "Downloads में सेव हुआ: {name}", saveFailed: "फ़ाइल सेव नहीं हुई। फिर से कोशिश करें।", updateApp: "फ़ाइल सेव करने के लिए ऐप अपडेट करें।", update: "अपडेट करें",
     today: "आज", jobs: "नौकरियाँ", tools: "टूल्स", practice: "अभ्यास", more: "और", allTools: "सभी टूल", myDocs: "मेरे दस्तावेज़",
     back: "वापस", alerts: "सूचनाएँ", profile: "प्रोफ़ाइल", search: "खोजें", menu: "ऐप मेन्यू",
@@ -33,6 +35,7 @@ const WORDS = {
     all: "सभी", photos: "फ़ोटो", pdf: "PDF", office: "Word और Excel", other: "अन्य", openFile: "फ़ाइल खोलें",
   },
   bn: {
+    newJobs: "নতুন", closingSoon: "শীঘ্রই শেষ", savedChip: "সেভ করা", postedToday: "আজ দেওয়া হয়েছে", postedYesterday: "গতকাল দেওয়া হয়েছে", postedAgo: "{n} দিন আগে দেওয়া হয়েছে", filters: "ফিল্টার", saveJob: "চাকরি সেভ করুন", unsaveJob: "সেভ থেকে সরান", shareJob: "চাকরি শেয়ার করুন", applyOfficial: "অফিসিয়াল সাইটে আবেদন করুন", trackJob: "আমার আবেদন ট্র্যাক করুন", fold: "দেখান বা লুকান",
     save: "ফোনে সেভ করুন", share: "শেয়ার", savedIn: "Downloads-এ সেভ হয়েছে: {name}", saveFailed: "ফাইল সেভ হয়নি। আবার চেষ্টা করুন।", updateApp: "ফাইল সেভ করতে অ্যাপ আপডেট করুন।", update: "আপডেট করুন",
     today: "আজ", jobs: "চাকরি", tools: "টুলস", practice: "অনুশীলন", more: "আরও", allTools: "সব টুল", myDocs: "আমার নথি",
     back: "ফিরে যান", alerts: "বিজ্ঞপ্তি", profile: "প্রোফাইল", search: "খুঁজুন", menu: "অ্যাপ মেনু",
@@ -74,6 +77,9 @@ const ICONS = {
   list: '<path d="M11 6h9M11 12h9M11 18h9M4 6l1.500 1.500L8 5M4 12l1.500 1.500L8 11M4 18l1.500 1.500L8 17"/>',
   download: '<path d="M12 4v11M7 11l5 5 5-5M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/>',
   language: '<path d="M4 6h9M8.500 4v2c0 4-2 7-5 8M6 9c0 2 3 4 6 5M12 20l4-9 4 9M13.500 17h5"/>',
+  filters: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/>',
+  bookmark: '<path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/>',
+  share: '<circle cx="6" cy="12" r="2.500"/><circle cx="17" cy="6" r="2.500"/><circle cx="17" cy="18" r="2.500"/><path d="M8.300 10.800l6.400-3.600M8.300 13.200l6.400 3.600"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 17h.01"/>',
 };
 const svg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.file}</svg>`;
@@ -181,9 +187,126 @@ function drawTop(here) {
   title.append(make("span", "", here.title));
   const actions = [];
   if (hub && view() === "home") actions.push(iconButton("search", w("search"), "blue", findTool));
+  if (path === "/jobs") actions.push(iconButton("search", w("search"), "blue", () => openFilters(true)), iconButton("filters", w("filters"), "green", () => openFilters(false)));
+  if (/^\/jobs\/[^/]+$/.test(path)) actions.push(...jobIcons());
   if (!toolsMenu && !here.parent && path !== "/jobs") actions.push(iconButton("bell", w("alerts"), "amber", "/notifications"), iconButton("user", w("profile"), "purple", "/dashboard"));
   top.classList.toggle("is-sub", Boolean(here.parent));
   top.replaceChildren(...(here.parent ? [iconButton("back", w("back"), "blue", () => goBack(here.parent))] : []), title, ...actions);
+}
+
+/* ---------- Jobs ---------- */
+const today = () => new Date(Date.now() + 19800000).toISOString().slice(0, 10); // India's date
+const inDays = (n) => new Date(Date.now() + 19800000 + n * 86400000).toISOString().slice(0, 10);
+function openFilters(focusSearch) {
+  const root = document.documentElement;
+  const open = focusSearch ? true : !root.classList.contains("app-filtering");
+  root.classList.toggle("app-filtering", open);
+  const form = document.querySelector(".public-filter-form");
+  if (!form) return;
+  const more = form.querySelector(".public-more-filters");
+  if (more && !focusSearch) more.open = open;
+  if (open) { form.scrollIntoView({ block: "start" }); if (focusSearch) form.querySelector('input[name="q"]')?.focus(); }
+}
+const kindChips = make("div", "app-chips app-jobkinds");
+function drawKinds2() {
+  const query = new URLSearchParams(location.search);
+  const now = query.get("sort") === "newest" ? "new" : query.get("deadlineBefore") ? "closing" : "all";
+  const go = (address) => () => location.assign(address);
+  const items = [["all", w("all"), "/jobs"], ["new", w("newJobs"), `/jobs?sort=newest&deadlineAfter=${today()}`], ["closing", w("closingSoon"), `/jobs?deadlineAfter=${today()}&deadlineBefore=${inDays(7)}`], ["saved", w("savedChip"), "/dashboard/saved"]];
+  kindChips.replaceChildren(...items.map(([key, text, address]) => {
+    const chip = make("button", "app-chip", text);
+    chip.type = "button";
+    chip.setAttribute("aria-pressed", String(key === now));
+    chip.addEventListener("click", go(address));
+    return chip;
+  }));
+}
+// "posted 2 days ago" on the cards of the New list, and the days left in red when it is nearly over.
+function markCards() {
+  const root = document.querySelector("#publicPageRoot");
+  if (!root) return;
+  const showPosted = new URLSearchParams(location.search).get("sort") === "newest";
+  for (const card of root.querySelectorAll(".public-job-card")) {
+    if (Number(card.dataset.left) < 5 && card.dataset.left !== undefined) card.classList.add("is-soon");
+    if (!showPosted || !card.dataset.posted || card.querySelector(".app-posted")) continue;
+    const days = Math.max(0, Math.round((Date.parse(today()) - Date.parse(String(card.dataset.posted).slice(0, 10))) / 86400000));
+    const text = days === 0 ? w("postedToday") : days === 1 ? w("postedYesterday") : w("postedAgo").replace("{n}", days);
+    const line = make("p", "app-posted", text);
+    const meta = card.querySelector(".public-card-meta");
+    if (meta) meta.before(line); else card.append(line);
+  }
+}
+// The job page keeps its own buttons for saving and sharing; the top bar presses them.
+const jobButton = (index) => document.querySelectorAll(".job-detail-user-actions > button, .job-detail-share")[index];
+function jobIcons() {
+  const saved = document.querySelector(".job-detail-user-actions > button:nth-child(2)")?.hidden === false;
+  const bookmark = iconButton("bookmark", w(saved ? "unsaveJob" : "saveJob"), "red", () => { const buttons = document.querySelectorAll(".job-detail-user-actions > button"); (saved ? buttons[1] : buttons[0])?.click(); setTimeout(() => place() && draw(), 400); });
+  if (saved) bookmark.classList.add("is-filled");
+  const share = iconButton("share", w("shareJob"), "green", () => document.querySelector(".job-detail-share")?.click());
+  return document.querySelector(".job-detail-user-actions") ? [bookmark, share] : [];
+}
+// Sections fold; the official apply button stays at the bottom.
+function shapeJob() {
+  const root = document.querySelector("#jobDetailRoot");
+  if (!root) return;
+  const sections = [...root.querySelectorAll(".job-detail-sections > section, .job-detail-sections > div")];
+  sections.forEach((item, index) => {
+    if (item.dataset.folds) return;
+    const head = item.querySelector(":scope > h2, :scope > h3, :scope > summary");
+    if (!head) return;
+    item.dataset.folds = "1";
+    head.tabIndex = 0;
+    head.setAttribute("role", "button");
+    const folded = index > 0;
+    item.classList.toggle("is-folded", folded);
+    head.setAttribute("aria-expanded", String(!folded));
+    const flip = () => { const now = item.classList.toggle("is-folded"); head.setAttribute("aria-expanded", String(!now)); };
+    head.addEventListener("click", flip);
+    head.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); flip(); } });
+  });
+  // The notice is one long document: each of its headings becomes a fold of its own.
+  const doc = root.querySelector(".job-article .job-document");
+  if (doc && !doc.dataset.folds) {
+    doc.dataset.folds = "1";
+    let fold = null;
+    for (const node of [...doc.children]) {
+      if (node.matches(".job-document-toc")) { node.hidden = true; continue; }
+      if (node.matches("h2")) {
+        fold = make("section", "app-fold" + (doc.querySelector(".app-fold") ? " is-folded" : ""));
+        node.before(fold);
+        fold.append(node);
+        node.tabIndex = 0;
+        node.setAttribute("role", "button");
+        node.setAttribute("aria-expanded", String(!fold.classList.contains("is-folded")));
+        const flip = () => { const now = fold.classList.toggle("is-folded"); node.setAttribute("aria-expanded", String(!now)); };
+        node.addEventListener("click", flip);
+        node.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); flip(); } });
+      } else if (fold) fold.append(node);
+    }
+  }
+  const apply = root.querySelector(".job-detail-actions a.is-primary");
+  if (apply && !document.querySelector(".app-apply")) {
+    const bar = make("div", "app-apply");
+    apply.addEventListener("click", () => {});
+    bar.append(apply);
+    document.body.append(bar);
+    document.documentElement.classList.add("app-applying");
+  }
+  // Save state changes the bookmark: draw the bar again once.
+  if (!root.dataset.drawn && document.querySelector(".job-detail-user-actions")) { root.dataset.drawn = "1"; draw(); }
+}
+function watchJobs() {
+  if (path === "/jobs") {
+    document.querySelector("main#publicPageRoot")?.before(kindChips);
+    drawKinds2();
+    new MutationObserver(markCards).observe(document.querySelector("#publicPageRoot"), { childList: true, subtree: true });
+    markCards();
+    addEventListener("pageshow", markCards);
+  }
+  if (/^\/jobs\/[^/]+$/.test(path)) {
+    new MutationObserver(shapeJob).observe(document.querySelector("#jobDetailRoot"), { childList: true, subtree: true });
+    shapeJob();
+  }
 }
 
 /* ---------- Bottom menu ---------- */
@@ -382,6 +505,7 @@ function draw() {
   drawDock();
   drawScreen();
   if (hub) drawKinds();
+  if (path === "/jobs") drawKinds2();
   // A new view starts at its top, not where the last one was.
   if (hub && shownView !== null && shownView !== view()) requestAnimationFrame(() => scrollTo(0, 0));
   shownView = view();
@@ -402,6 +526,7 @@ function start() {
   document.addEventListener("focusin", typing);
   document.addEventListener("focusout", () => setTimeout(typing, 50));
   if (openedTool()) watchResults();
+  watchJobs();
   // Page scripts may still be putting in the chosen language.
   document.addEventListener("DOMContentLoaded", draw, { once: true });
   addEventListener("load", () => { draw(); if (hub && location.hash) scrollTo(0, 0); }, { once: true });

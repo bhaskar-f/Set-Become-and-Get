@@ -291,6 +291,9 @@
     add(count, "strong", left !== null && left <= 1 ? "is-urgent" : "", left === null ? "—" : String(Math.max(left, 0)));
     add(count, "span", "", left === null ? "See the notice" : left < 0 ? "Closed" : left <= 0 ? "Last day" : left === 1 ? "day left" : "days left");
     if (left !== null && left >= 0 && left <= 1) add(stub, "span", "paper-stamp", "LAST CALL");
+    // The app shows "posted 2 days ago" from this (app-shell.js writes the words).
+    if (job.publishedAt || job.createdAt) card.dataset.posted = job.publishedAt || job.createdAt;
+    if (left !== null) card.dataset.left = String(left);
     const board = job.board?.name || job.boardName;
     if (board) add(card, "p", "notice-board", String(board).toUpperCase());
     link(card, `/jobs/${encodeURIComponent(job.slug || job._id)}`, job.title, "public-card-title");
@@ -324,6 +327,7 @@
     const form = add(results, "form", "public-filter-form");
     if (current.get("excludeJobId")) { const excluded = add(form, "input"); excluded.type = "hidden"; excluded.name = "excludeJobId"; excluded.value = current.get("excludeJobId"); }
     const field = (label, name, type = "search", value = "") => { const l = add(form, "label", "public-field"); add(l, "span", "", label); const input = add(l, "input"); input.name = name; input.type = type; input.value = value || ""; return input; };
+    if (current.get("sort") === "newest") { const sort = add(form, "input"); sort.type = "hidden"; sort.name = "sort"; sort.value = "newest"; }
     field(t("jobs.search"), "q", "search", current.get("q"));
     const searchInput = form.querySelector('input[name="q"]'); searchInput.placeholder = t("jobs.searchPlaceholder");
     const select = (label, name, options, value = "", allLabel = `All ${label.toLowerCase()}`) => { const l = add(form, "label", "public-field"); add(l, "span", "", label); const s = add(l, "select"); s.name = name; s.append(new Option(allLabel, "")); options.forEach(([text, key]) => s.append(new Option(text, key))); s.value = value || ""; return s; };
