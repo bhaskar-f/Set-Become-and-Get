@@ -1517,6 +1517,35 @@ test('tools home: a file comes first, only common jobs show, and the job site me
   await context.close();
 });
 
+test('job page: the files a notice asks for open the right tool with its sizes, and the tool leads back to the job', async () => {
+  const { context, page } = await watchedPage();
+  const job = { _id: 'a'.repeat(24), formatVersion: 2, title: 'Test Recruitment', slug: 'test-recruitment', organization: 'Test Board', status: 'PUBLISHED', applicationDeadline: '2099-01-01T00:00:00.000Z', posts: [], contentDocument: [],
+    uploads: [{ type: 'photo', name: 'Passport size photograph', widthPx: 220, heightPx: 250, minKb: 20, maxKb: 50, format: 'jpg' }, { type: 'signature', widthPx: 160, heightPx: 70, minKb: 10, maxKb: 20 }, { type: 'document', name: 'Marksheet', format: 'pdf', maxKb: 200 }] };
+  await page.route('http://127.0.0.1:9/api/**', (route) => {
+    const url = route.request().url();
+    const data = url.endsWith('/jobs/public/test-recruitment') ? job : url.endsWith('/jobs/public/no-sizes') ? { ...job, slug: 'no-sizes', uploads: undefined } : [];
+    route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': base, 'access-control-allow-credentials': 'true' }, body: JSON.stringify({ success: true, data }) });
+  });
+  await page.goto(`${base}/jobs/test-recruitment`);
+  await page.waitForSelector('.job-form-kit-open');
+  assert.equal(await page.locator('.job-form-kit li').count(), 3);
+  assert.match(await page.textContent('.job-form-kit'), /220 × 250 px · 20–50 KB · JPG/);
+  await Promise.all([page.waitForURL(/photo-resize/), page.click('.job-form-kit li:first-child .job-form-kit-open')]);
+  await upload(page, '#resizeFile', [await canaryPng(page)]);
+  await page.waitForFunction(() => !document.querySelector('#resizeOutput').hidden);
+  const kb = Number(await page.textContent('#resizeKb'));
+  assert.ok(kb >= 20 && kb <= 50, `photo should be 20–50 KB, got ${kb}`);
+  assert.deepEqual([await page.inputValue('#resizeWidth'), await page.inputValue('#resizeHeight')], ['220', '250']);
+  assert.equal(await page.textContent('.tool-crumbs a'), 'Back to the job');
+  await Promise.all([page.waitForURL(/\/jobs\/test-recruitment$/), page.click('.tool-crumbs a')]);
+  // A job without sizes says so and gives no made-up numbers.
+  await page.goto(`${base}/jobs/no-sizes`);
+  await page.waitForSelector('.job-form-kit-open');
+  assert.match(await page.textContent('.job-form-kit'), /not listed here yet/);
+  assert.equal(await page.getAttribute('.job-form-kit li:first-child a', 'href'), '/tools/photo-resize/?kind=photo&job=no-sizes');
+  await context.close();
+});
+
 test('Open a file: two pictures offer the tools that take several; a file no tool takes says so', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/open/`);

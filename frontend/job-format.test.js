@@ -118,3 +118,24 @@ test("gender and ex-servicemen rules", () => {
   assert.ok(exsm.checks.some((c) => c.includes("Ex-servicemen")));
   assert.equal(format.evaluatePost(post, { ...base, gender: "female" }).status, "not_eligible");
 });
+
+test("uploads: sizes from the notice are checked and open the right tool already set up", () => {
+  const withUploads = (uploads) => format.parseAnswer(answer.replace('"posts": [', `"uploads": ${JSON.stringify(uploads)}, "posts": [`), { today: new Date("2026-12-04") });
+  const good = withUploads([{ type: "photo", widthPx: 200, heightPx: 230, minKb: 20, maxKb: 50, format: "jpg" }]);
+  assert.deepEqual(good.errors, []);
+  assert.ok(!good.warnings.some((w) => w.includes("uploads")));
+  assert.ok(format.parseAnswer(answer).warnings.some((w) => w.includes("uploads")), "missing sizes are pointed out, not blocked");
+  const bad = withUploads([{ type: "selfie" }, { type: "photo", minKb: 60, maxKb: 50 }, { type: "photo", widthPx: "200" }]).errors.join(" ");
+  assert.match(bad, /type must be one of/); assert.match(bad, /minKb is above maxKb/); assert.match(bad, /widthPx must be a number/);
+
+  const href = (upload) => format.uploadTool(format.cleanUploads([upload])[0], "ssc-cgl-2026").href;
+  assert.equal(href({ type: "photo", widthPx: 200, heightPx: 230, minKb: 20, maxKb: 50 }), "/tools/photo-resize/?kind=photo&w=200&h=230&min=20&max=50&job=ssc-cgl-2026");
+  assert.equal(href({ type: "photo", widthCm: 3.5, heightCm: 4.5, maxKb: 50, nameAndDate: true }), "/tools/photo-name-date/?w=413&h=531&max=50&job=ssc-cgl-2026");
+  assert.equal(href({ type: "signature", widthCm: 4, heightCm: 2 }), "/tools/photo-resize/?kind=signature&w=472&h=236&dpi=300&job=ssc-cgl-2026");
+  assert.equal(href({ type: "document", format: "pdf", maxKb: 200 }), "/tools/compress-pdf/?max=200&job=ssc-cgl-2026");
+  assert.equal(href({ type: "document", format: "pdf" }), "/tools/merge-pdf/?job=ssc-cgl-2026");
+  assert.equal(format.uploadTool({ type: "photo" }, "../x").href, "/tools/photo-resize/?kind=photo", "an odd job address is left out");
+  assert.equal(format.uploadRule(format.cleanUploads([{ type: "photo", widthCm: 3.5, heightCm: 4.5, minKb: 20, maxKb: 50, format: "jpg" }])[0]), "3.5 × 4.5 cm · 20–50 KB · JPG");
+  assert.deepEqual(format.cleanUploads("x"), []);
+  for (const slug of ["photo-resize", "photo-name-date", "compress-pdf", "merge-pdf", "resize-image"]) assert.ok(require("./tools/registry.js").find(slug), slug);
+});

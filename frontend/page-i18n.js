@@ -852,6 +852,7 @@
   });
   // File tools: one page per tool, the hub and My documents.
   Object.assign(D.en, {
+    backToJob: "Back to the job",
     allTools: "All tools", relatedTools: "More tools",
     catImage: "Photos and images", catPdf: "PDF", catOther: "Dates and checks",
     toolPhotoResize: "Photo and signature", toolPhotoResizeBlurb: "Resize to the exam's exact size and KB range",
@@ -878,6 +879,7 @@
     privacyLink: "Read the privacy page",
   });
   Object.assign(D.hi, {
+    backToJob: "नौकरी पर वापस",
     allTools: "सभी टूल्स", relatedTools: "और टूल्स",
     catImage: "फ़ोटो और इमेज", catPdf: "PDF", catOther: "तारीख और जाँच",
     toolPhotoResize: "फ़ोटो और हस्ताक्षर", toolPhotoResizeBlurb: "परीक्षा के सही साइज़ और KB सीमा में बदलें",
@@ -904,6 +906,7 @@
     privacyLink: "प्राइवेसी पेज पढ़ें",
   });
   Object.assign(D.bn, {
+    backToJob: "চাকরির পাতায় ফিরুন",
     allTools: "সব টুলস", relatedTools: "আরও টুলস",
     catImage: "ছবি ও ইমেজ", catPdf: "PDF", catOther: "তারিখ ও যাচাই",
     toolPhotoResize: "ছবি ও স্বাক্ষর", toolPhotoResizeBlurb: "পরীক্ষার ঠিক মাপ ও KB সীমায় বদলান",

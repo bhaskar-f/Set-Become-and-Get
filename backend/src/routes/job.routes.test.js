@@ -94,3 +94,27 @@ test('Author GET /api/jobs/:id route returns the saved draft with its pasted ans
     Job.findOne = originalFindOne;
   }
 });
+
+test('Public GET /api/jobs/public/:id returns the form\'s upload sizes but not the rest of the pasted answer', async () => {
+  const uploads = [{ type: 'photo', widthPx: 200, heightPx: 230, minKb: 20, maxKb: 50 }];
+  const originalFindOne = Job.findOne;
+  const read = async (articleData) => {
+    Job.findOne = () => {
+      const result = { populate() { return result; }, then(resolve, reject) { return Promise.resolve({ _id: '6ac5cce76c94a66e65f7a55f', status: 'PUBLISHED', title: 'x', article: 'private', articleData }).then(resolve, reject); } };
+      return result;
+    };
+    let response;
+    const controller = actualJobRoute('get', '/public/:id').route.stack.at(-1).handle;
+    await controller({ params: { id: 'x' } }, { status() { return this; }, json(body) { response = body; } }, (error) => { throw error; });
+    return response.data;
+  };
+  try {
+    const data = await read({ title: 'x', uploads });
+    assert.deepEqual(data.uploads, uploads);
+    assert.equal(data.articleData, undefined);
+    assert.equal(data.article, undefined);
+    assert.equal('uploads' in await read({ uploads: 'bad' }), false);
+  } finally {
+    Job.findOne = originalFindOne;
+  }
+});

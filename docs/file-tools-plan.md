@@ -10,7 +10,9 @@ Status: **Batch A shipped** (PR #42), **Batch B shipped** (PR #43), **Batch C sh
 - Tools pages share `tools/header.html` and `tools/footer.html`: no Jobs, Typing or Communities links. Pages with
   `data-tools-app` on the body get the tools' own bottom menu on phones, with one link back to the main site.
 - The six common jobs are a judgement, not measured use. Change them when the visitor numbers say so.
-- Next: form kit for students on job pages, join near-duplicate tools, better results for the top tools.
+- Job pages now have "Get your files ready": the notice's photo, signature and document sizes (`uploads` in the job
+  format) open the matching tool already set up, with `?job=<slug>` giving a way back to the job.
+- Next: join near-duplicate tools, better results for the top tools.
 
 ## Batch D: what shipped, and where it differs from the plan below
 

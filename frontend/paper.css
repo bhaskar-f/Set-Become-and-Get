@@ -2642,3 +2642,12 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
   .tool-cards-compact .tool-card strong { font-size: 16px; overflow-wrap: anywhere; }
   .tool-cards-compact .tool-card > span { display: none; }
 }
+
+/* ---------- Job page: files the form asks for ---------- */
+body:not(.admin-shell) .job-form-kit-list { list-style: none; margin: 8px 0 14px; padding: 0; }
+body:not(.admin-shell) .job-form-kit-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--rule-soft); }
+body:not(.admin-shell) .job-form-kit-text { min-width: 0; }
+body:not(.admin-shell) .job-form-kit-text h3 { margin: 0; font-size: 18px; font-weight: 800; }
+body:not(.admin-shell) .job-form-kit-text p { margin: 2px 0 0; }
+body:not(.admin-shell) .job-form-kit-rule { font-weight: 600; }
+body:not(.admin-shell) .job-form-kit-open { flex: none; display: inline-flex; align-items: center; box-sizing: border-box; text-decoration: none; }
