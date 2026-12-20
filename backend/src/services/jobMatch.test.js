@@ -28,8 +28,17 @@ test('all India openings can match while unknown profile criteria remain explici
 });
 
 test('does not recommend closed or already tracked jobs', () => {
-  assert.equal(evaluateJobMatch({ ...base, applicationDeadline: new Date(Date.now() - 1000) }, user).level, 'CLOSED');
+  // Two days back is closed at any time of day; a job stays open through its last date in India.
+  assert.equal(evaluateJobMatch({ ...base, applicationDeadline: new Date(Date.now() - 2 * 86400000) }, user).level, 'CLOSED');
   assert.equal(evaluateJobMatch(base, user, { status: 'APPLIED' }).level, 'ALREADY_TRACKED');
+});
+
+test('recommends a job through its last date in India and closes it after', (t) => {
+  const job = { ...base, applicationDeadline: new Date('2026-07-15T00:00:00.000Z') };
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-07-15T23:59:59+05:30') });
+  assert.equal(evaluateJobMatch(job, user).level, 'POTENTIAL_MATCH');
+  t.mock.timers.setTime(new Date('2026-07-16T00:00:00+05:30').getTime());
+  assert.equal(evaluateJobMatch(job, user).level, 'CLOSED');
 });
 
 test('format v2 jobs are matched per post with the shared eligibility rules', () => {
