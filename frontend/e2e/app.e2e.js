@@ -332,3 +332,13 @@ test('An expired session is renewed once, even when several requests find it exp
   assert.equal(await page.locator('.app-card a.app-main').count(), 0, 'not shown as signed out');
   await page.context().close();
 });
+
+test('A job shows a placeholder card while it loads', async () => {
+  const page = await open('/jobs/job-0', { mode: 'student', before: context => context.route('http://127.0.0.1:9/api/jobs/public/**', () => {}) });
+  await page.waitForSelector('.app-top');
+  await page.waitForTimeout(600);
+  const box = await page.evaluate(() => { const root = document.querySelector('#jobDetailRoot'); const style = getComputedStyle(root, '::before'); return { shown: !root.hidden, height: style.height, content: style.content }; });
+  assert.equal(box.shown, true);
+  assert.equal(box.height, '170px');
+  await page.context().close();
+});
