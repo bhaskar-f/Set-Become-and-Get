@@ -292,3 +292,24 @@ test('The top bar stays put while scrolling, and Today and Alerts ask the API na
   assert.equal(late.asked.some(url => url.startsWith(`${base}/api/`)), false, 'never this site\'s own /api');
   await late.context().close();
 });
+
+test('Sign-in card: the button has words you can see; the website does not flash before the app screen', async () => {
+  const page = await open('/dashboard', { mode: 'student' });
+  const button = page.locator('.app-card a.app-main');
+  await button.waitFor();
+  const [color, background] = await button.evaluate(item => [getComputedStyle(item).color, getComputedStyle(item).backgroundColor]);
+  assert.notEqual(color, background, 'text and background must differ');
+  assert.equal(await button.innerText(), 'Sign in');
+  await page.context().close();
+  // The home page's own content must never be visible while the app's screen is still loading.
+  const context = await browser.newContext({ viewport: { width: 390, height: 800 }, userAgent: APP, isMobile: true, serviceWorkers: 'block' });
+  await context.route('**/app-shell.js*', async route => { await new Promise(resolve => setTimeout(resolve, 800)); await route.continue(); });
+  await context.addInitScript(() => localStorage.setItem('setbget_app_mode', 'student'));
+  const slow = await context.newPage();
+  await slow.goto(`${base}/`, { waitUntil: 'commit' });
+  await slow.waitForSelector('#home', { state: 'attached' });
+  assert.equal(await slow.evaluate(() => getComputedStyle(document.body).visibility), 'hidden');
+  await slow.waitForSelector('.app-top');
+  assert.equal(await slow.evaluate(() => getComputedStyle(document.body).visibility), 'visible');
+  await context.close();
+});

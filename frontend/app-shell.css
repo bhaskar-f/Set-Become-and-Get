@@ -228,3 +228,12 @@ a.app-main { display: grid; place-items: center; text-decoration: none; }
 .app-stat { box-sizing: border-box; display: flex; flex-direction: column; min-height: 66px; padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); color: var(--ink); text-decoration: none; }
 .app-stat strong { font: 700 22px/1.1 var(--font-heading); }
 .app-stat span { color: var(--pencil); font-size: 12px; }
+
+/* ---------- Fixes found on real phones ---------- */
+/* The website's link colour had made the button's words black on black. */
+html.app-shell body:not(#_) a.app-main { color: var(--desk); }
+html.app-shell body:not(#_) .app-main.is-plain { color: var(--ink); }
+/* "0 Last day" reads as just "Last day". */
+html.app-shell body:not(#_) .public-job-card.is-last .notice-count strong { display: none; }
+/* Long qualification lines stay short; the job page has them in full. */
+html.app-shell body:not(#_) .public-job-card .public-card-meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
