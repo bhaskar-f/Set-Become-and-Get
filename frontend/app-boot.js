@@ -22,6 +22,13 @@
     owns: (address) => address in SCREENS,
     setMode(next) { try { localStorage.setItem(KEY, next); } catch { /* storage unavailable */ } },
   };
+  // Keep the website's own first paint out of sight until the app screen is ready (app-shell.js lifts this; it also
+  // lifts it by itself after 2.5 seconds, so a slow or failed script never leaves a blank page).
+  root.classList.add("app-booting");
+  const hide = document.createElement("style");
+  hide.textContent = "html.app-booting body{visibility:hidden!important}";
+  document.head.append(hide);
+  setTimeout(() => root.classList.remove("app-booting"), 2500);
   const style = document.createElement("link");
   style.rel = "stylesheet";
   style.href = "/app-shell.css";

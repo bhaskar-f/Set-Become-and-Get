@@ -7,6 +7,7 @@ if (!App) return;
 /* ---------- Words ---------- */
 const WORDS = {
   en: {
+    tryAgain: "Try again",
     closing: "Closing soon", newCard: "New jobs", newSince: "{n} posted since yesterday", nothingNew: "Nothing new since yesterday", quick: "Quick start", formPhoto: "Form photo", mockShort: "Mock test", daysLeft: "{n} days left", lastDay: "Last day", unread: "Unread", markAll: "Mark all read", groupToday: "Today", groupEarlier: "Earlier", noAlerts: "No alerts yet.", needSignIn: "Sign in to see this.", signIn: "Sign in", signOut: "Sign out", counts: "Your jobs", newAlerts: "New alerts", aboutYou: "About you", account: "Account", education: "Education", prefs: "Job preferences", alertSettings: "Alert settings", loadFail: "Could not load. Check your connection.", noJobs: "No open jobs right now.",
     newJobs: "New", closingSoon: "Closing soon", savedChip: "Saved", postedToday: "posted today", postedYesterday: "posted yesterday", postedAgo: "posted {n} days ago", filters: "Filters", saveJob: "Save job", unsaveJob: "Remove from saved", shareJob: "Share job", applyOfficial: "Apply on official site", trackJob: "Track my application", fold: "Show or hide",
     save: "Save to phone", share: "Share", savedIn: "Saved in Downloads: {name}", saveFailed: "The file could not be saved. Please try again.", updateApp: "To save files, please update the app.", update: "Update",
@@ -22,6 +23,7 @@ const WORDS = {
     all: "All", photos: "Photos", pdf: "PDF", office: "Word and Excel", other: "Other", openFile: "Open a file",
   },
   hi: {
+    tryAgain: "फिर कोशिश करें",
     closing: "जल्द बंद", newCard: "नई नौकरियाँ", newSince: "कल से {n} नई", nothingNew: "कल से कुछ नया नहीं", quick: "जल्दी शुरू करें", formPhoto: "फ़ॉर्म की फ़ोटो", mockShort: "मॉक टेस्ट", daysLeft: "{n} दिन बाकी", lastDay: "आख़िरी दिन", unread: "अनपढ़ी", markAll: "सब पढ़ी हुई करें", groupToday: "आज", groupEarlier: "पहले", noAlerts: "अभी कोई सूचना नहीं।", needSignIn: "देखने के लिए साइन इन करें।", signIn: "साइन इन", signOut: "साइन आउट", counts: "आपकी नौकरियाँ", newAlerts: "नई सूचनाएँ", aboutYou: "आपके बारे में", account: "खाता", education: "शिक्षा", prefs: "नौकरी की पसंद", alertSettings: "सूचना सेटिंग", loadFail: "लोड नहीं हुआ। कनेक्शन जाँचें।", noJobs: "अभी कोई खुली नौकरी नहीं।",
     newJobs: "नई", closingSoon: "जल्द बंद", savedChip: "सहेजी", postedToday: "आज डाली गई", postedYesterday: "कल डाली गई", postedAgo: "{n} दिन पहले डाली गई", filters: "फ़िल्टर", saveJob: "नौकरी सहेजें", unsaveJob: "सहेजी से हटाएँ", shareJob: "नौकरी शेयर करें", applyOfficial: "आधिकारिक साइट पर आवेदन करें", trackJob: "मेरा आवेदन ट्रैक करें", fold: "दिखाएँ या छिपाएँ",
     save: "फ़ोन में सेव करें", share: "शेयर", savedIn: "Downloads में सेव हुआ: {name}", saveFailed: "फ़ाइल सेव नहीं हुई। फिर से कोशिश करें।", updateApp: "फ़ाइल सेव करने के लिए ऐप अपडेट करें।", update: "अपडेट करें",
@@ -37,6 +39,7 @@ const WORDS = {
     all: "सभी", photos: "फ़ोटो", pdf: "PDF", office: "Word और Excel", other: "अन्य", openFile: "फ़ाइल खोलें",
   },
   bn: {
+    tryAgain: "আবার চেষ্টা করুন",
     closing: "শীঘ্রই শেষ", newCard: "নতুন চাকরি", newSince: "গতকাল থেকে {n}টি নতুন", nothingNew: "গতকাল থেকে নতুন কিছু নেই", quick: "দ্রুত শুরু", formPhoto: "ফর্মের ছবি", mockShort: "মক টেস্ট", daysLeft: "{n} দিন বাকি", lastDay: "শেষ দিন", unread: "না-পড়া", markAll: "সব পড়া হয়েছে", groupToday: "আজ", groupEarlier: "আগে", noAlerts: "এখনও কোনো বিজ্ঞপ্তি নেই।", needSignIn: "দেখতে সাইন ইন করুন।", signIn: "সাইন ইন", signOut: "সাইন আউট", counts: "আপনার চাকরি", newAlerts: "নতুন বিজ্ঞপ্তি", aboutYou: "আপনার সম্পর্কে", account: "অ্যাকাউন্ট", education: "শিক্ষা", prefs: "চাকরির পছন্দ", alertSettings: "বিজ্ঞপ্তি সেটিংস", loadFail: "লোড হয়নি। সংযোগ দেখুন।", noJobs: "এখন কোনো খোলা চাকরি নেই।",
     newJobs: "নতুন", closingSoon: "শীঘ্রই শেষ", savedChip: "সেভ করা", postedToday: "আজ দেওয়া হয়েছে", postedYesterday: "গতকাল দেওয়া হয়েছে", postedAgo: "{n} দিন আগে দেওয়া হয়েছে", filters: "ফিল্টার", saveJob: "চাকরি সেভ করুন", unsaveJob: "সেভ থেকে সরান", shareJob: "চাকরি শেয়ার করুন", applyOfficial: "অফিসিয়াল সাইটে আবেদন করুন", trackJob: "আমার আবেদন ট্র্যাক করুন", fold: "দেখান বা লুকান",
     save: "ফোনে সেভ করুন", share: "শেয়ার", savedIn: "Downloads-এ সেভ হয়েছে: {name}", saveFailed: "ফাইল সেভ হয়নি। আবার চেষ্টা করুন।", updateApp: "ফাইল সেভ করতে অ্যাপ আপডেট করুন।", update: "আপডেট করুন",
@@ -232,6 +235,7 @@ function markCards() {
   const showPosted = new URLSearchParams(location.search).get("sort") === "newest";
   for (const card of root.querySelectorAll(".public-job-card")) {
     if (Number(card.dataset.left) < 5 && card.dataset.left !== undefined) card.classList.add("is-soon");
+    if (Number(card.dataset.left) <= 0 && card.dataset.left !== undefined) card.classList.add("is-last");
     if (!showPosted || !card.dataset.posted || card.querySelector(".app-posted")) continue;
     const days = Math.max(0, Math.round((Date.parse(today()) - Date.parse(String(card.dataset.posted).slice(0, 10))) / 86400000));
     const text = days === 0 ? w("postedToday") : days === 1 ? w("postedYesterday") : w("postedAgo").replace("{n}", days);
@@ -329,12 +333,13 @@ function drawMenu(here) {
 }
 
 /* ---------- Today, Alerts and Profile ---------- */
-const API = window.JPEDIA_CONFIG?.API_BASE_URL || `${location.origin}/api`;
+// Read when used: api-config.js may load after this file.
+const apiBase = () => window.JPEDIA_CONFIG?.API_BASE_URL || `${location.origin}/api`;
 async function call(address, options = {}) {
-  const ask = () => fetch(`${API}${address}`, { credentials: "include", ...options });
+  const ask = () => fetch(`${apiBase()}${address}`, { credentials: "include", ...options });
   let response = await ask();
   if (response.status === 401 && address !== "/auth/refresh") {
-    const again = await fetch(`${API}/auth/refresh`, { method: "POST", credentials: "include" }).catch(() => null);
+    const again = await fetch(`${apiBase()}/auth/refresh`, { method: "POST", credentials: "include" }).catch(() => null);
     if (again?.ok) response = await ask();
   }
   const result = await response.json().catch(() => ({}));
@@ -350,6 +355,12 @@ function card(...children) { const item = make("div", "app-card"); item.append(.
 function cardLink(href, ...children) { const item = make("a", "app-card app-card-link"); item.href = href; item.append(...children); return item; }
 const heading = (text) => make("h2", "app-h", text);
 function note(text, link) { const item = make("p", "app-note", text); if (link) { const a = make("a", "", link[0]); a.href = link[1]; item.append(" ", a); } return item; }
+function failed() {
+  const retry = make("button", "app-main", w("tryAgain"));
+  retry.type = "button";
+  retry.addEventListener("click", () => { todayData = null; alertItems = null; profileData = null; draw(); });
+  return card(make("strong", "", w("loadFail")), retry);
+}
 function signInCard(back) { const item = card(make("strong", "", w("needSignIn"))); const go = make("a", "app-main", w("signIn")); go.href = signInAddress(back); item.append(go); return item; }
 
 let unread = 0;
@@ -368,7 +379,7 @@ async function drawToday(into) {
   ]);
   const [closing, fresh] = await todayData;
   if (!closing && !fresh) todayData = null;
-  if (!closing && !fresh) { into.replaceChildren(note(w("loadFail"))); return; }
+  if (!closing && !fresh) { into.replaceChildren(failed()); return; }
   const parts = [];
   const job = closing?.[0];
   parts.push(heading(w("closing")));
@@ -403,7 +414,7 @@ let alertItems = null, alertFilter = "all";
 async function drawAlerts(into) {
   const load = async () => { alertItems = (await getData("/notifications?page=1&limit=40")) || []; };
   if (!alertItems) {
-    try { await load(); } catch (error) { into.replaceChildren(error.status === 401 ? signInCard("/notifications") : note(w("loadFail"))); return; }
+    try { await load(); } catch (error) { into.replaceChildren(error.status === 401 ? signInCard("/notifications") : failed()); return; }
   }
   const isNew = (item) => Boolean(item.user && !item.read);
   const chips = make("div", "app-chips");
@@ -442,7 +453,7 @@ async function drawAlerts(into) {
 
 async function drawProfile(into) {
   let user;
-  try { profileData ||= getData("/users/me"); user = (await profileData).user; } catch (error) { profileData = null; into.replaceChildren(error.status === 401 || !hint() ? signInCard("/dashboard") : note(w("loadFail"))); return; }
+  try { profileData ||= getData("/users/me"); user = (await profileData).user; } catch (error) { profileData = null; into.replaceChildren(error.status === 401 || !hint() ? signInCard("/dashboard") : failed()); return; }
   if (!user) { profileData = null; into.replaceChildren(signInCard("/dashboard")); return; }
   const day = indiaDay(Date.now());
   const [saved, count] = await Promise.all([getData("/saved-jobs?page=1&limit=100").catch(() => []), getData("/notifications/unread-count").catch(() => ({ count: 0 }))]);
@@ -522,7 +533,7 @@ function drawScreen() {
     shownScreen = name;
     const run = { today: drawToday, alerts: drawAlerts, profile: drawProfile }[name];
     const turn = ++screenTurn;
-    run(screen).catch(() => { if (turn === screenTurn) screen.replaceChildren(note(w("loadFail"))); });
+    run(screen).catch(() => { if (turn === screenTurn) screen.replaceChildren(failed()); });
   }
 }
 
@@ -664,6 +675,7 @@ function start() {
   document.body.append(menu);
   draw();
   if (!document.querySelector(".app-first")) ask();
+  requestAnimationFrame(() => document.documentElement.classList.remove("app-booting"));
   addEventListener("hashchange", draw);
   document.addEventListener("setbget:localechange", draw);
   App.redraw = draw;
