@@ -42,7 +42,7 @@ search.addEventListener("input", () => {
 function followHash() {
   if (location.hash !== "#allTools") return;
   all.open = true;
-  all.scrollIntoView();
+  if (!window.SetBGetApp) all.scrollIntoView(); // the app shows this list as a screen of its own
 }
 window.addEventListener("hashchange", followHash);
 document.addEventListener("click", (event) => { if (event.target.closest?.('a[href$="#allTools"]')) followHash(); });

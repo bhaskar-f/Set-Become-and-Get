@@ -1,0 +1,186 @@
+/*
+ * The app design (app-boot.js, app-shell.js) in a real browser with the app's user agent, and a check that a
+ * normal browser gets none of it. Production build and headers, as in tools.e2e.js.
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { chromium } = require('playwright-core');
+
+const root = path.join(__dirname, '..');
+const publicDir = path.join(root, 'public');
+const config = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
+const toRegex = source => new RegExp(`^${source.replace(/\./g, '\\.').replace(/\\\.\*/g, '.*').replace(/:(\w+)\*/g, '.*').replace(/:(\w+)/g, '[^/]+')}$`);
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
+const APP = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0.0.0 Mobile Safari/537.36 SetBecomeGetApp/2';
+let server, browser, base;
+
+function serve(req, res) {
+  const url = new URL(req.url, 'http://x');
+  let pathname = url.pathname;
+  const headers = {};
+  for (const rule of config.headers) {
+    if (!toRegex(rule.source).test(pathname) || (rule.has && !rule.has.every(condition => url.searchParams.has(condition.key)))) continue;
+    for (const { key, value } of rule.headers) headers[key] = value;
+  }
+  for (const rule of config.rewrites) if (toRegex(rule.source).test(pathname)) { pathname = rule.destination; break; }
+  if (pathname.endsWith('/')) pathname += 'index.html';
+  const file = path.join(publicDir, pathname);
+  if (!file.startsWith(publicDir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end('not found'); }
+  res.writeHead(200, { ...headers, 'content-type': MIME[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+}
+test.before(async () => {
+  const built = spawnSync(process.execPath, ['build.js'], { cwd: root, encoding: 'utf8', env: { ...process.env, VERCEL: '1', PUBLIC_API_BASE_URL: 'http://127.0.0.1:9/api' } });
+  assert.equal(built.status, 0, built.stderr);
+  server = http.createServer(serve);
+  await new Promise(resolve => server.listen(0, 'localhost', resolve));
+  base = `http://localhost:${server.address().port}`;
+  browser = await chromium.launch(process.env.E2E_EXECUTABLE ? { executablePath: process.env.E2E_EXECUTABLE, headless: true } : { channel: process.env.E2E_CHANNEL || 'chrome', headless: true });
+});
+test.after(async () => { await browser?.close(); server?.closeAllConnections?.(); server?.close(); });
+
+const START = { jobs: [], communities: [], notifications: [], boards: [], faqs: [], preparation: [], resources: [] };
+const nothing = address => (address === '/bootstrap' ? START : []);
+async function open(address, { app = true, mode, api = nothing, init } = {}) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block', ...(app ? { userAgent: APP, isMobile: true, hasTouch: true } : {}) });
+  await context.route('http://127.0.0.1:9/api/**', route => {
+    const url = new URL(route.request().url());
+    route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': base, 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: JSON.stringify({ success: true, data: api(url.pathname.slice(4) + url.search, route.request()) }) });
+  });
+  if (mode) await context.addInitScript(value => { if (!localStorage.getItem('setbget_app_mode')) localStorage.setItem('setbget_app_mode', value); }, mode);
+  if (init) await context.addInitScript(init);
+  const page = await context.newPage();
+  page.problems = [];
+  page.asked = [];
+  page.on('pageerror', error => page.problems.push(error.message));
+  page.on('console', message => { if (/Content Security Policy/i.test(message.text())) page.problems.push(message.text()); });
+  page.on('request', request => page.asked.push(request.url()));
+  await page.goto(`${base}${address}`);
+  return page;
+}
+const tabs = page => page.locator('.app-menu a').allInnerTexts().then(list => list.map(text => text.trim()));
+
+test('a normal browser gets the website with nothing of the app', async () => {
+  for (const address of ['/', '/tools/', '/tools/compress-pdf/', '/typing/']) {
+    const page = await open(address, { app: false });
+    await page.waitForLoadState('load');
+    assert.equal(await page.locator('.app-top, .app-menu, .app-first').count(), 0, address);
+    assert.equal(page.asked.some(url => url.includes('/app-shell.')), false, `${address} must not load the app design`);
+    assert.equal(await page.locator('.site-header:visible, .paper-page-header:visible').count(), 1, address);
+    await page.context().close();
+  }
+  const page = await open('/services/practice', { app: false });
+  await page.waitForURL(`${base}/services`);
+  await page.context().close();
+});
+
+test('the first question appears once, and each answer opens its own side', async () => {
+  const page = await open('/');
+  await page.getByRole('button', { name: /Work with files/ }).click();
+  await page.waitForURL(`${base}/tools/`);
+  assert.deepEqual(await tabs(page), ['Tools', 'All tools', 'My documents', 'More']);
+  // The choice is remembered: the start address goes straight to the tools.
+  await page.goto(`${base}/`);
+  await page.waitForURL(`${base}/tools/`);
+  // It can be changed in More.
+  await page.locator('.app-menu a').last().click();
+  await page.getByRole('button', { name: /Exams and jobs/ }).click();
+  await page.waitForURL(`${base}/`);
+  await page.waitForSelector('.app-menu');
+  assert.deepEqual(await tabs(page), ['Today', 'Jobs', 'Tools', 'Practice', 'More']);
+  assert.equal(await page.locator('.app-first').count(), 0);
+  assert.deepEqual(page.problems, []);
+  await page.context().close();
+});
+
+test('a sign-in link still opens the sign-in window for someone who only uses tools', async () => {
+  const page = await open('/?auth=login', { mode: 'tools' });
+  await page.waitForSelector('.auth-view');
+  assert.equal(new URL(page.url()).pathname, '/');
+  await page.context().close();
+});
+
+test('the tools home shows one view at a time, with search and kinds of tool', async () => {
+  const page = await open('/tools/', { mode: 'tools' });
+  await page.waitForSelector('#popular:visible');
+  assert.equal(await page.locator('#allTools, #myDocs, #offlinePack').filter({ visible: true }).count(), 0);
+  await page.getByRole('link', { name: 'All tools' }).last().click();
+  await page.waitForSelector('#toolSearch:visible');
+  assert.equal(await page.locator('#popular:visible').count(), 0);
+  assert.equal(await page.evaluate(() => scrollY), 0);
+  await page.locator('.app-kinds').getByRole('button', { name: 'PDF', exact: true }).click();
+  assert.deepEqual(await page.locator('#allTools > .tool-group:visible').evaluateAll(list => list.map(item => item.dataset.category)), ['pdf']);
+  await page.locator('.app-kinds').getByRole('button', { name: 'Other' }).click();
+  assert.ok(await page.locator('#allTools .tool-card:visible').count() > 0);
+  await page.locator('.app-menu a').nth(2).click();
+  await page.waitForSelector('#myDocs:visible');
+  await page.locator('.app-menu a').nth(3).click();
+  await page.getByRole('link', { name: /Use offline/ }).click();
+  await page.waitForSelector('#offlinePack:visible');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.deepEqual(page.problems, []);
+  await page.context().close();
+});
+
+test('every word of the frame changes with the language', async () => {
+  const page = await open('/services', { mode: 'student' });
+  await page.locator('.app-language').getByRole('button', { name: 'हिन्दी' }).click();
+  await page.waitForFunction(() => document.querySelector('.app-title').textContent === 'और');
+  assert.deepEqual(await tabs(page), ['आज', 'नौकरियाँ', 'टूल्स', 'अभ्यास', 'और']);
+  await page.context().close();
+});
+
+// Stands in for the Android part (SaveFilePlugin.java): it collects the pieces.
+const android = () => {
+  window.kept = [];
+  window.Capacitor = { isPluginAvailable: name => name === 'SaveFile', nativePromise: async (plugin, method, options) => {
+    window.kept.push([method, options]);
+    return { begin: { id: 'a' }, append: undefined, save: { saved: true, name: 'photo.jpg' }, share: undefined }[method];
+  } };
+};
+async function makeFile(page) {
+  const picture = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 600, height: 700 });
+    const paint = canvas.getContext('2d');
+    for (let x = 0; x < 600; x += 20) for (let y = 0; y < 700; y += 20) { paint.fillStyle = `hsl(${(x * 7 + y * 3) % 360} 60% 60%)`; paint.fillRect(x, y, 20, 20); }
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await page.setInputFiles('#resizeFile', { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(picture, 'base64') });
+  await page.waitForSelector('.app-dock:visible');
+}
+test('Save to phone hands the finished file to the Android app, whole', async () => {
+  const page = await open('/tools/photo-resize/', { mode: 'tools', init: android });
+  await makeFile(page);
+  assert.equal(await page.locator('.app-menu:visible').count(), 0);
+  await page.getByRole('button', { name: 'Save to phone' }).click();
+  await page.waitForSelector('.app-toast');
+  const kept = await page.evaluate(() => window.kept);
+  assert.deepEqual(kept.map(([method]) => method).filter((method, at, all) => method !== all[at - 1]), ['begin', 'append', 'save']);
+  assert.match(kept[0][1].name, /\.jpg$/);
+  assert.equal(kept[0][1].type, 'image/jpeg');
+  const bytes = Buffer.concat(kept.filter(([method]) => method === 'append').map(([, options]) => Buffer.from(options.data, 'base64')));
+  assert.deepEqual([...bytes.subarray(0, 2), ...bytes.subarray(-2)], [0xff, 0xd8, 0xff, 0xd9], 'a whole JPEG');
+  await page.getByRole('button', { name: 'Share' }).click();
+  await page.waitForFunction(() => window.kept.at(-1)[0] === 'share');
+  assert.deepEqual(page.problems, []);
+  await page.context().close();
+});
+test('on iPhone the share sheet takes the file; an old Android app is asked to update', async () => {
+  let page = await open('/tools/photo-resize/', { mode: 'tools', init: () => {
+    Object.defineProperty(navigator, 'canShare', { value: () => true });
+    Object.defineProperty(navigator, 'share', { value: async ({ files }) => { window.sharedName = files[0].name; } });
+  } });
+  await makeFile(page);
+  await page.getByRole('button', { name: 'Save to phone' }).click();
+  await page.waitForFunction(() => /\.jpg$/.test(window.sharedName || ''));
+  await page.context().close();
+  page = await open('/tools/photo-resize/', { mode: 'tools', init: () => { Object.defineProperty(navigator, 'canShare', { value: undefined }); } });
+  await makeFile(page);
+  await page.getByRole('button', { name: 'Save to phone' }).click();
+  await page.waitForSelector('.app-toast a[href="/app/"]');
+  await page.context().close();
+});

@@ -14,6 +14,7 @@ import java.util.List;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(SaveFilePlugin.class);
         super.onCreate(savedInstanceState);
         // The phone's Back button goes to the previous page, and leaves the app only from the first one.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {

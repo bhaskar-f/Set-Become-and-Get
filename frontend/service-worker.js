@@ -23,7 +23,7 @@ const SHELL_KEY = '/__app-shell';
 const TOOLS_CACHE = 'setbget-tools-v1';
 const TOOLS_PAGE_TIMEOUT_MS = 4000;
 const isToolsPage = pathname => pathname === '/tools' || pathname.startsWith('/tools/');
-const TOOLS_SHARED = ['/paper.css', '/page-i18n.js', '/paper-ui.js', '/api-config.js', '/analytics.js', '/logo.png', '/favicon.ico', '/site-links.json'];
+const TOOLS_SHARED = ['/paper.css', '/page-i18n.js', '/paper-ui.js', '/api-config.js', '/analytics.js', '/logo.png', '/favicon.ico', '/site-links.json', '/app-boot.js', '/app-shell.js', '/app-shell.css'];
 const isToolsFile = pathname => (isToolsPage(pathname) && /\.[a-z0-9]+$/i.test(pathname)) || pathname.startsWith('/fonts/') || TOOLS_SHARED.includes(pathname);
 
 self.addEventListener('install', event => {

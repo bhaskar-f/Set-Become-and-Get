@@ -61,6 +61,8 @@ function setUrl(key, blob) {
   return url;
 }
 const resultBlob = (key) => results.get(key)?.blob || null;
+// The app saves a finished file itself (app-shell.js), starting from its link.
+const blobAt = (url) => [...results.values()].find((item) => item.url === url)?.blob || null;
 function loadImage(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -418,7 +420,7 @@ function registerOffline() {
 
 window.SetBGetToolKit = {
   T, $, $$, kb, toBlob, make, debounce,
-  loadPdfLibrary, loadPdfJs, setUrl, resultBlob, loadImage,
+  loadPdfLibrary, loadPdfJs, setUrl, resultBlob, blobAt, loadImage,
   previewBox, clearPreview, showImagePreview, showPdfPreview,
   dropTarget, offerSave, pickDocuments, accepts, docKindLabel, handOffFiles, fileMatches,
   param, textParam, dateParam,

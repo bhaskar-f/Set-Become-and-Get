@@ -35,7 +35,7 @@ esbuild.buildSync({
     'process.env.NODE_ENV': JSON.stringify(process.env.VERCEL === '1' ? 'production' : 'development'),
   },
 });
-for (const name of ['index.html', 'style.css', 'paper.css', 'script.js', 'admin.js', 'public-pages.js', 'job-details.js', 'board-details.js', 'job-content.js', 'job-format.js', 'daily-format.js', 'mock-format.js', 'youtube-video.js', 'i18n.js', 'offline-connectivity.js', 'daily-learning.js', 'daily-learning.css', 'paper-ui.js', 'page-i18n.js', 'data.json', 'logo.png'])
+for (const name of ['index.html', 'style.css', 'paper.css', 'script.js', 'admin.js', 'public-pages.js', 'job-details.js', 'board-details.js', 'job-content.js', 'job-format.js', 'daily-format.js', 'mock-format.js', 'youtube-video.js', 'i18n.js', 'offline-connectivity.js', 'daily-learning.js', 'daily-learning.css', 'paper-ui.js', 'page-i18n.js', 'app-boot.js', 'app-shell.js', 'app-shell.css', 'data.json', 'logo.png'])
   fs.copyFileSync(path.join(root, name), path.join(output, name));
 fs.cpSync(path.join(root, 'locales'), path.join(output, 'locales'), { recursive: true });
 for (const name of ['favicon.ico', 'favicon-16x16.png', 'favicon-32x32.png', 'favicon-48x48.png', 'favicon-192x192.png', 'favicon-512x512.png'])
@@ -134,14 +134,22 @@ for (const name of ['pdf.min.mjs', 'pdf.worker.min.mjs'])
 // Give each stylesheet and script an address that changes with its contents. Browsers can then keep
 // it for a year without asking again, and every release is still picked up at once.
 const versionedAsset = new Map();
+const versioned = (asset) => {
+  if (!versionedAsset.has(asset))
+    versionedAsset.set(asset, require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(output, asset))).digest('hex').slice(0, 10));
+  return `${asset}?v=${versionedAsset.get(asset)}`;
+};
+// app-boot.js loads the app design's two files, so it names their addresses with their own versions.
+{
+  const bootPath = path.join(output, 'app-boot.js');
+  fs.writeFileSync(bootPath, fs.readFileSync(bootPath, 'utf8').replace(/"(\/app-shell\.(?:css|js))"/g, (match, asset) => `"${versioned(asset)}"`));
+}
 const keepAddress = new Set(['/analytics.js', '/offline-connectivity.js', '/api-config.js']);
 for (const page of ['index.html', ...toolPages, path.join('typing', 'index.html')]) {
   const pagePath = path.join(output, page);
   const html = fs.readFileSync(pagePath, 'utf8').replace(/(href|src)="(\/[\w./-]+\.(?:css|js))"/g, (match, attribute, asset) => {
     if (keepAddress.has(asset) || !fs.existsSync(path.join(output, asset))) return match;
-    if (!versionedAsset.has(asset))
-      versionedAsset.set(asset, require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(output, asset))).digest('hex').slice(0, 10));
-    return `${attribute}="${asset}?v=${versionedAsset.get(asset)}"`;
+    return `${attribute}="${versioned(asset)}"`;
   });
   // Open the connection to the API while the page is still loading. Tools pages never talk to the API.
   fs.writeFileSync(pagePath, html.includes('data-local-only') ? html : html.replace('<head>', `<head>\n    <link rel="preconnect" href="${parsed.origin}" crossorigin="use-credentials" />`));

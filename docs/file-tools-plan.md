@@ -613,3 +613,23 @@ Not built: face blur and upscale (need a model each), OCR inside Edit PDF text, 
 3. **Self-host fonts site-wide** (recommended) vs only on tools pages.
 4. **"My documents" in Batch A** vs after Batch D. Recommended: Batch A, because the per-job kit and
    most tools reuse it.
+
+## App design: "coloured pencil" (December 2026)
+
+Only inside the Android and iPhone app (user agent `SetBecomeGetApp`); the website is unchanged. The app is a shell
+around setbget.in, so this ships with the website and needs no app release, except Save to phone on Android.
+
+- `app-boot.js` (first script of every page except the exam and Number Rush) adds `app-shell`, and loads
+  `app-shell.css` and `app-shell.js` (build gives them versioned addresses; the service worker keeps all three).
+- `app-shell.js` draws the top bar (title with a double pencil line, Back on sub-pages), the bottom menu with
+  coloured icons, the first question ("Prepare for exams and jobs" / "Work with files"), More and Practice.
+  The choice is `setbget_app_mode` (`student` or `tools`) in localStorage; tools users start at `/tools/`, and
+  have a four-tab menu (Tools, All tools, My documents, More). Changed any time in More.
+- The tools home shows one view at a time from the address hash (`#allTools`, `#myDocs`, `#offlinePack`, `#more`).
+- A finished file: Save to phone and Share replace the menu. Android: `SaveFilePlugin.java` (pieces in, then Downloads
+  through MediaStore, or the share sheet through FileProvider). iPhone: the share sheet ("Save to Files").
+  Needs a new Android build; an older app is asked to update. iPhone Info.plist has `NSPhotoLibraryAddUsageDescription`.
+- Tests: `app-shell.test.js` (texts in three languages, files, Java part) and `e2e/app.e2e.js`.
+- Done: frame, first question, tools side, More, Practice, every tool page (checked at 390 px, no sideways scroll).
+  Next: Jobs (New and Closing soon chips) and the job page, Today (New jobs shortcut), Alerts, Profile.
+- Not tried on a real phone yet, nor Save to phone on a real Android (the plugin cannot be built here).
