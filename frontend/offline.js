@@ -2,6 +2,11 @@
 // reachability and then redirects to Number Rush (no internet), reloads (recovered) or reports
 // that Set Become Get itself is unavailable. This script only renders the state.
 (function () {
+  // In the app, someone who only uses the file tools starts at them, with or without internet.
+  try {
+    if (location.pathname === '/' && !location.search && navigator.userAgent.includes('SetBecomeGetApp') && localStorage.getItem('setbget_app_mode') === 'tools' && typeof caches !== 'undefined')
+      caches.match('/tools/').then(kept => { if (kept) location.replace('/tools/'); }).catch(() => {});
+  } catch { /* storage unavailable */ }
   const $ = id => document.getElementById(id);
   $('retry').addEventListener('click', () => location.reload());
   const conn = window.SetBGetConnectivity;

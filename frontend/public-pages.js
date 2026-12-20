@@ -16,6 +16,9 @@
   const routePaths = ["/jobs", "/communities", "/notifications", "/faqs", "/dashboard", "/dashboard/saved", "/dashboard/applications", "/dashboard/notifications", "/profile", "/settings", "/services", "/services/preparation", "/services/eligibility", "/services/tracker", "/boards", "/privacy", "/terms", "/about", "/contact"];
   const isCommunityDetail = path.startsWith("/communities/");
   const userWorkspaceRoute = path === "/dashboard" || path.startsWith("/dashboard/") || path === "/profile" || path === "/settings";
+  // The app draws More and Practice itself (app-shell.js). The website has no Practice page; Services covers it.
+  if (window.SetBGetApp?.screen) return;
+  if (path === "/services/practice") { location.replace("/services"); return; }
   if (!root || (!routePaths.includes(path) && !path.startsWith("/dashboard/") && !isCommunityDetail)) return;
   if (["/jobs", "/boards", "/services/preparation"].includes(path))
     document.addEventListener("setbget:localechange", () => location.reload());

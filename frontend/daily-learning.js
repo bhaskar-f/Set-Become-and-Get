@@ -221,7 +221,7 @@
       root.querySelector('[data-daily-date]').textContent = data.isToday === false && shown ? `${data.date === yesterday ? 'Yesterday' : 'Latest'} · ${shown}` : shown;
       mountDeck(host);
       if (pendingOpen) { pendingOpen = false; openDailyLearning(); }
-      else if (!shownThisVisit() && !location.search && document.querySelector('#modalBackdrop')?.hidden !== false) {
+      else if (!window.SetBGetApp && !shownThisVisit() && !location.search && document.querySelector('#modalBackdrop')?.hidden !== false) {
         markShown();
         // Never cover a screen the visitor opened in the meantime (for example sign in).
         setTimeout(() => { if (document.querySelector('#modalBackdrop')?.hidden !== false) openDailyLearning(); }, 600);
