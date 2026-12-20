@@ -1602,6 +1602,13 @@
     mxNote: "ফাইলগুলো দেখানো ক্রমে জোড়া হয়। শুরুতে শূন্য থাকা রোল নম্বর টেক্সটই থাকে। পুরনো .xls ফাইল এখানে খোলে না; আগে .xlsx হিসেবে সেভ করুন।",
   });
   Object.assign(D.en, {
+    psCut: "Cut out", psLayers: "Layers", psFindPerson: "Find the person", psCutHint: "The person is found on your phone and put on their own layer. The first time, a small model (about 25 MB) is saved on your phone.",
+    bgOriginal: "Original", psBackground: "Background", psOwnColour: "Or pick your own colour", psRefine: "Touch up the edge", psRemoveBrush: "Remove", psKeepBrush: "Bring back",
+    psRefineHint: "Paint on the picture to remove leftover background or bring back a part that was cut away.", psBlendAria: "Blend",
+    bmNormal: "Normal", bmMultiply: "Darken", bmScreen: "Lighten", bmOverlay: "Contrast", bmSoft: "Soft light",
+    psUp: "Move up", psDown: "Move down", psDuplicate: "Duplicate", psDeleteLayer: "Delete layer", psHide: "Hide {name}", psShow: "Show {name}",
+    psLoadingModel: "Getting the cut-out model… {percent}%", psFinding: "Finding the person…", psCutDone: "Done. The person is on their own layer. Choose a background below.", psCutFail: "The cut-out could not run on this device.",
+    lyPhoto: "Photo", lyPerson: "Person", lyText: "Text", lyDraw: "Drawing",
     toolPhotoStudio: "Photo studio", toolPhotoStudioBlurb: "Crop, colours, curves, filters, text and drawing", tabStudio: "Studio",
     psUndo: "Undo", psRedo: "Redo", psViewAria: "Picture being edited", psTools: "Tools", psCrop: "Crop", psAdjust: "Adjust", psFilters: "Filters", psText: "Text", psDraw: "Draw", psSave: "Save",
     psShape: "Shape", shapeFree: "Free", shapeSquare: "Square", shape34: "3:4 form photo", psRatioW: "Or type a shape: width", psRatioH: "height", psStraighten: "Straighten",
@@ -1623,6 +1630,13 @@
     vwNote: "Nothing is uploaded. To change a PDF, use Edit PDF text or Edit a PDF.",
   });
   Object.assign(D.hi, {
+    psCut: "कट-आउट", psLayers: "लेयर", psFindPerson: "व्यक्ति को खोजें", psCutHint: "व्यक्ति आपके फ़ोन पर ही खोजा जाता है और अलग लेयर में रखा जाता है। पहली बार एक छोटा मॉडल (लगभग 25 MB) फ़ोन में सेव होता है।",
+    bgOriginal: "मूल", psBackground: "बैकग्राउंड", psOwnColour: "या अपना रंग चुनें", psRefine: "किनारा ठीक करें", psRemoveBrush: "हटाएँ", psKeepBrush: "वापस लाएँ",
+    psRefineHint: "बचा हुआ बैकग्राउंड हटाने या कटा हुआ हिस्सा वापस लाने के लिए फ़ोटो पर ब्रश चलाएँ।", psBlendAria: "मिश्रण",
+    bmNormal: "सामान्य", bmMultiply: "गहरा", bmScreen: "हल्का", bmOverlay: "कंट्रास्ट", bmSoft: "नरम रोशनी",
+    psUp: "ऊपर करें", psDown: "नीचे करें", psDuplicate: "नकल बनाएँ", psDeleteLayer: "लेयर हटाएँ", psHide: "{name} छिपाएँ", psShow: "{name} दिखाएँ",
+    psLoadingModel: "कट-आउट मॉडल आ रहा है… {percent}%", psFinding: "व्यक्ति को खोजा जा रहा है…", psCutDone: "हो गया। व्यक्ति अपनी लेयर में है। नीचे से बैकग्राउंड चुनें।", psCutFail: "इस फ़ोन पर कट-आउट नहीं चल सका।",
+    lyPhoto: "फ़ोटो", lyPerson: "व्यक्ति", lyText: "टेक्स्ट", lyDraw: "ड्राइंग",
     toolPhotoStudio: "फ़ोटो स्टूडियो", toolPhotoStudioBlurb: "क्रॉप, रंग, कर्व, फ़िल्टर, टेक्स्ट और ड्राइंग", tabStudio: "स्टूडियो",
     psUndo: "पीछे", psRedo: "आगे", psViewAria: "संपादित हो रही फ़ोटो", psTools: "औज़ार", psCrop: "क्रॉप", psAdjust: "सुधारें", psFilters: "फ़िल्टर", psText: "टेक्स्ट", psDraw: "बनाएँ", psSave: "सेव",
     psShape: "आकार", shapeFree: "खुला", shapeSquare: "चौकोर", shape34: "3:4 फ़ॉर्म फ़ोटो", psRatioW: "या आकार लिखें: चौड़ाई", psRatioH: "ऊँचाई", psStraighten: "सीधा करें",
@@ -1644,6 +1658,13 @@
     vwNote: "कुछ भी अपलोड नहीं होता। PDF बदलने के लिए \"PDF का टेक्स्ट बदलें\" या \"PDF में टेक्स्ट जोड़ें\" इस्तेमाल करें।",
   });
   Object.assign(D.bn, {
+    psCut: "কাট-আউট", psLayers: "লেয়ার", psFindPerson: "ব্যক্তিকে খুঁজুন", psCutHint: "ব্যক্তিকে আপনার ফোনেই খোঁজা হয় এবং আলাদা লেয়ারে রাখা হয়। প্রথমবার একটি ছোট মডেল (প্রায় 25 MB) ফোনে সেভ হয়।",
+    bgOriginal: "আসল", psBackground: "ব্যাকগ্রাউন্ড", psOwnColour: "বা নিজের রং বেছে নিন", psRefine: "কিনারা ঠিক করুন", psRemoveBrush: "সরান", psKeepBrush: "ফিরিয়ে আনুন",
+    psRefineHint: "বাকি ব্যাকগ্রাউন্ড সরাতে বা কেটে যাওয়া অংশ ফেরাতে ছবির উপর ব্রাশ করুন।", psBlendAria: "মিশ্রণ",
+    bmNormal: "সাধারণ", bmMultiply: "গাঢ়", bmScreen: "হালকা", bmOverlay: "কনট্রাস্ট", bmSoft: "নরম আলো",
+    psUp: "উপরে তুলুন", psDown: "নিচে নামান", psDuplicate: "কপি করুন", psDeleteLayer: "লেয়ার মুছুন", psHide: "{name} লুকান", psShow: "{name} দেখান",
+    psLoadingModel: "কাট-আউট মডেল আনা হচ্ছে… {percent}%", psFinding: "ব্যক্তিকে খোঁজা হচ্ছে…", psCutDone: "হয়ে গেছে। ব্যক্তি নিজের লেয়ারে আছেন। নিচ থেকে ব্যাকগ্রাউন্ড বেছে নিন।", psCutFail: "এই ফোনে কাট-আউট চালানো গেল না।",
+    lyPhoto: "ছবি", lyPerson: "ব্যক্তি", lyText: "লেখা", lyDraw: "আঁকা",
     toolPhotoStudio: "ফটো স্টুডিও", toolPhotoStudioBlurb: "ক্রপ, রং, কার্ভ, ফিল্টার, লেখা ও আঁকা", tabStudio: "স্টুডিও",
     psUndo: "পিছনে", psRedo: "এগিয়ে", psViewAria: "সম্পাদনা হচ্ছে যে ছবি", psTools: "সরঞ্জাম", psCrop: "ক্রপ", psAdjust: "ঠিক করুন", psFilters: "ফিল্টার", psText: "লেখা", psDraw: "আঁকুন", psSave: "সেভ",
     psShape: "আকার", shapeFree: "যেমন খুশি", shapeSquare: "চৌকো", shape34: "3:4 ফর্মের ছবি", psRatioW: "বা আকার লিখুন: চওড়া", psRatioH: "উচ্চতা", psStraighten: "সোজা করুন",

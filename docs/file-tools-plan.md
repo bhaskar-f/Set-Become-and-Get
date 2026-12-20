@@ -648,5 +648,6 @@ Undo and Redo are exact and saving works from the original, not from the screen.
 - Stage 1 (done): crop to a shape (list or typed width:height) or free, turn, flip, straighten; Light, Colour, Detail and Curves; seven filters with strength;
   text with Hindi and Bengali fonts; brush and eraser; save as JPG, PNG or WEBP at a chosen size and an optional "keep under KB".
 - Engine: `tools/core/studio.js` (plain functions, tested in `studio.test.js`). Tool: `tools/modules/photo-studio.js`. Browser tests in `e2e/app.e2e.js`.
-- Next stages: a layers panel; subject selection and cut-out (the background model already ships for Photo background); retouch (heal, clone, blur, dodge).
+- Stage 2 (done): layers. Text, drawings and a cut-out person are layers: hide, reorder, copy, delete, opacity, blend (Normal, Darken, Lighten, Contrast, Soft light). "Cut out" finds the person with the same on-device model as Photo background (now shared in `tools/core/matting.js`), puts them on their own layer, lets you change what is behind them (original, white, blue, grey, your colour, transparent) and touch up the edge with Remove / Bring back brushes.
+- Next stage: retouch (heal, clone, blur, dodge) and a lasso/shape selection.
 - The old Photo editor, Crop and rotate, Watermark and Blur faces stay until the studio does what they do.

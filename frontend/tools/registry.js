@@ -55,7 +55,7 @@
       icon: '<path d="M14 6v28h28M6 14h28v28"></path>',
     },
     {
-      slug: "photo-studio", category: "image", uses: ["studio"],
+      slug: "photo-studio", category: "image", uses: ["studio", "matting"],
       nameKey: "toolPhotoStudio", blurbKey: "toolPhotoStudioBlurb",
       title: "Photo studio: crop, colours, curves, filters and text",
       description: "Crop, turn, adjust colours with curves, add filters, text and drawings, and save at the size and KB you need. Free, and nothing is uploaded.",
@@ -95,7 +95,7 @@
       icon: '<rect x="12" y="4" width="24" height="24" rx="2"></rect><circle cx="24" cy="13" r="4"></circle><path d="M17 24c2-3 12-3 14 0"></path><rect x="8" y="32" width="32" height="12" rx="2"></rect><path d="M13 40c3-4 5-4 6-1s3 2 5-1 4-2 7 0"></path>',
     },
     {
-      slug: "photo-background", category: "image",
+      slug: "photo-background", category: "image", uses: ["matting"],
       nameKey: "toolBg", blurbKey: "toolBgBlurb",
       title: "Change photo background to white or blue, free",
       description: "Cut the person out and put a plain white, blue or grey background behind them, for passport, ID and exam form photos. Free, and your photo never leaves your device.",

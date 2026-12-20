@@ -24,6 +24,8 @@
             <button type="button" data-ps-tool="filters" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="10" r="5"></circle><circle cx="15" cy="10" r="5"></circle><circle cx="12" cy="15" r="5"></circle></svg><span data-t="psFilters">Filters</span></button>
             <button type="button" data-ps-tool="text" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6"></path></svg><span data-t="psText">Text</span></button>
             <button type="button" data-ps-tool="draw" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"></path></svg><span data-t="psDraw">Draw</span></button>
+            <button type="button" data-ps-tool="cut" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4"></circle><path d="M5 21c0-4 3-7 7-7s7 3 7 7"></path><path d="M3 3h3M18 3h3M3 3v3M21 3v3" stroke-dasharray="1 2"></path></svg><span data-t="psCut">Cut out</span></button>
+            <button type="button" data-ps-tool="layers" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"></path></svg><span data-t="psLayers">Layers</span></button>
             <button type="button" data-ps-tool="export" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"></path></svg><span data-t="psSave">Save</span></button>
           </div>
           </div>
@@ -115,6 +117,45 @@
               <label class="tool-field"><span data-t="psOpacity">Opacity</span><input id="psOpacity" type="range" min="10" max="100" value="100" /></label>
               <div class="studio-colors" id="psBrushColors" role="group" data-t-aria="psColor" aria-label="Colour"></div>
               <button type="button" class="tool-chip" id="psClearDraw" data-t="psClearDraw">Clear drawing</button>
+            </div>
+            <div id="psCutBox" hidden>
+              <button type="button" class="tool-action" id="psFind" data-t="psFindPerson">Find the person</button>
+              <p class="tool-note" id="psCutStatus" aria-live="polite" data-t="psCutHint">The person is found on your phone and put on their own layer. The first time, a small model (about 25 MB) is saved on your phone.</p>
+              <div id="psCutTools" hidden>
+                <div class="tool-chips" id="psLook" role="group" data-t-aria="psBackground" aria-label="Background">
+                  <button type="button" class="tool-chip" data-look="photo" aria-pressed="true" data-t="bgOriginal">Original</button>
+                  <button type="button" class="tool-chip" data-look="#ffffff" aria-pressed="false" data-t="bgWhite">White</button>
+                  <button type="button" class="tool-chip" data-look="#cfe3f7" aria-pressed="false" data-t="bgBlue">Light blue</button>
+                  <button type="button" class="tool-chip" data-look="#e5e5e5" aria-pressed="false" data-t="bgGrey">Light grey</button>
+                  <button type="button" class="tool-chip" data-look="clear" aria-pressed="false" data-t="bgClear">Transparent</button>
+                </div>
+                <label class="tool-field"><span data-t="psOwnColour">Or pick your own colour</span><input id="psLookColor" type="color" value="#ffffff" /></label>
+                <div class="tool-chips" id="psCutBrush" role="group" data-t-aria="psRefine" aria-label="Touch up the edge">
+                  <button type="button" class="tool-chip" data-cut="erase" aria-pressed="true" data-t="psRemoveBrush">Remove</button>
+                  <button type="button" class="tool-chip" data-cut="keep" aria-pressed="false" data-t="psKeepBrush">Bring back</button>
+                </div>
+                <label class="tool-field"><span data-t="psBrushSize">Brush size</span><input id="psCutSize" type="range" min="1" max="40" value="10" /></label>
+                <p class="tool-note" data-t="psRefineHint">Paint on the picture to remove leftover background or bring back a part that was cut away.</p>
+              </div>
+            </div>
+            <div id="psLayersBox" hidden>
+              <div class="studio-layers" id="psLayerList" role="list"></div>
+              <div id="psLayerTools">
+                <label class="tool-field"><span data-t="psOpacity">Opacity</span><input id="psLayerOpacity" type="range" min="0" max="100" value="100" /></label>
+                <div class="tool-chips" id="psBlend" role="group" data-t-aria="psBlendAria" aria-label="Blend">
+                  <button type="button" class="tool-chip" data-blend="normal" aria-pressed="true" data-t="bmNormal">Normal</button>
+                  <button type="button" class="tool-chip" data-blend="multiply" aria-pressed="false" data-t="bmMultiply">Darken</button>
+                  <button type="button" class="tool-chip" data-blend="screen" aria-pressed="false" data-t="bmScreen">Lighten</button>
+                  <button type="button" class="tool-chip" data-blend="overlay" aria-pressed="false" data-t="bmOverlay">Contrast</button>
+                  <button type="button" class="tool-chip" data-blend="soft" aria-pressed="false" data-t="bmSoft">Soft light</button>
+                </div>
+                <div class="studio-actions">
+                  <button type="button" class="tool-chip" id="psLayerUp" data-t="psUp">Move up</button>
+                  <button type="button" class="tool-chip" id="psLayerDown" data-t="psDown">Move down</button>
+                  <button type="button" class="tool-chip" id="psLayerCopy" data-t="psDuplicate">Duplicate</button>
+                  <button type="button" class="tool-chip" id="psLayerDelete" data-t="psDeleteLayer">Delete layer</button>
+                </div>
+              </div>
             </div>
             <div id="psExportBox" hidden>
               <div class="tool-chips" id="psFormat" role="group" data-t-aria="psFormat" aria-label="Format">

@@ -172,7 +172,31 @@
     return { x: (turned.w - w) / 2 / turned.w, y: (turned.h - h) / 2 / turned.h, w: w / turned.w, h: h / turned.h };
   }
 
-  const api = { DEFAULT_ADJUST, ADJUST_KEYS, isNeutral, curveLut, isIdentityCurve, applyAdjust, sharpen, FILTERS, filterById, combine, turnedSize, straightenZoom, cropRect, outputSize, drawTransformed, toSource, cropForRatio };
+  /* ---------- Layers ---------- */
+  // The picture is always the bottom layer. The rest sit above it, in order. Every change returns a new list.
+  const BLENDS = [["normal", "source-over"], ["multiply", "multiply"], ["screen", "screen"], ["overlay", "overlay"], ["soft", "soft-light"]];
+  const blendOp = (name) => (BLENDS.find(([key]) => key === name) || BLENDS[0])[1];
+  const nextLayerId = (doc) => { doc.n = (doc.n || 0) + 1; return `L${doc.n}`; };
+  // Moves one step up (delta 1) or down (delta -1). The picture stays at the bottom; nothing goes below it.
+  function layerMove(layers, index, delta) {
+    const to = index + delta;
+    if (index < 1 || to < 1 || to >= layers.length) return layers.slice();
+    const out = layers.slice();
+    [out[index], out[to]] = [out[to], out[index]];
+    return out;
+  }
+  function layerRemove(layers, index) { return index < 1 ? layers.slice() : layers.filter((_, i) => i !== index); }
+  // A copy sits just above the original. The picture itself cannot be copied (use a cut-out for that).
+  function layerDuplicate(layers, index, id) {
+    if (index < 1 || !layers[index]) return layers.slice();
+    const copy = { ...JSON.parse(JSON.stringify(layers[index])), id, copyOf: layers[index].id };
+    const out = layers.slice();
+    out.splice(index + 1, 0, copy);
+    return out;
+  }
+  const layerIndex = (layers, id) => layers.findIndex((layer) => layer.id === id);
+
+  const api = { BLENDS, blendOp, nextLayerId, layerMove, layerRemove, layerDuplicate, layerIndex, DEFAULT_ADJUST, ADJUST_KEYS, isNeutral, curveLut, isIdentityCurve, applyAdjust, sharpen, FILTERS, filterById, combine, turnedSize, straightenZoom, cropRect, outputSize, drawTransformed, toSource, cropForRatio };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.SetBGetStudio = api;
 })(typeof window !== "undefined" ? window : globalThis);

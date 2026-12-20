@@ -458,12 +458,12 @@ test('Photo studio: tone, shape, turn, text, drawing, undo, and saving under a s
   await page.locator('[data-ps-tool="text"]').click();
   await page.locator('#psAddText').click();
   await page.locator('#psTextInput').fill('Asha Roy');
-  assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.texts[0].text), 'Asha Roy');
+  assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.layers.find(l => l.type === 'text').text), 'Asha Roy');
   await page.locator('[data-ps-tool="draw"]').click();
   await page.waitForTimeout(300);
   const box = await page.locator('#psOverlay').boundingBox();
   await page.mouse.move(box.x + 40, box.y + 40); await page.mouse.down(); await page.mouse.move(box.x + 120, box.y + 90, { steps: 6 }); await page.mouse.up();
-  assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.strokes.length), 1);
+  assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.layers.filter(l => l.type === 'paint').reduce((n, l) => n + l.strokes.length, 0)), 1);
   // Save under 12 KB, at 120 wide (the height follows). The source is a PNG, which a size limit turns into a JPG.
   await page.locator('[data-ps-tool="export"]').click();
   await page.locator('#psOutW').fill('120');
@@ -498,5 +498,93 @@ test('Photo studio: the tone curve moves a tone and a point can be removed', asy
   const at = { x: box.x + box.width / 2, y: box.y + box.height / 4 };
   await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.move(box.x + box.width + 60, at.y, { steps: 5 }); await page.mouse.up();
   assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.curve.length), 2);
+  await page.context().close();
+});
+
+const layerNames = page => page.locator('.studio-pick span').allInnerTexts();
+test('Photo studio layers: text and drawings are layers that can be hidden, moved, copied, blended and removed', async () => {
+  const page = await open('/tools/photo-studio/', { mode: 'tools' });
+  await studioPicture(page);
+  await page.locator('[data-ps-tool="text"]').click();
+  await page.locator('#psAddText').click();
+  await page.locator('#psTextInput').fill('Asha');
+  await page.locator('[data-ps-tool="draw"]').click();
+  await page.waitForTimeout(300);
+  const box = await page.locator('#psOverlay').boundingBox();
+  await page.mouse.move(box.x + 30, box.y + 30); await page.mouse.down(); await page.mouse.move(box.x + 90, box.y + 70, { steps: 5 }); await page.mouse.up();
+  await page.locator('[data-ps-tool="layers"]').click();
+  assert.deepEqual(await layerNames(page), ['Drawing', 'Text', 'Photo'], 'newest on top, the picture at the bottom');
+  assert.equal(await page.locator('#psLayerDelete').isDisabled(), false);
+  // Hide the text layer: it is gone from the drawn picture but stays in the list.
+  await page.getByRole('button', { name: 'Hide Text' }).click();
+  assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.layers.find(l => l.type === 'text').visible), false);
+  await page.getByRole('button', { name: 'Show Text' }).click();
+  // Move the drawing down below the text.
+  await page.locator('#psLayerDown').click();
+  assert.deepEqual(await layerNames(page), ['Text', 'Drawing', 'Photo']);
+  // Opacity and blend belong to the chosen layer.
+  await page.locator('#psLayerOpacity').evaluate(input => { input.value = 40; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.getByRole('button', { name: 'Darken' }).click();
+  const chosen = await page.evaluate(() => { const s = window.SetBGetStudioState; const layer = s.doc.layers.find(l => l.id === s.sel); return [layer.type, layer.opacity, layer.blend]; });
+  assert.deepEqual(chosen, ['paint', 0.4, 'multiply']);
+  // Copy, then delete the copy; the picture cannot be deleted or copied.
+  await page.locator('#psLayerCopy').click();
+  assert.deepEqual(await layerNames(page), ['Text', 'Drawing 2', 'Drawing', 'Photo']);
+  await page.locator('#psLayerDelete').click();
+  assert.deepEqual(await layerNames(page), ['Text', 'Drawing', 'Photo']);
+  await page.locator('.studio-pick').last().click();
+  assert.equal(await page.locator('#psLayerDelete').isDisabled(), true);
+  assert.equal(await page.locator('#psLayerCopy').isDisabled(), true);
+  // Undo walks back through the changes.
+  for (let i = 0; i < 3; i++) await page.locator('#psUndo').click();
+  assert.deepEqual(await layerNames(page), ['Text', 'Drawing', 'Photo'].slice(0, 3));
+  assert.deepEqual(page.problems.filter(text => !/Failed to load resource|va\.vercel/.test(text)), []);
+  await page.context().close();
+});
+test('Photo studio cut-out: the person goes on their own layer, the background can change, and a transparent PNG is saved', async () => {
+  const page = await open('/tools/photo-studio/', { mode: 'tools' });
+  const base64 = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 400, height: 520 });
+    const c = canvas.getContext('2d');
+    c.fillStyle = '#b03030'; c.fillRect(0, 0, 400, 520);
+    c.fillStyle = '#e0b090'; c.beginPath(); c.ellipse(200, 190, 85, 110, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#233a6b'; c.beginPath(); c.moveTo(40, 520); c.quadraticCurveTo(200, 270, 360, 520); c.fill();
+    return canvas.toDataURL('image/jpeg', 0.92).split(',')[1];
+  });
+  await page.setInputFiles('#psFile', { name: 'me.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(base64, 'base64') });
+  await page.waitForSelector('#psStudio:not([hidden])');
+  await page.locator('[data-ps-tool="cut"]').click();
+  assert.equal(await page.locator('#psCutTools:visible').count(), 0, 'background choices appear after the person is found');
+  await page.locator('#psFind').click();
+  await page.waitForSelector('#psCutTools:not([hidden])', { timeout: 150000 });
+  await page.locator('[data-ps-tool="layers"]').click();
+  assert.deepEqual(await layerNames(page), ['Person', 'Photo']);
+  await page.locator('[data-ps-tool="cut"]').click();
+  await page.getByRole('button', { name: 'White' }).click();
+  await page.waitForTimeout(400);
+  const corner = () => page.evaluate(() => [...document.querySelector('#psView').getContext('2d').getImageData(3, 3, 1, 1).data]);
+  const close = (got, want) => got.every((value, i) => Math.abs(value - want[i]) <= 3);
+  assert.ok(close(await corner(), [255, 255, 255, 255]), 'the wall behind the person is white');
+  await page.getByRole('button', { name: 'Light blue' }).click();
+  await page.waitForTimeout(400);
+  assert.ok(close(await corner(), [0xcf, 0xe3, 0xf7, 255]), 'light blue');
+  // Transparent, saved as PNG: the corner of the saved file has no colour.
+  await page.getByRole('button', { name: 'Transparent' }).click();
+  await page.locator('[data-ps-tool="export"]').click();
+  await page.locator('#psFormat [data-type="image/png"]').click();
+  await page.locator('#psRun').click();
+  await page.waitForSelector('#psDownload:not([hidden])', { state: 'attached', timeout: 30000 });
+  const alpha = await page.evaluate(async () => {
+    const blob = window.SetBGetToolKit.resultBlob('photoStudio');
+    const bitmap = await createImageBitmap(blob);
+    const canvas = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height });
+    const c = canvas.getContext('2d'); c.drawImage(bitmap, 0, 0);
+    return { type: blob.type, corner: c.getImageData(2, 2, 1, 1).data[3], centre: c.getImageData(200, 190, 1, 1).data[3] };
+  });
+  assert.equal(alpha.type, 'image/png');
+  assert.equal(alpha.corner, 0, 'the background is transparent');
+  assert.ok(alpha.centre > 200, 'the person is kept');
+  // Nothing about the photo left the phone.
+  assert.ok(page.asked.every(url => url.startsWith(base) || url.startsWith('blob:') || url.startsWith('data:') || url.includes('127.0.0.1:9') || url.includes('vercel')));
   await page.context().close();
 });

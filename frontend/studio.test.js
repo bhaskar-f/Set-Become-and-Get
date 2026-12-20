@@ -112,3 +112,30 @@ test('drawing with the transform puts the original where toSource says it came f
   assert.ok(calls.includes('draw'));
   assert.deepEqual(calls.find((c) => Array.isArray(c) && c[0] === 'rotate' && Math.abs(c[1] - Math.PI / 2) < 1e-9), ['rotate', Math.PI / 2]);
 });
+
+const layers = () => [{ id: 'L1', type: 'photo' }, { id: 'L2', type: 'text' }, { id: 'L3', type: 'paint' }, { id: 'L4', type: 'cutout' }];
+test('layers move one step, the picture always stays at the bottom, and nothing mutates the old list', () => {
+  const list = layers();
+  assert.deepEqual(S.layerMove(list, 1, 1).map(l => l.id), ['L1', 'L3', 'L2', 'L4']);
+  assert.deepEqual(S.layerMove(list, 3, -1).map(l => l.id), ['L1', 'L2', 'L4', 'L3']);
+  assert.deepEqual(S.layerMove(list, 1, -1).map(l => l.id), ['L1', 'L2', 'L3', 'L4'], 'cannot go below the picture');
+  assert.deepEqual(S.layerMove(list, 3, 1).map(l => l.id), ['L1', 'L2', 'L3', 'L4'], 'cannot go above the top');
+  assert.deepEqual(S.layerMove(list, 0, 1).map(l => l.id), ['L1', 'L2', 'L3', 'L4'], 'the picture does not move');
+  assert.deepEqual(list.map(l => l.id), ['L1', 'L2', 'L3', 'L4']);
+});
+test('a layer can be removed or copied, but not the picture', () => {
+  assert.deepEqual(S.layerRemove(layers(), 2).map(l => l.id), ['L1', 'L2', 'L4']);
+  assert.deepEqual(S.layerRemove(layers(), 0).map(l => l.id), ['L1', 'L2', 'L3', 'L4']);
+  const base = layers(); base[2].strokes = [{ points: [[1, 2]] }];
+  const copied = S.layerDuplicate(base, 2, 'L9');
+  assert.deepEqual(copied.map(l => l.id), ['L1', 'L2', 'L3', 'L9', 'L4']);
+  copied[3].strokes[0].points[0][0] = 99;
+  assert.equal(base[2].strokes[0].points[0][0], 1, 'the copy has its own strokes');
+  assert.deepEqual(S.layerDuplicate(layers(), 0, 'L9').map(l => l.id), ['L1', 'L2', 'L3', 'L4']);
+});
+test('new layer numbers never repeat, and blend names map to canvas modes', () => {
+  const doc = { n: 3 };
+  assert.equal(S.nextLayerId(doc), 'L4'); assert.equal(S.nextLayerId(doc), 'L5');
+  assert.equal(S.blendOp('multiply'), 'multiply'); assert.equal(S.blendOp('soft'), 'soft-light'); assert.equal(S.blendOp('nope'), 'source-over');
+  assert.equal(S.layerIndex(layers(), 'L3'), 2); assert.equal(S.layerIndex(layers(), 'zz'), -1);
+});
