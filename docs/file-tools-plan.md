@@ -2,6 +2,16 @@
 
 Status: **Batch A shipped** (PR #42), **Batch B shipped** (PR #43), **Batch C shipped** (PR #44), **Batch D built** (7 Dec 2026, branch `tools-batch-d`).
 
+## Tools home: file first, fewer choices (20 Dec 2026)
+
+- `/tools/` starts with "Choose a file" (the same `open.js` as `/tools/open/`, which stays for the Android app).
+  After a file is chosen only the tools that accept it show. Below it: six common jobs (`POPULAR` in
+  `registry.js`), search, and the full list folded behind "All tools" (`#allTools` opens it).
+- Tools pages share `tools/header.html` and `tools/footer.html`: no Jobs, Typing or Communities links. Pages with
+  `data-tools-app` on the body get the tools' own bottom menu on phones, with one link back to the main site.
+- The six common jobs are a judgement, not measured use. Change them when the visitor numbers say so.
+- Next: form kit for students on job pages, join near-duplicate tools, better results for the top tools.
+
 ## Batch D: what shipped, and where it differs from the plan below
 
 - New category "Word and Excel" with four pages: `word-to-text` (text, word / character / paragraph

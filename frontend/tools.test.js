@@ -48,6 +48,9 @@ test('every tool in the registry has a panel, a module and a built page', () => 
   }
   const hub = fs.readFileSync(path.join(publicDir, 'tools', 'index.html'), 'utf8');
   for (const tool of registry.TOOLS) assert.match(hub, new RegExp(`href="/tools/${tool.slug}/" data-slug="${tool.slug}"`));
+  // The few common jobs come first, and tools pages carry their own menu instead of the job site's.
+  assert.ok(registry.POPULAR.length <= 6 && registry.POPULAR.every((slug) => registry.find(slug)));
+  assert.doesNotMatch(hub, /href="\/(jobs|communities|typing)/);
   const sitemap = fs.readFileSync(path.join(publicDir, 'sitemap.xml'), 'utf8');
   for (const tool of registry.TOOLS) assert.ok(sitemap.includes(`https://www.setbget.in/tools/${tool.slug}/`), `${tool.slug} missing from sitemap`);
 });
@@ -55,7 +58,7 @@ test('every tool in the registry has a panel, a module and a built page', () => 
 test('every tool text key exists in English, Hindi and Bengali', () => {
   const keys = new Set(registry.CATEGORIES.map((category) => category.nameKey));
   for (const tool of registry.TOOLS) { keys.add(tool.nameKey); keys.add(tool.blurbKey); }
-  const markup = [path.join('tools', 'index.html'), path.join('tools', 'open.html'), path.join('tools', 'tool.html'), ...registry.TOOLS.filter((tool) => !tool.base).map((tool) => path.join('tools', 'panels', `${tool.slug}.html`))]
+  const markup = [path.join('tools', 'index.html'), path.join('tools', 'open.html'), path.join('tools', 'header.html'), path.join('tools', 'footer.html'), path.join('tools', 'tool.html'), ...registry.TOOLS.filter((tool) => !tool.base).map((tool) => path.join('tools', 'panels', `${tool.slug}.html`))]
     .map((file) => fs.readFileSync(path.join(root, file), 'utf8')).join('\n');
   for (const [, key] of markup.matchAll(/data-t(?:-placeholder|-aria)?="([^"{]+)"/g)) keys.add(key);
   const scripts = ['kit.js', 'store.js', 'pages.js', 'images.js', 'office.js', 'docpages.js'].map((name) => path.join('tools', 'core', name)).concat(['hub.js', ...registry.TOOLS.filter((tool) => !tool.base).map((tool) => path.join('modules', `${tool.slug}.js`))].map((name) => path.join('tools', name)))

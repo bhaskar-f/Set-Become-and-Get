@@ -9,8 +9,9 @@
       "nav.jobs": "Jobs", "nav.tools": "Tools", "nav.communities": "Communities",
       "foot.home": "Home", "foot.faqs": "FAQs", "foot.privacy": "Privacy", "foot.terms": "Terms", "foot.numberRush": "Number Rush",
       privacy: "Files stay on your device",
-      toolsTitle: "File tools",
-      toolsLede: "Get your application papers ready. Nothing is uploaded; everything happens in your browser.",
+      toolsTitle: "Free PDF, photo and Word tools",
+      toolsLede: "Choose a file and see what you can do with it. No sign-up, no daily limit, nothing uploaded.",
+      toolsPopular: "Or pick a job", navMainSite: "Jobs and exams site", navMainSiteShort: "Main site",
       tabResize: "Photo and signature", tabPdf: "Make one PDF", tabCompress: "Compress PDF", tabConvert: "Convert images", tabAge: "Age on cut-off date",
       kindPhoto: "Photo", kindSignature: "Signature", sizeRule: "Size rule",
       width: "Width (px)", height: "Height (px)", minKb: "Min KB", maxKb: "Max KB",
@@ -62,8 +63,9 @@
       "nav.jobs": "नौकरियाँ", "nav.tools": "टूल्स", "nav.communities": "समुदाय",
       "foot.home": "होम", "foot.faqs": "सामान्य प्रश्न", "foot.privacy": "गोपनीयता", "foot.terms": "शर्तें", "foot.numberRush": "नंबर रश",
       privacy: "फ़ाइलें आपके डिवाइस पर ही रहती हैं",
-      toolsTitle: "फ़ाइल टूल्स",
-      toolsLede: "आवेदन के कागज़ तैयार करें। कुछ भी अपलोड नहीं होता; सब कुछ आपके ब्राउज़र में होता है।",
+      toolsTitle: "मुफ़्त PDF, फ़ोटो और Word टूल्स",
+      toolsLede: "फ़ाइल चुनें और देखें कि उसके साथ क्या-क्या कर सकते हैं। न साइन-अप, न रोज़ की सीमा, कुछ भी अपलोड नहीं होता।",
+      toolsPopular: "या काम चुनें", navMainSite: "नौकरी और परीक्षा साइट", navMainSiteShort: "मुख्य साइट",
       tabResize: "फ़ोटो और हस्ताक्षर", tabPdf: "एक PDF बनाएँ", tabCompress: "PDF छोटा करें", tabConvert: "इमेज बदलें", tabAge: "कट-ऑफ़ तिथि पर आयु",
       kindPhoto: "फ़ोटो", kindSignature: "हस्ताक्षर", sizeRule: "साइज़ नियम",
       width: "चौड़ाई (px)", height: "ऊँचाई (px)", minKb: "न्यूनतम KB", maxKb: "अधिकतम KB",
@@ -115,8 +117,9 @@
       "nav.jobs": "চাকরি", "nav.tools": "টুলস", "nav.communities": "কমিউনিটি",
       "foot.home": "হোম", "foot.faqs": "প্রশ্নোত্তর", "foot.privacy": "গোপনীয়তা", "foot.terms": "শর্তাবলী", "foot.numberRush": "নাম্বার রাশ",
       privacy: "ফাইল আপনার ডিভাইসেই থাকে",
-      toolsTitle: "ফাইল টুলস",
-      toolsLede: "আবেদনের কাগজপত্র তৈরি করুন। কিছুই আপলোড হয় না; সবকিছু আপনার ব্রাউজারেই হয়।",
+      toolsTitle: "বিনামূল্যে PDF, ছবি ও Word টুলস",
+      toolsLede: "একটি ফাইল বেছে নিন, দেখুন তা দিয়ে কী কী করা যায়। সাইন-আপ নেই, দৈনিক সীমা নেই, কিছুই আপলোড হয় না।",
+      toolsPopular: "অথবা কাজ বেছে নিন", navMainSite: "চাকরি ও পরীক্ষার সাইট", navMainSiteShort: "মূল সাইট",
       tabResize: "ছবি ও স্বাক্ষর", tabPdf: "একটি PDF তৈরি করুন", tabCompress: "PDF ছোট করুন", tabConvert: "ছবি রূপান্তর", tabAge: "কাট-অফ তারিখে বয়স",
       kindPhoto: "ছবি", kindSignature: "স্বাক্ষর", sizeRule: "সাইজের নিয়ম",
       width: "প্রস্থ (px)", height: "উচ্চতা (px)", minKb: "সর্বনিম্ন KB", maxKb: "সর্বোচ্চ KB",
@@ -2202,7 +2205,6 @@
     mcNote: "CBSE-র নিয়ম CGPA × 9.5। কিছু বোর্ড ও বিশ্ববিদ্যালয় অন্য সংখ্যা (প্রায়ই 10 বা 9.5) নেয়: প্রতিষ্ঠানের বিজ্ঞপ্তি দেখে গুণক বদলান। প্রথম ক্যালকুলেটর বেশিরভাগ বোর্ডের বিভাগ ধরে: ৬০% ও তার ওপরে প্রথম, ৪৫% থেকে ৫৯% দ্বিতীয়, ৩৩% থেকে ৪৪% তৃতীয়।",
   });
   Object.assign(D.en, {
-    openLink: "Not sure which tool? Choose a file and we will suggest the ones that fit.",
     openTitle: "Open a file", openLede: "Choose a file and we show the tools that fit it. When another app on your phone opens a file with Set Become Get, it lands here too.",
     openPick: "Choose a file", openPickHint: "Pictures, PDF, Word (.docx), Excel (.xlsx) and CSV files.", openLabel: "YOUR FILE", openWaiting: "No file chosen yet.",
     openSuggest: "What would you like to do?", openChosen: "Pick a tool for these {n} files.", openChosenOne: "Pick a tool for this file.",
@@ -2211,7 +2213,6 @@
     openFailed: "The file could not be read. Open it again from the other app, or choose it here.",
   });
   Object.assign(D.hi, {
-    openLink: "कौन-सा टूल चाहिए, पता नहीं? फ़ाइल चुनें, हम सही टूल सुझाएँगे।",
     openTitle: "फ़ाइल खोलें", openLede: "फ़ाइल चुनें, हम उसके लिए सही टूल दिखाएँगे। फ़ोन के किसी दूसरे ऐप से Set Become Get में फ़ाइल खोलने पर भी आप यहीं पहुँचेंगे।",
     openPick: "फ़ाइल चुनें", openPickHint: "फ़ोटो, PDF, Word (.docx), Excel (.xlsx) और CSV फ़ाइलें।", openLabel: "आपकी फ़ाइल", openWaiting: "अभी कोई फ़ाइल नहीं चुनी गई।",
     openSuggest: "आप क्या करना चाहेंगे?", openChosen: "इन {n} फ़ाइलों के लिए टूल चुनें।", openChosenOne: "इस फ़ाइल के लिए टूल चुनें।",
@@ -2220,7 +2221,6 @@
     openFailed: "फ़ाइल पढ़ी नहीं जा सकी। उसे दूसरे ऐप से फिर खोलें, या यहीं चुनें।",
   });
   Object.assign(D.bn, {
-    openLink: "কোন টুল লাগবে বুঝতে পারছেন না? একটি ফাইল বেছে নিন, আমরা মানানসই টুল দেখাব।",
     openTitle: "ফাইল খুলুন", openLede: "একটি ফাইল বেছে নিন, আমরা তার জন্য মানানসই টুল দেখাব। ফোনের অন্য কোনো অ্যাপ থেকে Set Become Get-এ ফাইল খুললেও আপনি এখানেই আসবেন।",
     openPick: "ফাইল বেছে নিন", openPickHint: "ছবি, PDF, Word (.docx), Excel (.xlsx) ও CSV ফাইল।", openLabel: "আপনার ফাইল", openWaiting: "এখনও কোনো ফাইল বাছা হয়নি।",
     openSuggest: "আপনি কী করতে চান?", openChosen: "এই {n}টি ফাইলের জন্য একটি টুল বেছে নিন।", openChosenOne: "এই ফাইলের জন্য একটি টুল বেছে নিন।",

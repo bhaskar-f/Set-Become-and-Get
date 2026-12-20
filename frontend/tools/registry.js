@@ -471,8 +471,10 @@
       icon: '<rect x="8" y="10" width="32" height="30" rx="3"></rect><path d="M8 18h32M16 6v8M32 6v8"></path>',
     },
   ];
+  // The few jobs shown first on the tools home. Everything else is behind "All tools" and search.
+  const POPULAR = ["compress-pdf", "merge-pdf", "edit-pdf-text", "photo-resize", "photo-background", "image-to-pdf"];
   const url = (slug) => `${BASE}/${slug ? `${slug}/` : ""}`;
-  const api = { BASE, CATEGORIES, TOOLS, url, find: (slug) => TOOLS.find((tool) => tool.slug === slug) || null };
+  const api = { BASE, CATEGORIES, TOOLS, POPULAR, url, find: (slug) => TOOLS.find((tool) => tool.slug === slug) || null };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SetBGetToolList = api;
 })(typeof window === "undefined" ? globalThis : window);

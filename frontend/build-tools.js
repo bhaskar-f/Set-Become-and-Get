@@ -41,6 +41,9 @@ function buildToolPages({ root, output, canonicalHost }) {
 
   const pages = [];
   const hub = registry.url('');
+  // The tools have their own header and footer, without the job site's menu.
+  const part = (name) => fill(fs.readFileSync(path.join(toolsDir, `${name}.html`), 'utf8').trimEnd(), { HUB: hub });
+  const shell = { HUB: hub, HEADER: part('header'), FOOTER: part('footer') };
   const groups = registry.CATEGORIES.map((category) => {
     const tools = registry.TOOLS.filter((tool) => tool.category === category.id);
     if (!tools.length) return '';
@@ -58,13 +61,16 @@ ${tools.map((tool) => cardHtml(tool, en)).join('\n')}
     start_url: `${hub}?source=app`, scope: hub, display: 'standalone', orientation: 'any', background_color: '#f6f1e6', theme_color: '#ea4a1f', lang: 'en',
     icons: [{ src: '/favicon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/favicon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }],
   }, null, 2)}\n`);
-  const hubHtml = fill(fs.readFileSync(path.join(toolsDir, 'index.html'), 'utf8'), { CANONICAL: `${canonicalHost}${hub}`, HUB: hub, CARDS: groups, MANIFEST: manifestUrl });
+  const hubHtml = fill(fs.readFileSync(path.join(toolsDir, 'index.html'), 'utf8'), {
+    ...shell, CANONICAL: `${canonicalHost}${hub}`, CARDS: groups, MANIFEST: manifestUrl, COUNT: String(registry.TOOLS.length),
+    POPULAR: registry.POPULAR.map((slug) => cardHtml(registry.find(slug), en)).join('\n'),
+  });
   fs.writeFileSync(path.join(outDir, 'index.html'), hubHtml);
   pages.push(path.join('tools', 'index.html'));
 
   // "Open a file": choose a file (or receive one from the Android app) and see the tools that fit it. Not in the sitemap.
   fs.mkdirSync(path.join(outDir, 'open'), { recursive: true });
-  fs.writeFileSync(path.join(outDir, 'open', 'index.html'), fill(fs.readFileSync(path.join(toolsDir, 'open.html'), 'utf8'), { CANONICAL: `${canonicalHost}${hub}open/`, HUB: hub, MANIFEST: manifestUrl }));
+  fs.writeFileSync(path.join(outDir, 'open', 'index.html'), fill(fs.readFileSync(path.join(toolsDir, 'open.html'), 'utf8'), { ...shell, CANONICAL: `${canonicalHost}${hub}open/`, MANIFEST: manifestUrl }));
   pages.push(path.join('tools', 'open', 'index.html'));
 
   const template = fs.readFileSync(path.join(toolsDir, 'tool.html'), 'utf8');
@@ -82,7 +88,7 @@ ${tools.map((tool) => cardHtml(tool, en)).join('\n')}
       publisher: { '@type': 'Organization', name: 'Set Become Get', url: canonicalHost },
     }).replace(/</g, '\\u003c');
     const html = fill(template, {
-      SLUG: tool.slug, TITLE: escapeHtml(tool.title), DESCRIPTION: escapeHtml(tool.description), CANONICAL: canonical, JSONLD: jsonLd, HUB: hub, MANIFEST: manifestUrl,
+      SLUG: tool.slug, TITLE: escapeHtml(tool.title), DESCRIPTION: escapeHtml(tool.description), CANONICAL: canonical, JSONLD: jsonLd, ...shell, MANIFEST: manifestUrl,
       NAME_KEY: tool.nameKey, NAME: escapeHtml(en(tool.nameKey)), BLURB_KEY: tool.blurbKey, BLURB: escapeHtml(en(tool.blurbKey)), PANEL: panel.trimEnd(),
       // PDF tools also get the page helpers (background PDF jobs, page pictures, page ranges).
       // Helpers by kind of tool: page tools for PDFs (and any tool that asks for them), picture helpers for images.

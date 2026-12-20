@@ -22,23 +22,8 @@
     <script defer src="/tools/core/kit.js"></script>{{HELPERS}}
     <script defer src="/tools/modules/{{MODULE}}.js"></script>
   </head>
-  <body class="paper-standalone" data-local-only data-tool="{{SLUG}}">
-    <header class="paper-page-header">
-      <a class="paper-brand" href="/" aria-label="Set Become Get home"><img src="/logo.png" alt="Set Become Get" /></a>
-      <nav class="paper-page-nav" aria-label="Main navigation">
-        <a href="/jobs" data-t="nav.jobs">Jobs</a>
-        <a href="{{HUB}}" aria-current="page" data-t="nav.tools">Tools</a>
-        <a href="/typing/#arena" data-t="nav.typing">Typing Arena</a>
-        <a href="/communities" data-t="nav.communities">Communities</a>
-      </nav>
-      <label class="locale-selector-label">
-        <select id="localeSelector" aria-label="Language">
-          <option value="en">English</option>
-          <option value="hi">हिन्दी</option>
-          <option value="bn">বাংলা</option>
-        </select>
-      </label>
-    </header>
+  <body class="paper-standalone" data-local-only data-tools-app data-tool="{{SLUG}}">
+{{HEADER}}
 
     <main class="paper-page tool-page">
       <nav class="tool-crumbs" aria-label="Breadcrumb"><a href="{{HUB}}" data-t="allTools">All tools</a><span aria-hidden="true">/</span></nav>
@@ -54,8 +39,6 @@
       </section>
     </main>
 
-    <footer class="paper-page-footer">
-      <a href="/" data-t="foot.home">Home</a><a href="{{HUB}}" data-t="allTools">All tools</a><a href="/jobs" data-t="nav.jobs">Jobs</a><a href="/typing/#arena" data-t="nav.typing">Typing Arena</a><a href="/faqs" data-t="foot.faqs">FAQs</a><a href="/privacy" data-t="foot.privacy">Privacy</a><a href="/terms" data-t="foot.terms">Terms</a>
-    </footer>
+{{FOOTER}}
   </body>
 </html>
