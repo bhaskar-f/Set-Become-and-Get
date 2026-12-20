@@ -258,14 +258,15 @@ function shapeJob() {
   const root = document.querySelector("#jobDetailRoot");
   if (!root) return;
   const sections = [...root.querySelectorAll(".job-detail-sections > section, .job-detail-sections > div")];
-  sections.forEach((item, index) => {
-    if (item.dataset.folds) return;
+  sections.forEach((item) => {
+    // The notice itself is made of folds of its own (below), so it is not one big fold.
+    if (item.dataset.folds || item.classList.contains("job-article")) return;
     const head = item.querySelector(":scope > h2, :scope > h3, :scope > summary");
     if (!head) return;
     item.dataset.folds = "1";
     head.tabIndex = 0;
     head.setAttribute("role", "button");
-    const folded = index > 0;
+    const folded = true;
     item.classList.toggle("is-folded", folded);
     head.setAttribute("aria-expanded", String(!folded));
     const flip = () => { const now = item.classList.toggle("is-folded"); head.setAttribute("aria-expanded", String(!now)); };
@@ -292,6 +293,9 @@ function shapeJob() {
       } else if (fold) fold.append(node);
     }
   }
+  // The notice comes first, then the checks and tools.
+  const first = root.querySelector(".job-detail-sections > .job-article");
+  if (first && first.previousElementSibling) first.parentElement.prepend(first);
   const apply = root.querySelector(".job-detail-actions a.is-primary");
   if (apply && !document.querySelector(".app-apply")) {
     const bar = make("div", "app-apply");
