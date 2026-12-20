@@ -66,6 +66,7 @@ const w = (key) => WORDS[locale()][key] ?? WORDS.en[key] ?? key;
 const ICONS = {
   home: '<path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6"/>',
   jobs: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 12c6 3 12 3 18 0M12 12.500v1"/>',
+  pen: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
   file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"/>',
   cap: '<path d="M22 9L12 5 2 9l10 4zM22 9v6M6 10.600V16c3 2.700 9 2.700 12 0v-5.400"/>',
   grid: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
@@ -213,6 +214,16 @@ function drawTop(here) {
   if (hub && view() === "home") actions.push(iconButton("search", w("search"), "blue", findTool));
   if (path === "/jobs") actions.push(iconButton("search", w("search"), "blue", () => openFilters(true)), iconButton("filters", w("filters"), "green", () => openFilters(false)));
   if (/^\/jobs\/[^/]+$/.test(path)) actions.push(...jobIcons());
+  // A viewer's "Edit" sits in the top bar once a file is open.
+  const edit = document.querySelector("#editFile");
+  if (edit && !edit.closest("[hidden]")) {
+    const item = make("button", "app-edit");
+    item.type = "button";
+    item.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.pen}</svg>`;
+    item.append(document.createTextNode(` ${edit.textContent}`));
+    item.addEventListener("click", () => edit.click());
+    actions.push(item);
+  }
   if (!toolsMenu && !here.parent && path !== "/jobs") actions.push(withDot(iconButton("bell", w("alerts"), "amber", "/notifications")), iconButton("user", w("profile"), "purple", "/dashboard"));
   top.classList.toggle("is-sub", Boolean(here.parent));
   top.replaceChildren(...(here.parent ? [iconButton("back", w("back"), "blue", () => goBack(here.parent))] : []), title, ...actions);
@@ -790,6 +801,7 @@ function start() {
   document.addEventListener("focusin", typing);
   document.addEventListener("focusout", () => setTimeout(typing, 50));
   if (openedTool()) watchResults();
+  document.addEventListener("setbget:filechosen", () => setTimeout(draw, 0));
   watchJobs();
   watchChoices();
   loadUnread();
