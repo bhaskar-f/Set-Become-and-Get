@@ -53,7 +53,7 @@ function buildToolPages({ root, output, canonicalHost }) {
   fs.mkdirSync(path.join(outDir, 'core'), { recursive: true });
   fs.mkdirSync(path.join(outDir, 'modules'), { recursive: true });
   for (const name of ['registry.js', 'hub.js', 'open.js', 'offline-pack.js']) fs.copyFileSync(path.join(toolsDir, name), path.join(outDir, name));
-  for (const name of ['kit.js', 'store.js', 'pages.js', 'images.js', 'office.js', 'docpages.js', 'corners.js', 'textdiff.js', 'pdftext.js', 'textstats.js', 'reader.js', 'resample.js', 'exif.js', 'marks.js']) fs.copyFileSync(path.join(toolsDir, 'core', name), path.join(outDir, 'core', name));
+  for (const name of ['kit.js', 'store.js', 'pages.js', 'images.js', 'office.js', 'docpages.js', 'corners.js', 'textdiff.js', 'pdftext.js', 'textstats.js', 'reader.js', 'resample.js', 'exif.js', 'marks.js', 'studio.js']) fs.copyFileSync(path.join(toolsDir, 'core', name), path.join(outDir, 'core', name));
 
   const pages = [];
   const hub = registry.url('');

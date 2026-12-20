@@ -412,3 +412,91 @@ test('On the website the viewer has a plain Edit button, and no top bar of the a
   assert.equal(await page.locator('.app-top').count(), 0);
   await page.context().close();
 });
+
+async function studioPicture(page) {
+  const base64 = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 800, height: 600 });
+    const paint = canvas.getContext('2d');
+    for (let x = 0; x < 800; x += 10) for (let y = 0; y < 600; y += 10) { paint.fillStyle = `hsl(${(x * 0.4 + y * 0.2) % 360} 55% ${35 + ((x + y) % 40)}%)`; paint.fillRect(x, y, 10, 10); }
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await page.setInputFiles('#psFile', { name: 'family.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64') });
+  await page.waitForSelector('#psStudio:not([hidden])');
+  await page.waitForFunction(() => document.querySelector('#psSize').textContent.includes('800'));
+}
+const studioSize = async (page, want) => { if (want) await page.waitForFunction(text => document.querySelector('#psSize').textContent === text, want, { timeout: 5000 }).catch(() => {}); return page.locator('#psSize').innerText(); };
+const meanOfView = page => page.evaluate(() => { const c = document.querySelector('#psView'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4 * 3); });
+
+test('Photo studio: tone, shape, turn, text, drawing, undo, and saving under a size', async () => {
+  const page = await open('/tools/photo-studio/', { mode: 'tools' });
+  await studioPicture(page);
+  assert.equal(await studioSize(page), '800 × 600 px');
+  // Shape: 3:4 as large as fits (the shapes are tabs, so this also checks no pill row is left).
+  await page.getByRole('button', { name: '3:4 form photo' }).click();
+  assert.equal(await studioSize(page, '450 × 600 px'), '450 × 600 px');
+  // Turning swaps the shape and resets the frame.
+  await page.locator('#psRotR').click();
+  assert.equal(await studioSize(page, '600 × 800 px'), '600 × 800 px');
+  await page.locator('#psUndo').click();
+  assert.equal(await studioSize(page, '450 × 600 px'), '450 × 600 px');
+  // Light: more exposure makes the picture brighter, and undo takes it back exactly.
+  await page.locator('[data-ps-tool="adjust"]').click();
+  await page.waitForTimeout(300);
+  const before = await meanOfView(page);
+  await page.locator('[data-adj="exposure"]').evaluate(input => { input.value = 60; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.waitForTimeout(250);
+  const brighter = await meanOfView(page);
+  assert.ok(brighter > before + 15, `${brighter} vs ${before}`);
+  await page.locator('#psUndo').click();
+  await page.waitForTimeout(250);
+  assert.ok(Math.abs(await meanOfView(page) - before) < 1);
+  // A filter, text and a drawing are edits too.
+  await page.locator('[data-ps-tool="filters"]').click();
+  await page.locator('.studio-filter[data-filter="mono"]').click();
+  await page.waitForTimeout(250);
+  assert.ok(await page.evaluate(() => window.SetBGetStudioState.doc.filter.id === 'mono'));
+  await page.locator('[data-ps-tool="text"]').click();
+  await page.locator('#psAddText').click();
+  await page.locator('#psTextInput').fill('Asha Roy');
+  assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.texts[0].text), 'Asha Roy');
+  await page.locator('[data-ps-tool="draw"]').click();
+  await page.waitForTimeout(300);
+  const box = await page.locator('#psOverlay').boundingBox();
+  await page.mouse.move(box.x + 40, box.y + 40); await page.mouse.down(); await page.mouse.move(box.x + 120, box.y + 90, { steps: 6 }); await page.mouse.up();
+  assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.strokes.length), 1);
+  // Save under 12 KB, at 120 wide (the height follows). The source is a PNG, which a size limit turns into a JPG.
+  await page.locator('[data-ps-tool="export"]').click();
+  await page.locator('#psOutW').fill('120');
+  await page.locator('#psOutW').dispatchEvent('input');
+  assert.equal(await page.locator('#psOutH').inputValue(), '160');
+  await page.locator('#psKeep').fill('12');
+  await page.locator('#psRun').click();
+  await page.waitForSelector('#psDownload:not([hidden])', { state: 'attached', timeout: 20000 });
+  await page.waitForSelector('.app-dock:visible');   // in the app, Save to phone and Share wait at the bottom
+  const saved = await page.evaluate(() => { const blob = window.SetBGetToolKit.resultBlob('photoStudio'); return { size: blob.size, type: blob.type }; });
+  assert.equal(saved.type, 'image/jpeg');
+  assert.ok(saved.size <= 12 * 1024, `${saved.size} bytes`);
+  assert.deepEqual(page.problems.filter(text => !/Failed to load resource|va\.vercel/.test(text)), []);
+  await page.context().close();
+});
+test('Photo studio: the tone curve moves a tone and a point can be removed', async () => {
+  const page = await open('/tools/photo-studio/', { mode: 'tools' });
+  await studioPicture(page);
+  await page.locator('[data-ps-tool="adjust"]').click();
+  await page.getByRole('button', { name: 'Curves' }).click();
+  await page.waitForTimeout(250);
+  await page.evaluate(() => document.querySelector('#psCurve').scrollIntoView({ block: 'end' }));
+  const before = await meanOfView(page);
+  const box = await page.locator('#psCurve').boundingBox();
+  // Drag the middle of the line upwards: a brighter picture.
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 4, { steps: 5 }); await page.mouse.up();
+  await page.waitForTimeout(250);
+  assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.curve.length), 3);
+  assert.ok(await meanOfView(page) > before + 10);
+  // Drag it out of the box: it is removed.
+  const at = { x: box.x + box.width / 2, y: box.y + box.height / 4 };
+  await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.move(box.x + box.width + 60, at.y, { steps: 5 }); await page.mouse.up();
+  assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.curve.length), 2);
+  await page.context().close();
+});

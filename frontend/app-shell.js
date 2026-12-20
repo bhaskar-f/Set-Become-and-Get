@@ -801,6 +801,8 @@ function start() {
   document.addEventListener("focusin", typing);
   document.addEventListener("focusout", () => setTimeout(typing, 50));
   if (openedTool()) watchResults();
+  // The photo editor needs the whole screen: its own tool strip stands where the menu would be.
+  if (openedTool() === "photo-studio") document.documentElement.classList.add("app-editor");
   document.addEventListener("setbget:filechosen", () => setTimeout(draw, 0));
   watchJobs();
   watchChoices();
