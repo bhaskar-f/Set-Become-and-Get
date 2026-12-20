@@ -43,9 +43,10 @@ function officeError(error) {
   if (code === "notTable") return T("officeNotTable");
   return T("officeUnreadable");
 }
-// What kind of table file this is: "xlsx", "csv", or null (old .xls cannot be read here).
+// What kind of table file this is: "xlsx", "ods" (Google Sheets, LibreOffice), "csv", or null (old .xls cannot be read here).
 function tableKind(file) {
   if (/\.xlsx$/i.test(file.name) || file.type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") return "xlsx";
+  if (/\.ods$/i.test(file.name) || file.type === "application/vnd.oasis.opendocument.spreadsheet") return "ods";
   if (/\.(csv|tsv|txt)$/i.test(file.name) || /^text\/(csv|plain|tab-separated-values)$/.test(file.type)) return "csv";
   return null;
 }

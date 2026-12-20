@@ -147,6 +147,17 @@ $("#xeSave").addEventListener("click", async () => {
       bytes = (await officeJob("toCsv", null, { rows })).bytes;
       type = "text/csv;charset=utf-8";
       extension = "csv";
+    } else if (state.kind === "ods") {
+      // A Google Sheets / LibreOffice file is saved as an Excel file, which Google Sheets opens too.
+      const sheets = state.sheets.map((sheet, index) => {
+        const rows = sheet.rows.map((row) => row.slice());
+        for (const edit of state.edits.filter((item) => item.sheet === index)) { rows[edit.row] = rows[edit.row] || []; while (rows[edit.row].length < edit.col) rows[edit.row].push(""); rows[edit.row][edit.col] = edit.value; }
+        for (let r = 0; r < rows.length; r++) { rows[r] = rows[r] || []; for (let c = 0; c < rows[r].length; c++) if (rows[r][c] === undefined) rows[r][c] = ""; }
+        return { name: sheet.name, rows };
+      });
+      bytes = (await officeJob("toXlsx", null, { sheets })).bytes;
+      type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+      extension = "xlsx";
     } else {
       bytes = (await officeJob("editXlsx", state.bytes, { edits: state.edits.map(({ sheet, row, col, value }) => ({ sheet, row, col, value })) })).bytes;
       type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";

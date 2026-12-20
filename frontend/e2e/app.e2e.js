@@ -403,6 +403,37 @@ test('A PDF viewer has Edit: in the top bar in the app, listing the editors, and
   assert.deepEqual(page.problems.filter(text => !/Failed to load resource/.test(text)), []);
   await page.context().close();
 });
+test('Back returns to the page before with its file; an x on the file line starts again without it', async () => {
+  const page = await open('/tools/pdf-viewer/', { mode: 'tools' });
+  await page.waitForSelector('.app-top');
+  assert.equal(await page.locator('.drop-clear:visible').count(), 0, 'no x before a file is chosen');
+  await page.setInputFiles('#vwFile', smallPdf());
+  await page.waitForSelector('#vwInfo:visible');
+  await page.locator('.app-edit').click();
+  await page.locator('.edit-row').first().click();
+  await page.waitForURL(/\/tools\/edit-pdf-text\//);
+  await page.waitForFunction(() => /marksheet\.pdf/.test(document.body.innerText), null, { timeout: 15000 });
+  await page.goBack();
+  await page.waitForURL(/\/tools\/pdf-viewer\//);
+  await page.waitForFunction(() => /marksheet\.pdf/.test(document.querySelector('#vwInfo')?.textContent || ''), null, { timeout: 15000 });
+  // Also when the page is loaded again (the phone's web view does not keep pages in memory).
+  await page.reload();
+  await page.waitForFunction(() => /marksheet\.pdf/.test(document.querySelector('#vwInfo')?.textContent || ''), null, { timeout: 15000 });
+  await page.locator('.drop-clear').click();
+  await page.waitForSelector('#vwEmpty:visible');
+  assert.equal(await page.locator('#vwInfo:visible').count(), 0);
+  await page.reload();
+  await page.waitForSelector('#vwEmpty:visible');
+  assert.equal(await page.locator('#vwInfo:visible').count(), 0, 'a removed file does not come back');
+  assert.deepEqual(page.problems.filter(text => !/Failed to load resource/.test(text)), []);
+  await page.context().close();
+});
+test('The simple photo editor is gone: its address opens the photo editor, and no tab or list shows it', async () => {
+  const page = await open('/tools/photo-studio/', { mode: 'tools' });
+  assert.equal(await page.locator('.tool-family a[href*="photo-editor"]').count(), 0);
+  assert.equal(await page.evaluate(() => !window.SetBGetToolList.find('photo-editor')), true);
+  await page.context().close();
+});
 test('On the website the viewer has a plain Edit button, and no top bar of the app', async () => {
   const page = await open('/tools/pdf-viewer/', { app: false });
   await page.waitForSelector('#vwFile', { state: 'attached' });
@@ -441,11 +472,12 @@ const pixel = (page, [x, y]) => page.evaluate(([px, py]) => { const c = document
 const like = (got, want, by = 6) => got.every((value, i) => Math.abs(value - want[i]) <= by);
 const meanOfView = page => page.evaluate(() => { const c = document.querySelector('#psView'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4 * 3); });
 const layerNames = page => page.locator('#psStudio .la .nm b').allInnerTexts();
-const saveFile = async page => {
+const saveFile = async (page, again = true) => {
   await page.waitForFunction(() => /KB/.test(document.querySelector('#psKb')?.textContent || ''), null, { timeout: 30000 });
   await page.locator('#psRun').click();
-  await page.waitForFunction(() => window.SetBGetToolKit.resultBlob('photoStudio'), null, { timeout: 30000 });
-  return page.evaluate(async () => {
+  // Once saved, the save screen closes and the picture shows again.
+  await page.waitForFunction(() => window.SetBGetToolKit.resultBlob('photoStudio') && window.SetBGetStudioState.tool === 'home' && !window.SetBGetStudioState.busy, null, { timeout: 30000 });
+  const result = await page.evaluate(async () => {
     const blob = window.SetBGetToolKit.resultBlob('photoStudio');
     const made = { size: blob.size, type: blob.type, name: document.querySelector('#psDownload').download };
     if (blob.type === 'application/pdf') return { ...made, head: await blob.slice(0, 5).text() };
@@ -453,6 +485,9 @@ const saveFile = async page => {
     c.drawImage(bitmap, 0, 0);
     return { ...made, w: bitmap.width, h: bitmap.height, corner: [...c.getImageData(2, 2, 1, 1).data], centre: [...c.getImageData(bitmap.width / 2, bitmap.height / 2, 1, 1).data] };
   });
+  // It is opened again for the next save.
+  if (again) { await page.locator('#psExportTop').click(); await settle(page); }
+  return result;
 };
 const done = async page => { assert.deepEqual(page.problems.filter(text => !/Failed to load resource|va\.vercel/.test(text)), []); await page.context().close(); };
 
@@ -646,6 +681,7 @@ test('Photo editor: drawing with each brush, the eraser, shapes, a signature, a 
   await picker.setFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from(red, 'base64') });
   await page.waitForFunction(() => window.SetBGetStudioState.doc.layers.some(l => l.type === 'image')); await settle(page);
   assert.ok(like(await pixel(page, [0.5, 0.5]), [0, 160, 255]), 'the added photo is in the middle');
+  assert.equal(await studio(page, s => s.tool), 'picture', 'the added photo opens its own tools'); await apply(page);
   await tool(page, 'add'); await act(page, 'add', 'fill'); await slide(page, 'opacity', 50); await apply(page);
   await tool(page, 'layers');
   assert.deepEqual(await layerNames(page), ['Colour fill', 'Added photo', 'Signature', 'Shape', 'Drawing', 'Photo']);
@@ -718,7 +754,7 @@ test('Photo editor: effects, the form size with its checks, and saving as JPG, W
   await done(page);
 });
 test('Photo editor: the person is found on the phone, the background changes, and a clear PNG is saved', async () => {
-  const page = await open('/tools/photo-studio/', { mode: 'tools' });
+  const page = await open('/tools/photo-studio/', { mode: 'tools', init: () => { navigator.share = async () => {}; } });
   const base64 = await page.evaluate(() => {
     const canvas = Object.assign(document.createElement('canvas'), { width: 400, height: 520 }), c = canvas.getContext('2d');
     c.fillStyle = '#b03030'; c.fillRect(0, 0, 400, 520);
@@ -767,5 +803,46 @@ test('Photo editor: a file below the lowest size a form takes gets no tick', asy
   await apply(page); await page.locator('#psExportTop').click();
   await page.waitForSelector('#psFits.no');
   assert.match(await page.locator('#psFits').innerText(), /Below 20 KB/);
+  await done(page);
+});
+test('Photo editor: an added photo has its own tools, and the rows of choices scroll sideways by touch', async () => {
+  const page = await openStudio('plain');
+  const before = await pixel(page, [0.5, 0.5]), corner = await pixel(page, [0.05, 0.05]);
+  await tool(page, 'add');
+  const blue = await page.evaluate(() => { const c = Object.assign(document.createElement('canvas'), { width: 60, height: 60 }), p = c.getContext('2d'); p.fillStyle = '#00a0ff'; p.fillRect(0, 0, 60, 60); return c.toDataURL('image/png').split(',')[1]; });
+  const [picker] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-act="add"][data-v="photo"]').click()]);
+  await picker.setFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from(blue, 'base64') });
+  await page.waitForFunction(() => window.SetBGetStudioState.tool === 'picture'); await settle(page);
+  assert.ok(like(await pixel(page, [0.5, 0.5]), [0, 160, 255]), 'the added photo is in the middle');
+  for (const name of ['Replace', 'Turn', 'Mirror', 'Erase part', 'Opacity', 'Exposure']) assert.match(await page.locator('#psPanel').innerText(), new RegExp(name));
+  await act(page, 'picKey', 'exposure'); await slide(page, 'pic', -100);
+  const darker = await pixel(page, [0.5, 0.5]);
+  assert.ok(darker[2] < 200 && darker[1] < 130, `the photo alone is darker: ${darker}`);
+  assert.ok(like(await pixel(page, [0.05, 0.05]), corner), 'the picture behind is not changed');
+  await act(page, 'picMirror'); await act(page, 'picTurn');
+  assert.deepEqual(await studio(page, s => { const l = s.doc.layers.find(x => x.type === 'image'); return [l.mirror, Math.round(l.rot * 100) / 100]; }), [true, 1.57]);
+  await act(page, 'picKey', 'opacity'); await slide(page, 'pic', 0);
+  assert.ok(like(await pixel(page, [0.5, 0.5]), before), 'at no opacity the picture behind shows');
+  await slide(page, 'pic', 100); await apply(page);
+  assert.equal(await studio(page, s => s.tool), 'home');
+  await tapAt(page, [0.5, 0.5]);
+  assert.equal(await studio(page, s => s.tool), 'picture', 'a tap on the added photo opens its tools again');
+  await apply(page);
+  await tool(page, 'filters');
+  const row = page.locator('#psPanel .rw.pad').first();
+  assert.notEqual(await row.evaluate(el => getComputedStyle(el).touchAction), 'none', 'the row of filters can be swiped');
+  assert.ok(await row.evaluate(el => el.scrollWidth > el.clientWidth));
+  await done(page);
+});
+test('Photo editor: the file gets the name typed on the save screen, and the save screen closes after saving', async () => {
+  const page = await openStudio('plain');
+  await page.locator('#psExportTop').click(); await settle(page);
+  assert.equal(await page.locator('#psName').inputValue(), 'family-edited');
+  await page.locator('#psName').fill('My photo: final.jpg');
+  const made = await saveFile(page, false);
+  assert.equal(made.name, 'My photo final.png');
+  assert.equal(await page.locator('#psName').count(), 0, 'the save screen is closed');
+  await page.locator('#psExportTop').click(); await settle(page);
+  assert.equal(await page.locator('#psName').inputValue(), 'My photo: final.jpg', 'the typed name is kept');
   await done(page);
 });

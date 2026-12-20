@@ -2,6 +2,17 @@
 
 Status: **Batch A shipped** (PR #42), **Batch B shipped** (PR #43), **Batch C shipped** (PR #44), **Batch D built** (7 Dec 2026, branch `tools-batch-d`).
 
+## Fixes from using the app (21 Dec 2026)
+
+- Photo editor: an added photo has its own tools (tap it): replace, turn, mirror, erase part (its mask), opacity, and its own exposure, contrast, colour and warmth. Shapes open their tools on a tap too.
+- Photo editor: the rows of choices (filters, colours, selection) scroll sideways by touch again. A `.pad { touch-action: none }` rule meant for the signature box also caught rows with the `pad` class.
+- Photo editor: the save screen has a Name field; after saving it closes and the picture shows again.
+- Back: a page that sends its file on to another page keeps that file (IndexedDB `setbget-handoff`, store `back`, the last 6 pages). Back or a reload opens the page with the file again, not an empty "choose a file" page.
+- Every file line ("name · size · tap to change") has an x that starts the tool again without the file.
+- The simple photo editor (`photo-editor`) is removed; its address redirects to `photo-studio` (vercel.json).
+- Spreadsheet tools read Google Sheets / LibreOffice `.ods` files (`readOds` in office-ops.js). An edited .ods is saved as .xlsx, which Google Sheets opens. The Android app is offered for .ods in "Open with" from the next app build.
+- Still to come, mockup first: "Open with" lands on a preview with the actions for that file type (like WPS Office), and the preview has Edit.
+
 ## Tools home: file first, fewer choices (20 Dec 2026)
 
 - `/tools/` starts with "Choose a file" (the same `open.js` as `/tools/open/`, which stays for the Android app).
@@ -336,7 +347,7 @@ Order:
 1. ~~More image formats~~ done: BMP and ICO out; GIF, BMP, AVIF, SVG, HEIC and TIFF in (libheif-js, utif2; loaded only when needed).
 2. ~~Word viewer and Word to PDF~~ done (word-viewer, word-to-pdf): one .docx-to-pages renderer used by both. Close to Word's
    layout, not exact; the page says so. No upload and no server conversion.
-3. ~~Image editor~~ done (photo-editor: brightness / contrast / colour, text, draw, blur or cover, undo; pictures over 2800 px are shrunk to edit).
+3. ~~Image editor~~ done, later replaced by photo-studio (photo-editor: brightness / contrast / colour, text, draw, blur or cover, undo; pictures over 2800 px are shrunk to edit).
 4. Real PDF editor (**step 1, text editing, built**: see "PDF editor step 1" below): change the existing text itself, not a box drawn over it. Group letters back into lines
    and paragraphs, keep font, size, colour and alignment, remove the old glyphs from the content stream,
    re-wrap in the same box, and say so when a near-match font has to be used. Scanned PDFs need OCR first;

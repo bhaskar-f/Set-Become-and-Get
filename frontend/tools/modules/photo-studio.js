@@ -29,7 +29,7 @@ const state = {
   selTool: "tap", selMode: "add", selShape: "rect", selSize: 30, tolerance: 18,
   retouch: "heal", retouchSize: 28, hard: 60, from: null, offset: null, aim: null, opts: true,
   fltTab: "all", textTab: "font", textColor: "#ffffff", brush: "brush", brushSize: 18, brushOpacity: 100, brushColor: "#bd3a20",
-  fxKey: "vignette", backTab: "colour", shape: "box", maskMode: "erase", maskSize: 30, pad: [], padColor: "#171512", form: 0, formKb: 0,
+  fxKey: "vignette", picKey: "opacity", fileName: "", backTab: "colour", shape: "box", maskMode: "erase", maskSize: 30, pad: [], padColor: "#171512", form: 0, formKb: 0,
   compare: false, split: 0.5, lock: true, unit: "px", type: "image/jpeg", made: null,
 };
 const clone = (doc) => JSON.parse(JSON.stringify(doc));
@@ -240,6 +240,20 @@ function textSize(item) {
 }
 const itemSize = (layer) => (layer.type === "text" ? textSize(layer) : { w: layer.w, h: layer.h });
 // Text, pictures, shapes and signatures are drawn around their own centre, then turned.
+// An added photo with its own light and colour (kept until they change).
+const tonedKept = new Map();
+function toned(layer) {
+  const picture = state.store[layer.store], adjust = layer.adjust;
+  if (!picture || !adjust || S.isNeutral({ ...S.DEFAULT_ADJUST, ...adjust })) return picture;
+  const key = `${layer.store}|${JSON.stringify(adjust)}`;
+  if (!tonedKept.has(key)) {
+    const canvas = canvasOf(picture.width, picture.height), c = canvas.getContext("2d", { willReadFrequently: true });
+    c.drawImage(picture, 0, 0); applyTone(c, canvas.width, canvas.height, { ...S.DEFAULT_ADJUST, ...adjust }, noCurves());
+    tonedKept.set(key, canvas);
+    if (tonedKept.size > 8) tonedKept.delete(tonedKept.keys().next().value);
+  }
+  return tonedKept.get(key);
+}
 function drawItem(c, layer, scale) {
   const size = itemSize(layer), w = size.w * scale, h = size.h * scale;
   c.save();
@@ -254,7 +268,7 @@ function drawItem(c, layer, scale) {
       if (layer.outline) { c.strokeStyle = layer.outlineColor || "#171512"; c.lineWidth = (layer.outline / 100) * px * 0.6; c.strokeText(line, x, y); }
       c.fillStyle = layer.color; c.fillText(line, x, y);
     });
-  } else if (layer.type === "image") { const picture = state.store[layer.store]; c.imageSmoothingQuality = "high"; if (picture) c.drawImage(picture, -w / 2, -h / 2, w, h); }
+  } else if (layer.type === "image") { const picture = toned(layer); c.imageSmoothingQuality = "high"; if (picture) c.drawImage(picture, -w / 2, -h / 2, w, h); }
   else if (layer.type === "sign") {
     c.strokeStyle = c.fillStyle = layer.color; c.lineCap = c.lineJoin = "round"; c.lineWidth = Math.max(1, layer.thick * w);
     for (const line of layer.lines) { c.beginPath(); line.forEach(([x, y], i) => (i ? c.lineTo((x - 0.5) * w, (y - 0.5) * h) : c.moveTo((x - 0.5) * w, (y - 0.5) * h))); if (line.length === 1) c.lineTo((line[0][0] - 0.5) * w + 0.1, (line[0][1] - 0.5) * h); c.stroke(); }
@@ -457,7 +471,7 @@ function overlayDraw() {
   if (state.tool === "select" && state.live?.kind === "area") drawArea(state.live.op);
   if (state.tool === "layers" && selLayer().mask && selLayer().visible) { octx.save(); octx.translate(rect.x, rect.y); octx.lineWidth = 2; octx.strokeStyle = "#fff"; octx.stroke(outlineOf(selLayer().mask).path); octx.restore(); }
   if (state.tool === "mask" && selLayer().mask) { const line = outlineOf(selLayer().mask); octx.save(); octx.translate(rect.x, rect.y); octx.lineWidth = 1.5; octx.strokeStyle = "#171512"; octx.stroke(line.path); octx.setLineDash([5, 5]); octx.strokeStyle = "#fff"; octx.stroke(line.path); octx.restore(); }
-  if (["home", "text", "shape", "layers", "sign"].includes(state.tool) && FLOAT[selLayer().type] && selLayer().visible) {
+  if (["home", "text", "shape", "layers", "sign", "picture"].includes(state.tool) && FLOAT[selLayer().type] && selLayer().visible) {
     const box = boxOf(selLayer());
     octx.strokeStyle = "#fff"; octx.lineWidth = 1.5; octx.beginPath(); box.corners.forEach((p, i) => (i ? octx.lineTo(p.x, p.y) : octx.moveTo(p.x, p.y))); octx.closePath(); octx.stroke();
     for (const p of box.corners) dot(p.x, p.y, 6);
@@ -661,7 +675,7 @@ function down(event) {
     startStroke("mask", selLayer().mask.ops, { u: uid(), op: "brush", mode: state.maskMode, r, hard: 0.7 }, p);
     return;
   }
-  if (["home", "text", "shape", "layers", "sign"].includes(tool) && grabItem(p)) { overlayDraw(); return; }
+  if (["home", "text", "shape", "layers", "sign", "picture"].includes(tool) && grabItem(p)) { overlayDraw(); return; }
   if (tool === "home" && selLayer().type !== "photo") { state.sel = "L1"; drawStack(); overlayDraw(); }
   if (state.zoom.k > 1) state.drag = { pan: true, from: p, was: { ...state.zoom } };
 }
@@ -697,7 +711,10 @@ function up(event) {
   if (state.aim) state.aim.down = false;
   if (d?.curve !== undefined && d.off && tone().curves[state.channel].length > 2) removePoint();
   if (d?.part) { if (state.tool === "form") measure(); drawPanel(); }
-  if (d?.item && !d.kept && state.tool === "home" && d.item.type === "text") { openTool("text"); return; }
+  // A tap (not a drag) on a text, an added photo or a shape opens its own tools.
+  const own = { text: "text", image: "picture", shape: "shape" }[d?.item?.type];
+  if (d?.item && !d.kept && state.tool === "home" && own) { openTool(own); return; }
+  if (d?.item && !d.kept && state.tool === "picture") { drawPanel(); if (d.item.type !== "image" && own) openTool(own); return; }
   if (live?.kind === "area") finishArea(live.op);
   if (live?.kind === "paint" || live?.kind === "mask") { drawStack(); if (state.tool === "select") drawPanel(); }
   if (d || live) render();
@@ -843,7 +860,7 @@ $("#psAddFile").addEventListener("change", async (event) => {
   const file = event.target.files[0], use = state.pick;
   event.target.value = "";
   if (!file) return;
-  try { const key = await readPicture(file); if (use === "back") await setBack({ photo: key }); else { remember(); addPicture(key); goHome(); } }
+  try { const key = await readPicture(file); if (use === "back") await setBack({ photo: key }); else if (use === "replace") { edit(() => { const layer = selLayer(), p = state.store[key]; layer.store = key; layer.h = (layer.w * p.height) / p.width; }); } else { remember(); addPicture(key); goHome(); openTool("picture"); } }
   catch (error) { console.error("Photo studio could not open the picture:", error); hint(T("chooseImageHint")); }
 });
 const pickFile = (use) => { state.pick = use; $("#psAddFile").click(); };
@@ -868,6 +885,7 @@ const SLIDES = {
   maskSize: { label: () => T("psSizeShort"), min: 2, max: 100, soft: true, get: () => state.maskSize, set: (v) => { state.maskSize = v; }, show: plainNumber },
   maskFeather: { label: () => T("psSoftEdge"), min: 0, max: 40, get: () => selLayer().mask?.feather || 0, set: (v) => { if (selLayer().mask) selLayer().mask.feather = v; }, show: (v) => `${v} px` },
   thick: { label: () => T("psThickness"), min: 1, max: 60, get: () => selLayer().thick || 12, set: (v) => { selLayer().thick = v; }, show: plainNumber },
+  pic: { label: () => T(state.picKey === "opacity" ? "psOpacity" : ADJ_NAME(state.picKey)), min: () => (state.picKey === "opacity" ? 0 : -100), max: 100, get: () => (state.picKey === "opacity" ? Math.round(selLayer().opacity * 100) : selLayer().adjust?.[state.picKey] || 0), set: (v) => { const layer = selLayer(); if (state.picKey === "opacity") layer.opacity = v / 100; else layer.adjust = { ...(layer.adjust || {}), [state.picKey]: v }; }, show: (v) => (state.picKey === "opacity" ? `${v}%` : signed(v)) },
   opacity: { label: () => T("psOpacity"), min: 0, max: 100, get: () => Math.round(selLayer().opacity * 100), set: (v) => { selLayer().opacity = v / 100; }, show: pct },
 };
 const val = (x) => (typeof x === "function" ? x() : x);
@@ -900,7 +918,7 @@ const size = (w, h) => `<label class="fd"><span data-size-label>${esc(T("psWidth
 const unitButton = () => `<button type="button" class="fd" data-act="unit" aria-label="${esc(T("psUnit"))}" style="flex:none;font-weight:600">${state.unit} ${icon("chevron-down", 16)}</button>`;
 
 const TOOLS = [["crop", "psCrop", "crop", "green"], ["adjust", "psAdjust", "sliders-horizontal", "amber"], ["select", "psSelect", "lasso-select", "blue"], ["retouch", "psRetouch", "bandage", "red"], ["filters", "psFilters", "blend", "purple"], ["text", "psText", "type", "blue"], ["draw", "psDraw", "brush", "red"], ["backg", "psBackground", "paint-bucket", "green"], ["effects", "psEffects", "sparkles", "purple"], ["add", "psAdd", "image-plus", "amber"], ["form", "psFormSize", "id-card", "green"]];
-const MORE = { layers: ["psLayers", "blue"], mask: ["psMask", "blue"], shape: ["psShapeTool", "amber"], sign: ["psSignature", "amber"], fill: ["lyFill", "amber"] };
+const MORE = { picture: ["psPictureTool", "amber"], layers: ["psLayers", "blue"], mask: ["psMask", "blue"], shape: ["psShapeTool", "amber"], sign: ["psSignature", "amber"], fill: ["lyFill", "amber"] };
 const RATIOS = [["free", "shapeFree", 0], ["original", "flt_none", -2], ["11", "1 : 1", 1], ["34", "3 : 4", 3 / 4], ["45", "4 : 5", 4 / 5], ["169", "16 : 9", 16 / 9], ["custom", "shapeCustom", -1]];
 const ADJ = { light: [["exposure", "sun"], ["contrast", "contrast"], ["highlights", "sun-medium"], ["shadows", "moon"], ["whites", "circle-dot"], ["blacks", "circle-dashed"]], colour: [["saturation", "droplet"], ["vibrance", "droplets"], ["warmth", "thermometer"], ["tint", "palette"]], detail: [["sharpen", "triangle"], ["clarity", "focus"], ["vignette", "aperture"]] };
 const ADJ_NAME = (key) => `ps${key[0].toUpperCase()}${key.slice(1)}`;
@@ -908,6 +926,7 @@ const adjKey = () => state.adjKey[state.adjTab] || "exposure";
 const RETOUCH = [["heal", "psHeal", "bandage"], ["clone", "psClone", "stamp"], ["smooth", "psSmooth", "smile"], ["lighten", "psLighten", "sun"], ["darken", "psDarken", "moon"], ["blur", "psBlur", "droplet"]];
 const FX = [["vignette", "psVignette", "aperture"], ["back", "psBlurBack", "focus"], ["sharp", "psSharpen", "triangle"], ["grain", "psGrain", "spray-can"], ["glow", "psGlow", "sun"], ["pixel", "psPixelate", "scan-face"]];
 const BRUSHES = [["pen", "psPen", "pencil"], ["brush", "psBrush", "brush"], ["marker", "psMarker", "highlighter"], ["spray", "psSpray", "spray-can"], ["erase", "psEraser", "eraser"]];
+const PICTURE = [["opacity", "psOpacity", "blend"], ["exposure", "psExposure", "sun"], ["contrast", "psContrast", "contrast"], ["saturation", "psSaturation", "droplet"], ["warmth", "psWarmth", "thermometer"]];
 const SHAPES = [["box", "shBox", "rectangle"], ["round", "shRound", "square"], ["oval", "shOval", "circle"], ["line", "shLine", "slash"], ["arrow", "shArrow", "arrow-up-right"], ["star", "shStar", "star"]];
 
 const turnedRatio = () => { const t = S.turnedSize(state.W, state.H, state.doc); return t.w / t.h; };
@@ -976,6 +995,13 @@ const PANELS = {
   },
   effects: () => `${row(FX.map(([key, label, pic]) => { const v = state.doc.fx[key] || 0; return tile("fx", key, T(label), v && key !== state.fxKey ? `<b>${v}</b>` : icon(pic, 21), key === state.fxKey); }).join(""))}<div style="padding-bottom:4px">${slider("fx")}</div>`,
   add: () => row([["photo", "lyPhoto", "image"], ["shape", "psShapeTool", "shapes"], ["sign", "psSignature", "pen-tool"], ["text", "psText", "type"], ["fill", "lyFill", "paint-bucket"]].map(([key, label, pic]) => tile("add", key, T(label), icon(pic, 21))).join(""), "", "padding-bottom:14px"),
+  picture: () => {
+    const item = selLayer();
+    if (item.type !== "image") return `<p class="note px" style="padding-bottom:10px">${esc(T("psPictureHint"))}</p>`;
+    const now = state.picKey, value = (key) => item.adjust?.[key] || 0;
+    const tiles = PICTURE.map(([key, label, pic]) => tile("picKey", key, T(label), key !== "opacity" && value(key) && key !== now ? `<b>${signed(value(key))}</b>` : icon(pic, 21), key === now)).join("");
+    return `${row(`${tile("picReplace", "", T("psReplace"), icon("refresh-cw", 21))}${tile("picTurn", "", T("psTurn"), icon("rotate-cw", 21))}${tile("picMirror", "", T("psMirror"), icon("flip-horizontal-2", 21))}${tile("picErase", "", T("psErasePart"), icon("eraser", 21))}${tiles}`)}<div style="padding-bottom:4px">${slider("pic")}</div>`;
+  },
   shape: () => { const item = selLayer(); if (item.type !== "shape") return ""; return `${row(SHAPES.map(([key, label, pic]) => tile("shape", key, T(label), icon(pic, 21), key === item.shape)).join(""))}<div class="ln" style="padding-right:16px"><div style="flex:1">${slider("thick")}</div><div class="sg" style="height:44px"><button type="button" data-act="solid" data-v="" aria-pressed="${!item.solid}">${esc(T("psLineOnly"))}</button><button type="button" data-act="solid" data-v="1" aria-pressed="${!!item.solid}">${esc(T("psFilled"))}</button></div></div>${row(swatches("shapeColor", item.color), "pad", "gap:12px;padding-bottom:12px")}`; },
   sign: () => `<div class="px"><canvas class="sign" id="psPad" role="img" aria-label="${esc(T("psSignHere"))}"></canvas></div><div class="ln px" style="padding-bottom:10px;gap:12px">${["#171512", "#2264a6", "#bd3a20"].map((c) => `<button type="button" class="co" data-act="padColor" data-v="${c}" aria-label="${esc(T("psColor"))} ${c}" aria-pressed="${c === state.padColor}" style="--c:${c}"></button>`).join("")}<span class="note" style="flex:1">${esc(T("psSignHere"))}</span><button type="button" class="b" data-act="padClear" aria-label="${esc(T("psClearDraw"))}">${icon("trash-2", 20)}</button></div>`,
   fill: () => { const item = selLayer(); return item.type === "fill" && item.fill.color ? `${row(swatches("fillColor", item.fill.color), "pad", "gap:12px")}<div style="padding-bottom:4px">${slider("opacity")}</div>` : ""; },
@@ -995,6 +1021,7 @@ const PANELS = {
     return `<div class="ex px"><i>${thumb("out", 120, 150)}</i><div id="psFacts" aria-live="polite">${facts()}</div></div>
       <div class="px"><div class="sg" id="psFormat" role="group" aria-label="${esc(T("psFormat"))}">${kind.map(([type, name]) => `<button type="button" data-act="type" data-v="${type}" data-type="${type}" aria-pressed="${type === state.type}">${name}</button>`).join("")}</div></div>
       <div class="ln px">${w}${h}${unitButton()}</div>
+      <div class="px" style="padding-bottom:8px"><label class="fd"><span>${esc(T("psFileName"))}</span><input id="psName" type="text" autocomplete="off" spellcheck="false" maxlength="80" value="${esc(state.fileName || `${stem(state.file.name)}-edited`)}" style="text-align:left" aria-label="${esc(T("psFileName"))}"><span>.${NAMES[state.type].toLowerCase()}</span></label></div>
       <div class="px"><label class="fd"><span>${esc(T("psKeepUnder"))}</span><input id="psKeep" type="text" inputmode="numeric" autocomplete="off" value="${state.doc.limit?.max || ""}" placeholder="–" aria-label="${esc(T("psKeepUnder"))}"><span>KB</span></label></div>
       <div class="sv"><button type="button" class="mn" id="psRun" data-act="save">${icon("download", 20)}${esc(T(window.SetBGetApp ? "psSaveApp" : "psSaveBtn"))}</button><button type="button" class="b" id="psShare" data-act="share" aria-label="${esc(T("psShare"))}">${icon("share-2", 21)}</button></div>`;
   },
@@ -1076,6 +1103,7 @@ function openTool(tool, first) {
 const START = {
   text: () => { if (selLayer().type !== "text") { place(); remember(); addText(); } },
   shape: () => { if (selLayer().type !== "shape") { place(); remember(); addShape("box"); } },
+  picture: () => { if (selLayer().type !== "image") { const last = layers().findLast((layer) => layer.type === "image"); if (last) state.sel = last.id; } },
   fill: () => { remember(); addLayer({ type: "fill", nameKey: "lyFill", fill: { color: "#e0a12b" } }); },
   sign: () => { state.pad = []; },
   mask: () => { const layer = selLayer(); if (!layer.mask) { remember(); selLayer().mask = state.doc.select ? { ...clone(state.doc.select), kind: "" } : newMask("all"); } },
@@ -1136,7 +1164,7 @@ const formNow = () => (state.form < FORMS.length ? (([, w, h, min, max]) => ({ w
 function useForm() { const f = formNow(); setRatio(f.w / f.h); state.doc.out = { w: f.w, h: f.h }; state.doc.limit = { min: f.min, max: f.max }; if (state.type !== "image/jpeg") state.type = "image/jpeg"; }
 const ACT = {
   tool: (v) => openTool(v),
-  stack: (v) => { const again = state.sel === v, layer = layers().find((item) => item.id === v); state.sel = v; if (again && layer.type === "text") openTool("text"); else if (again && layer.type === "shape") openTool("shape"); else if (again) openTool("layers"); else { drawStack(); overlayDraw(); } },
+  stack: (v) => { const again = state.sel === v, layer = layers().find((item) => item.id === v); state.sel = v; if (again && layer.type === "text") openTool("text"); else if (again && layer.type === "shape") openTool("shape"); else if (again && layer.type === "image") openTool("picture"); else if (again) openTool("layers"); else { drawStack(); overlayDraw(); } },
   cancel, apply: goHome,
   ratio: (key) => { const r = RATIOS.find(([k]) => k === key)[2]; if (r === -1) { state.custom = true; state.lock = false; if (!state.doc.crop) setRatio(turnedRatio()); drawPanel(); $("#psOutW").focus(); $("#psOutW").select(); return; } state.custom = false; state.lock = true; edit(() => setRatio(r === -2 ? turnedRatio() : r, r === -2)); },
   turn: () => turned(() => { state.doc.rotate = (state.doc.rotate + 3) % 4; state.doc.out = null; if (state.doc.crop?.ratio) state.doc.crop.ratio = 1 / state.doc.crop.ratio; }),
@@ -1201,6 +1229,11 @@ const ACT = {
   maskTurn: () => edit(() => { selLayer().mask.ops.push({ u: uid(), op: "invert" }); }),
   maskDrop: () => { if (selLayer().type === "cutout" || selLayer().type === "tone") edit(() => { selLayer().mask = newMask("all"); }); else { remember(); delete selLayer().mask; goHome(); openTool("layers"); } },
   type: (v) => { state.type = v; drawPanel(); measure(); },
+  picKey: (v) => { state.picKey = v; drawPanel(); },
+  picReplace: () => pickFile("replace"),
+  picTurn: () => edit(() => { selLayer().rot = (selLayer().rot || 0) + Math.PI / 2; }),
+  picMirror: () => edit(() => { selLayer().mirror = !selLayer().mirror; }),
+  picErase: () => openTool("mask"),
   save: () => saveAs(false), share: () => saveAs(true),
 };
 root.addEventListener("click", (event) => {
@@ -1284,6 +1317,7 @@ function syncSize() { const now = finalSize(); for (const [id, v] of [["#psOutW"
 panel.addEventListener("input", (event) => {
   const { id } = event.target;
   if (id === "psTextInput") { if (!event.target.dataset.dirty) { event.target.dataset.dirty = "1"; remember(); } selLayer().text = event.target.value; render(); return; }
+  if (id === "psName") { state.fileName = event.target.value; return; }
   if (id === "psKeep") { const v = Math.round(Number(event.target.value)); state.doc.limit = v > 0 ? { min: 0, max: v } : null; measure(); return; }
   const wide = { psOutW: ["#psOutH", true], psExpW: ["#psExpH", true], psOutH: ["#psOutW", false], psExpH: ["#psExpW", false] }[id];
   if (!wide) return;
@@ -1370,21 +1404,25 @@ function backOf(c, w, h) {
   const mean = values.reduce((a, b) => a + b, 0) / values.length, spread = Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length);
   return mean < 140 ? "dark" : spread > 34 ? "busy" : "light";
 }
+// The name typed on the save screen, without characters that phones and computers do not allow in a file name.
+const fileName = () => (state.fileName || "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").replace(/\.(jpe?g|png|webp|pdf)$/i, "").trim().slice(0, 80) || `${stem(state.file.name)}-edited`;
+const savedHome = () => { goHome(); state.saved = JSON.stringify(state.doc); };
 async function saveAs(share) {
   if (state.busy) return;
   state.busy = true;
   try {
     if (!state.made) { clearTimeout(measureTimer); measureRun++; hint(T("psWorking"), 0); state.made = await makeFile(); if ($("#psFacts")) $("#psFacts").innerHTML = facts(); hint(""); }
     const { blob } = state.made, link = $("#psDownload"), ext = NAMES[state.type].toLowerCase();
-    link.href = setUrl("photoStudio", blob); link.download = `${stem(state.file.name)}-edited.${ext}`; link.hidden = false;
+    link.href = setUrl("photoStudio", blob); link.download = `${fileName()}.${ext}`; link.hidden = false;
     state.saved = JSON.stringify(state.doc);
     // In the app the phone saves or shares the file; on the website the browser downloads it.
-    if (window.SetBGetApp?.keep) { await window.SetBGetApp.keep(link, share); return; }
+    // Once it is saved, the save screen closes and the picture is shown again.
+    if (window.SetBGetApp?.keep) { await window.SetBGetApp.keep(link, share); savedHome(); return; }
     if (share) {
       const file = new File([blob], link.download, { type: blob.type });
       if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch { /* cancelled */ } return; }
     }
-    link.click(); hint(T("psSaved"));
+    link.click(); savedHome(); hint(T("psSaved"));
   } catch (error) { console.error("Photo studio could not save:", error); hint(T("imageFailed")); }
   finally { state.busy = false; }
 }
@@ -1398,7 +1436,7 @@ dropTarget($("#psFile").closest("label"), $("#psFile"), async ([file]) => {
     URL.revokeObjectURL(url);
     for (const key of Object.keys(slots)) delete slots[key];
     outlines.clear();
-    Object.assign(state, { file, src, W: src.width, H: src.height, doc: fresh(), past: [], future: [], sel: "L1", store: {}, entry: null, tool: "home", compare: false, zoom: { k: 1, x: 0, y: 0 }, made: null, saved: null, opened: uid(), type: file.type === "image/png" ? "image/png" : "image/jpeg" });
+    Object.assign(state, { file, src, W: src.width, H: src.height, doc: fresh(), past: [], future: [], sel: "L1", store: {}, entry: null, tool: "home", compare: false, zoom: { k: 1, x: 0, y: 0 }, made: null, saved: null, fileName: "", opened: uid(), type: file.type === "image/png" ? "image/png" : "image/jpeg" });
     state.saved = JSON.stringify(state.doc);
     $("#psEmpty").hidden = true;
     const info = $("#psInfo");
