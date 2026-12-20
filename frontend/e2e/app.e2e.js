@@ -758,3 +758,14 @@ test('Photo editor: leaving asks first when something is not saved, and it works
   assert.equal(await site.locator('#psEmpty:visible').count(), 1);
   await done(site);
 });
+test('Photo editor: a file below the lowest size a form takes gets no tick', async () => {
+  const page = await openStudio('plain');
+  await tool(page, 'form');
+  await page.waitForFunction(() => / KB$/.test(document.querySelector('#psFormKb')?.textContent || ''));
+  assert.match(await page.locator('#psPanel').innerText(), /Below 20 KB/);
+  assert.equal(await page.locator('#psPanel .ck').nth(1).locator('i.no').count(), 1);
+  await apply(page); await page.locator('#psExportTop').click();
+  await page.waitForSelector('#psFits.no');
+  assert.match(await page.locator('#psFits').innerText(), /Below 20 KB/);
+  await done(page);
+});
