@@ -21,23 +21,8 @@
     <script defer src="/tools/core/kit.js"></script>
     <script defer src="/tools/open.js"></script>
   </head>
-  <body class="paper-standalone" data-local-only>
-    <header class="paper-page-header">
-      <a class="paper-brand" href="/" aria-label="Set Become Get home"><img src="/logo.png" alt="Set Become Get" /></a>
-      <nav class="paper-page-nav" aria-label="Main navigation">
-        <a href="/jobs" data-t="nav.jobs">Jobs</a>
-        <a href="{{HUB}}" aria-current="page" data-t="nav.tools">Tools</a>
-        <a href="/typing/#arena" data-t="nav.typing">Typing Arena</a>
-        <a href="/communities" data-t="nav.communities">Communities</a>
-      </nav>
-      <label class="locale-selector-label">
-        <select id="localeSelector" aria-label="Language">
-          <option value="en">English</option>
-          <option value="hi">हिन्दी</option>
-          <option value="bn">বাংলা</option>
-        </select>
-      </label>
-    </header>
+  <body class="paper-standalone" data-local-only data-tools-app>
+{{HEADER}}
 
     <main class="paper-page tool-page">
       <nav class="tool-crumbs" aria-label="Breadcrumb"><a href="{{HUB}}" data-t="allTools">All tools</a><span aria-hidden="true">/</span></nav>
@@ -55,7 +40,7 @@
               <span data-t="openPickHint">Pictures, PDF, Word (.docx), Excel (.xlsx) and CSV files.</span>
             </span>
           </label>
-          <section class="tool-result" aria-live="polite">
+          <section class="tool-result" id="openResult" aria-live="polite">
             <span class="tool-result-label" data-t="openLabel">YOUR FILE</span>
             <p class="tool-waiting" id="openStatus" data-t="openWaiting">No file chosen yet.</p>
             <ul class="open-files" id="openFiles" hidden></ul>
@@ -63,17 +48,15 @@
         </div>
         <section class="tool-group" id="openSuggest" aria-labelledby="openSuggestTitle" hidden>
           <h2 id="openSuggestTitle" data-t="openSuggest">What would you like to do?</h2>
-          <div class="tool-cards" id="openCards"></div>
+          <div class="tool-cards tool-cards-compact" id="openCards"></div>
           <details class="open-more" id="openMore" hidden>
             <summary id="openMoreLabel"></summary>
-            <div class="tool-cards" id="openMoreCards"></div>
+            <div class="tool-cards tool-cards-compact" id="openMoreCards"></div>
           </details>
         </section>
       </section>
     </main>
 
-    <footer class="paper-page-footer">
-      <a href="/" data-t="foot.home">Home</a><a href="{{HUB}}" data-t="allTools">All tools</a><a href="/jobs" data-t="nav.jobs">Jobs</a><a href="/typing/#arena" data-t="nav.typing">Typing Arena</a><a href="/faqs" data-t="foot.faqs">FAQs</a><a href="/privacy" data-t="foot.privacy">Privacy</a><a href="/terms" data-t="foot.terms">Terms</a>
-    </footer>
+{{FOOTER}}
   </body>
 </html>

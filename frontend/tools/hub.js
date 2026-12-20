@@ -1,4 +1,4 @@
-// The tools hub: search, recently opened tools, offline marks and My documents.
+// The tools home (choosing a file is in open.js): search, all tools, recently opened tools, offline marks and My documents.
 (() => {
 const { T, $, $$, kb, make, toolCard, recentTools, docKindLabel } = window.SetBGetToolKit;
 const list = window.SetBGetToolList;
@@ -12,6 +12,7 @@ const docs = window.SetBGetDocuments;
 
 /* ---------- Search ---------- */
 const search = $("#toolSearch");
+const all = $("#allTools");
 const words = (tool) => `${T(tool.nameKey)} ${T(tool.blurbKey)} ${tool.title} ${tool.keywords}`.toLowerCase();
 function filter() {
   const asked = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -25,8 +26,25 @@ function filter() {
   for (const group of $$(".tool-group[data-category]")) group.hidden = !group.querySelector(".tool-card:not([hidden])");
   $("#recentGroup").hidden = asked.length > 0 || !$("#recentCards").children.length;
   $("#toolNoMatch").hidden = shown > 0;
+  $("#popular").hidden = asked.length > 0;
 }
-search.addEventListener("input", filter);
+// Searching opens the full list; clearing the search puts it back as it was.
+let openBefore = null;
+search.addEventListener("input", () => {
+  const asking = Boolean(search.value.trim());
+  if (asking && openBefore === null) openBefore = all.open;
+  if (asking) all.open = true;
+  else if (openBefore !== null) { all.open = openBefore; openBefore = null; }
+  filter();
+});
+// The "All tools" links open the list as well as scrolling to it.
+function followHash() {
+  if (location.hash !== "#allTools") return;
+  all.open = true;
+  all.scrollIntoView();
+}
+window.addEventListener("hashchange", followHash);
+document.addEventListener("click", (event) => { if (event.target.closest?.('a[href$="#allTools"]')) followHash(); });
 
 /* ---------- Recently opened ---------- */
 function showRecent() {
@@ -118,6 +136,7 @@ document.addEventListener("setbget:localechange", () => { showRecent(); filter()
 
 showRecent();
 filter();
+followHash();
 showDocuments();
 markOffline();
 navigator.serviceWorker?.ready.then(() => setTimeout(markOffline, 1500)).catch(() => {});

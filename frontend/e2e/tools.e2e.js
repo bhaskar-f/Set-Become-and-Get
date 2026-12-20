@@ -1482,6 +1482,41 @@ test('Open a file: suggests tools that fit, and the chosen tool opens with the f
   await context.close();
 });
 
+test('tools home: a file comes first, only common jobs show, and the job site menu is gone', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/`);
+  assert.equal(await page.locator('#popular .tool-card:visible').count(), 6);
+  assert.equal(await page.locator('#allTools .tool-card:visible').count(), 0, 'the full list starts closed');
+  assert.equal(await page.locator('a[href^="/jobs"], a[href^="/communities"], a[href^="/typing"]').count(), 0);
+  // The menu link opens the list; search opens it too and puts it back afterwards.
+  await page.click('.tools-header a[href$="#allTools"]');
+  await page.waitForFunction(() => document.querySelector('#allTools').open);
+  await page.click('#allTools > summary');
+  await page.fill('#toolSearch', 'cgpa');
+  await page.waitForSelector('#allTools .tool-card[data-slug="marks-calculator"]:visible');
+  assert.equal(await page.isVisible('#popular'), false);
+  await page.fill('#toolSearch', '');
+  assert.equal(await page.evaluate(() => document.querySelector('#allTools').open), false);
+  assert.equal(await page.isVisible('#popular'), true);
+  // Choosing a file here leaves only what can be done with it, and carries it to the tool.
+  await upload(page, '#openFile', [canaryPdf()]);
+  await page.waitForSelector('#openCards .tool-card');
+  assert.equal(await page.isVisible('#popular'), false);
+  assert.match(await page.textContent('#openFiles'), /canary\.pdf/);
+  await Promise.all([page.waitForURL(/pdf-viewer/), page.click('#openCards .tool-card[data-slug="pdf-viewer"]')]);
+  await page.waitForSelector('#vwPages canvas', { timeout: 20000 });
+  // From a tool page, "All tools" lands on the open list.
+  await page.click('.tools-header a[href$="#allTools"]');
+  await page.waitForSelector('#allTools .tool-card:visible');
+  // On a phone the bottom menu is the tools' own, with one way back to the main site.
+  await page.setViewportSize({ width: 390, height: 800 });
+  assert.deepEqual(await page.$$eval('#mobileBottomNav a', (links) => links.map((link) => link.getAttribute('href'))), ['/tools/', '/tools/#allTools', '/tools/#myDocs', '/']);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no sideways scrolling');
+  assert.deepEqual(page.violations, []);
+  assert.deepEqual(offSite(page), []);
+  await context.close();
+});
+
 test('Open a file: two pictures offer the tools that take several; a file no tool takes says so', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/open/`);

@@ -1,4 +1,4 @@
-// "Open a file": choose a file here, or let the Android app hand one over ("Open with" or Share in another app),
+// "Open a file", on the tools home and on its own page (/tools/open/): choose a file here, or let the Android app hand one over ("Open with" or Share in another app),
 // and see the tools that can work on it. The file is kept on this device for one hop to the tool you choose.
 (() => {
 const { T, $, make, kb, toolCard, dropTarget, handOffFiles, fileMatches } = window.SetBGetToolKit;
@@ -58,6 +58,8 @@ const say = (key, values) => {
 let chosen = [];
 function show(files) {
   chosen = files;
+  $("#openResult").hidden = false;
+  document.body.classList.add("has-file");
   const names = $("#openFiles");
   names.replaceChildren(...files.map((file) => make("li", {}, [make("strong", { textContent: file.name }), make("small", { textContent: ` · ${kb(file.size)} KB` })])));
   names.hidden = false;
@@ -103,7 +105,11 @@ async function readNative() {
   }
 }
 
-dropTarget($("#openDrop"), $("#openFile"), show);
+dropTarget($("#openDrop"), $("#openFile"), (files) => {
+  show(files);
+  // On a phone the suggestions start below the fold.
+  ($("#openSuggest").hidden ? $("#openResult") : $("#openSuggest")).scrollIntoView({ block: "nearest" });
+});
 if (base) readNative();
 else if (token === "none") say("openFailed");
 document.addEventListener("setbget:localechange", () => { if (chosen.length) show(chosen); });

@@ -3,9 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Free file tools for government job applications: resize photos and signatures, merge and compress PDFs, convert images and check your age on the cut-off date. Files never leave your device." />
+    <meta name="description" content="Free PDF, photo, Word and Excel tools with no sign-up and no daily limit. Choose a file, see what you can do with it, and finish on your own device. Nothing is uploaded." />
     <link rel="canonical" href="{{CANONICAL}}" />
-    <title>File tools for job applications | Set Become Get</title>
+    <title>Free PDF, photo and Word tools, no upload | Set Become Get</title>
     <link rel="stylesheet" href="/fonts/fonts.css" />
     <link rel="icon" href="/favicon.ico" type="image/x-icon" />
     <link rel="manifest" href="{{MANIFEST}}" />
@@ -19,33 +19,50 @@
     <script defer src="/tools/registry.js"></script>
     <script defer src="/tools/core/store.js"></script>
     <script defer src="/tools/core/kit.js"></script>
+    <script defer src="/tools/open.js"></script>
     <script defer src="/tools/hub.js"></script>
     <script defer src="/tools/offline-pack.js"></script>
   </head>
-  <body class="paper-standalone" data-local-only>
-    <header class="paper-page-header">
-      <a class="paper-brand" href="/" aria-label="Set Become Get home"><img src="/logo.png" alt="Set Become Get" /></a>
-      <nav class="paper-page-nav" aria-label="Main navigation">
-        <a href="/jobs" data-t="nav.jobs">Jobs</a>
-        <a href="{{HUB}}" aria-current="page" data-t="nav.tools">Tools</a>
-        <a href="/typing/#arena" data-t="nav.typing">Typing Arena</a>
-        <a href="/communities" data-t="nav.communities">Communities</a>
-      </nav>
-      <label class="locale-selector-label">
-        <select id="localeSelector" aria-label="Language">
-          <option value="en">English</option>
-          <option value="hi">हिन्दी</option>
-          <option value="bn">বাংলা</option>
-        </select>
-      </label>
-    </header>
+  <body class="paper-standalone" data-local-only data-tools-app>
+{{HEADER}}
 
     <main class="paper-page tool-hub">
-      <h1 data-t="toolsTitle">File tools</h1>
-      <p class="paper-page-lede"><span data-t="toolsLede">Get your application papers ready. Nothing is uploaded; everything happens in your browser.</span>
+      <h1 data-t="toolsTitle">Free PDF, photo and Word tools</h1>
+      <p class="paper-page-lede"><span data-t="toolsLede">Choose a file and see what you can do with it. No sign-up, no daily limit, nothing uploaded.</span>
         <span class="paper-privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg><span data-t="privacy">Files stay on your device</span></span></p>
 
-      <p class="tool-note"><a href="{{HUB}}open/" data-t="openLink">Not sure which tool? Choose a file and we will suggest the ones that fit.</a></p>
+      <section class="tool-open" aria-label="Open a file" data-t-aria="openTitle">
+        <div class="tool-work">
+          <label class="tool-drop" id="openDrop">
+            <input id="openFile" type="file" multiple class="visually-hidden" />
+            <span class="tool-drop-empty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"></path><path d="M24 34V20M18 26l6-6 6 6"></path></svg>
+              <strong data-t="openPick">Choose a file</strong>
+              <span data-t="openPickHint">Pictures, PDF, Word (.docx), Excel (.xlsx) and CSV files.</span>
+            </span>
+          </label>
+          <section class="tool-result" id="openResult" aria-live="polite" hidden>
+            <span class="tool-result-label" data-t="openLabel">YOUR FILE</span>
+            <p class="tool-waiting" id="openStatus" data-t="openWaiting">No file chosen yet.</p>
+            <ul class="open-files" id="openFiles" hidden></ul>
+          </section>
+        </div>
+        <section class="tool-group" id="openSuggest" aria-labelledby="openSuggestTitle" hidden>
+          <h2 id="openSuggestTitle" data-t="openSuggest">What would you like to do?</h2>
+          <div class="tool-cards tool-cards-compact" id="openCards"></div>
+          <details class="open-more" id="openMore" hidden>
+            <summary id="openMoreLabel"></summary>
+            <div class="tool-cards tool-cards-compact" id="openMoreCards"></div>
+          </details>
+        </section>
+      </section>
+
+      <section class="tool-group" id="popular" aria-labelledby="popularTitle">
+        <h2 id="popularTitle" data-t="toolsPopular">Or pick a job</h2>
+        <div class="tool-cards tool-cards-compact">
+{{POPULAR}}
+        </div>
+      </section>
 
       <label class="tool-search">
         <span class="visually-hidden" data-t="searchTools">Search tools</span>
@@ -59,7 +76,10 @@
         <div class="tool-cards" id="recentCards"></div>
       </section>
 
+      <details class="all-tools" id="allTools">
+        <summary><span data-t="allTools">All tools</span> <small>{{COUNT}}</small></summary>
 {{CARDS}}
+      </details>
 
       <section class="tool-group doc-shelf" id="myDocs" aria-labelledby="myDocsTitle">
         <h2 id="myDocsTitle" data-t="myDocs">My documents</h2>
@@ -114,8 +134,6 @@
       </section>
     </main>
 
-    <footer class="paper-page-footer">
-      <a href="/" data-t="foot.home">Home</a><a href="/jobs" data-t="nav.jobs">Jobs</a><a href="/typing/#arena" data-t="nav.typing">Typing Arena</a><a href="/faqs" data-t="foot.faqs">FAQs</a><a href="/privacy" data-t="foot.privacy">Privacy</a><a href="/terms" data-t="foot.terms">Terms</a>
-    </footer>
+{{FOOTER}}
   </body>
 </html>
