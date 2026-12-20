@@ -195,8 +195,15 @@ function pickDocuments({ accept, multiple }) {
   });
 }
 
+// What was chosen on this page, kept for the tabs of the same family (see "Tabs of one family").
+const chosenFiles = new Map();
+
 // The drop zone: tap to choose, drop a file, or pick one kept in My documents.
-function dropTarget(label, input, onFiles) {
+function dropTarget(label, input, use) {
+  const onFiles = (files) => {
+    chosenFiles.set(input, input.multiple ? [...(chosenFiles.get(input) || []), ...files] : files);
+    use(files);
+  };
   ["dragenter", "dragover"].forEach((name) => label.addEventListener(name, (event) => { event.preventDefault(); label.classList.add("is-dragging"); }));
   ["dragleave", "drop"].forEach((name) => label.addEventListener(name, () => label.classList.remove("is-dragging")));
   label.addEventListener("drop", (event) => { event.preventDefault(); if (event.dataTransfer?.files?.length) onFiles([...event.dataTransfer.files]); });
@@ -331,6 +338,28 @@ function claimHandOff(accept, multiple, onFiles) {
   }).catch((error) => console.error("Could not open the handed-over file:", error));
 }
 
+/* ---------- Tabs of one family ---------- */
+// Moving to another tab takes the chosen file along, through the same one-hop hand-over as "Open a file".
+document.addEventListener("click", async (event) => {
+  const tab = event.target.closest?.(".tool-family a");
+  if (!tab || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const files = [...chosenFiles.values()].flat();
+  const next = new URLSearchParams();
+  if (query.get("job")) next.set("job", query.get("job"));
+  if (!files.length && !String(next)) return;
+  event.preventDefault();
+  if (files.length) {
+    try { await handOffFiles(files); next.set("opened", "1"); } catch (error) { console.error("Could not keep the file for the next tab:", error); }
+  }
+  location.href = `${tab.getAttribute("href")}${String(next) ? `?${next}` : ""}`;
+});
+// On a phone the tabs scroll sideways; show the open one.
+{
+  const row = $(".tool-family");
+  const open = row?.querySelector("[aria-current]");
+  if (open) row.scrollLeft = open.offsetLeft - row.offsetLeft - 20;
+}
+
 /* ---------- Opened from a job page ---------- */
 // ?job=<slug> puts a way back to that job where "All tools" was.
 {
@@ -372,7 +401,9 @@ function showRelated(slug) {
   const section = $(".tool-related");
   const tool = list?.find(slug);
   if (!section || !tool) return;
-  const others = list.TOOLS.filter((item) => item.slug !== slug);
+  // Not the tabs already on this page, and only one tool from any other family.
+  const own = list.familyOf(slug);
+  const others = list.TOOLS.filter((item) => item.slug !== slug && !own?.slugs.includes(item.slug) && (list.familyOf(item.slug)?.lead ?? item.slug) === item.slug);
   const related = [...others.filter((item) => item.category === tool.category), ...others.filter((item) => item.category !== tool.category)].slice(0, 3);
   section.querySelector(".tool-related-list").replaceChildren(...related.map(toolCard));
   section.hidden = related.length === 0;

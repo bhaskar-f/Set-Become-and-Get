@@ -21,8 +21,24 @@ function englishText() {
   };
 }
 
-function cardHtml(tool, en) {
-  return `          <a class="tool-card" href="${registry.url(tool.slug)}" data-slug="${tool.slug}">
+// One card for a family of tools; its other members are in the page for search, and hidden until then.
+function listCards(tools, en) {
+  return tools.map((tool) => {
+    const family = registry.familyOf(tool.slug);
+    if (!family) return cardHtml(tool, en);
+    return (tool.slug === family.lead ? `${cardHtml({ ...tool, nameKey: family.nameKey, blurbKey: family.blurbKey }, en, 'data-family')}\n` : '') + cardHtml(tool, en, 'data-member hidden');
+  }).join('\n');
+}
+function familyTabs(tool, en) {
+  const family = registry.familyOf(tool.slug);
+  if (!family) return '';
+  const current = family.tabs.some(([slug]) => slug === tool.slug) ? tool.slug : family.lead;
+  return `\n      <nav class="tool-family" aria-label="${escapeHtml(en(family.nameKey))}" data-t-aria="${family.nameKey}">${family.tabs.map(([slug, key]) =>
+    `<a class="tool-chip" href="${registry.url(slug)}"${slug === current ? ' aria-current="page"' : ''} data-t="${key}">${escapeHtml(en(key))}</a>`).join('')}</nav>\n`;
+}
+
+function cardHtml(tool, en, mark = '') {
+  return `          <a class="tool-card" href="${registry.url(tool.slug)}" data-slug="${tool.slug}"${mark ? ` ${mark}` : ''}>
             <svg viewBox="0 0 48 48" aria-hidden="true">${tool.icon}</svg>
             <strong data-t="${tool.nameKey}">${escapeHtml(en(tool.nameKey))}</strong><span data-t="${tool.blurbKey}">${escapeHtml(en(tool.blurbKey))}</span>
           </a>`;
@@ -50,7 +66,7 @@ function buildToolPages({ root, output, canonicalHost }) {
     return `      <section class="tool-group" data-category="${category.id}" aria-labelledby="cat-${category.id}">
         <h2 id="cat-${category.id}" data-t="${category.nameKey}">${escapeHtml(en(category.nameKey))}</h2>
         <div class="tool-cards">
-${tools.map((tool) => cardHtml(tool, en)).join('\n')}
+${listCards(tools, en)}
         </div>
       </section>`;
   }).filter(Boolean).join('\n\n');
@@ -62,7 +78,7 @@ ${tools.map((tool) => cardHtml(tool, en)).join('\n')}
     icons: [{ src: '/favicon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/favicon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }],
   }, null, 2)}\n`);
   const hubHtml = fill(fs.readFileSync(path.join(toolsDir, 'index.html'), 'utf8'), {
-    ...shell, CANONICAL: `${canonicalHost}${hub}`, CARDS: groups, MANIFEST: manifestUrl, COUNT: String(registry.TOOLS.length),
+    ...shell, CANONICAL: `${canonicalHost}${hub}`, CARDS: groups, MANIFEST: manifestUrl, COUNT: String(registry.TOOLS.length - registry.FAMILIES.reduce((sum, family) => sum + family.slugs.length - 1, 0)),
     POPULAR: registry.POPULAR.map((slug) => cardHtml(registry.find(slug), en)).join('\n'),
   });
   fs.writeFileSync(path.join(outDir, 'index.html'), hubHtml);
@@ -89,7 +105,7 @@ ${tools.map((tool) => cardHtml(tool, en)).join('\n')}
     }).replace(/</g, '\\u003c');
     const html = fill(template, {
       SLUG: tool.slug, TITLE: escapeHtml(tool.title), DESCRIPTION: escapeHtml(tool.description), CANONICAL: canonical, JSONLD: jsonLd, ...shell, MANIFEST: manifestUrl,
-      NAME_KEY: tool.nameKey, NAME: escapeHtml(en(tool.nameKey)), BLURB_KEY: tool.blurbKey, BLURB: escapeHtml(en(tool.blurbKey)), PANEL: panel.trimEnd(),
+      NAME_KEY: tool.nameKey, NAME: escapeHtml(en(tool.nameKey)), BLURB_KEY: tool.blurbKey, BLURB: escapeHtml(en(tool.blurbKey)), PANEL: panel.trimEnd(), FAMILY: familyTabs(tool, en),
       // PDF tools also get the page helpers (background PDF jobs, page pictures, page ranges).
       // Helpers by kind of tool: page tools for PDFs (and any tool that asks for them), picture helpers for images.
       HELPERS: [...new Set([...(tool.category === 'pdf' ? ['pages'] : []), ...(tool.category === 'image' ? ['images'] : []), ...(tool.category === 'office' ? ['office'] : []), ...(tool.uses || [])])]

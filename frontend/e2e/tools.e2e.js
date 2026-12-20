@@ -1546,6 +1546,33 @@ test('job page: the files a notice asks for open the right tool with its sizes, 
   await context.close();
 });
 
+test('families: one card per kind of job, and changing tab keeps the chosen file', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/#allTools`);
+  await page.waitForSelector('#allTools .tool-card:visible');
+  const listed = await page.locator('#allTools .tool-card:visible').count();
+  assert.equal(String(listed), await page.textContent('#allTools > summary small'));
+  assert.ok(listed < 40, `${listed} cards listed`);
+  // Search still finds a tool that has no card of its own.
+  await page.fill('#toolSearch', 'split');
+  await page.waitForSelector('#allTools .tool-card[data-slug="split-pdf"]:visible');
+  await page.click('#allTools .tool-card[data-slug="split-pdf"]');
+  await page.waitForSelector('.tool-family [aria-current="page"]');
+  assert.equal(await page.textContent('.tool-family [aria-current="page"]'), 'Split');
+  // A file opened to read is there to edit on the next tab.
+  await page.goto(`${base}/tools/photo-resize/?job=test-job`);
+  await upload(page, '#resizeFile', [await canaryPng(page)]);
+  await page.waitForFunction(() => !document.querySelector('#resizeOutput').hidden);
+  await Promise.all([page.waitForURL(/resize-image/), page.click('.tool-family a[href="/tools/resize-image/"]')]);
+  await page.waitForFunction(() => !document.querySelector('#sizerRun').disabled);
+  assert.equal(await page.inputValue('#sizerWidth'), '900');
+  assert.match(await page.getAttribute('.tool-crumbs a', 'href'), /\/jobs\/test-job$/);
+  assert.equal(await page.locator('.tool-related .tool-card[data-slug="photo-upscale"]').count(), 0);
+  assert.deepEqual(page.violations, []);
+  assert.deepEqual(offSite(page), []);
+  await context.close();
+});
+
 test('Open a file: two pictures offer the tools that take several; a file no tool takes says so', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/open/`);

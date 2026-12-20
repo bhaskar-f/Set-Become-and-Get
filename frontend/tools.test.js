@@ -51,6 +51,15 @@ test('every tool in the registry has a panel, a module and a built page', () => 
   // The few common jobs come first, and tools pages carry their own menu instead of the job site's.
   assert.ok(registry.POPULAR.length <= 6 && registry.POPULAR.every((slug) => registry.find(slug)));
   assert.doesNotMatch(hub, /href="\/(jobs|communities|typing)/);
+  // A tool is in one family at most, every family page shows its tabs, and its card is the only one listed.
+  const members = registry.FAMILIES.flatMap((family) => family.slugs);
+  assert.equal(new Set(members).size, members.length);
+  for (const slug of members) {
+    assert.ok(registry.find(slug), `${slug} is not a tool`);
+    const html = fs.readFileSync(path.join(publicDir, 'tools', slug, 'index.html'), 'utf8');
+    assert.equal((html.match(/<nav class="tool-family"[\s\S]*?<\/nav>/)?.[0].match(/aria-current="page"/g) || []).length, 1, `${slug} needs one open tab`);
+    assert.match(hub, new RegExp(`data-slug="${slug}" data-member hidden`));
+  }
   const sitemap = fs.readFileSync(path.join(publicDir, 'sitemap.xml'), 'utf8');
   for (const tool of registry.TOOLS) assert.ok(sitemap.includes(`https://www.setbget.in/tools/${tool.slug}/`), `${tool.slug} missing from sitemap`);
 });
@@ -58,6 +67,7 @@ test('every tool in the registry has a panel, a module and a built page', () => 
 test('every tool text key exists in English, Hindi and Bengali', () => {
   const keys = new Set(registry.CATEGORIES.map((category) => category.nameKey));
   for (const tool of registry.TOOLS) { keys.add(tool.nameKey); keys.add(tool.blurbKey); }
+  for (const family of registry.FAMILIES) { keys.add(family.nameKey); keys.add(family.blurbKey); for (const [, key] of family.tabs) keys.add(key); }
   const markup = [path.join('tools', 'index.html'), path.join('tools', 'open.html'), path.join('tools', 'header.html'), path.join('tools', 'footer.html'), path.join('tools', 'tool.html'), ...registry.TOOLS.filter((tool) => !tool.base).map((tool) => path.join('tools', 'panels', `${tool.slug}.html`))]
     .map((file) => fs.readFileSync(path.join(root, file), 'utf8')).join('\n');
   for (const [, key] of markup.matchAll(/data-t(?:-placeholder|-aria)?="([^"{]+)"/g)) keys.add(key);

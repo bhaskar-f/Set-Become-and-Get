@@ -12,7 +12,9 @@ Status: **Batch A shipped** (PR #42), **Batch B shipped** (PR #43), **Batch C sh
 - The six common jobs are a judgement, not measured use. Change them when the visitor numbers say so.
 - Job pages now have "Get your files ready": the notice's photo, signature and document sizes (`uploads` in the job
   format) open the matching tool already set up, with `?job=<slug>` giving a way back to the job.
-- Next: join near-duplicate tools, better results for the top tools.
+- Tools that do one kind of job form a family (`FAMILIES` in `registry.js`): one card in the list, tabs on the page,
+  and the chosen file follows you between tabs. Every old address still works and search still finds each tool.
+- Next: better results for the top tools.
 
 ## Batch D: what shipped, and where it differs from the plan below
 

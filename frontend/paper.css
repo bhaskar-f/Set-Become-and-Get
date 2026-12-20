@@ -2651,3 +2651,12 @@ body:not(.admin-shell) .job-form-kit-text h3 { margin: 0; font-size: 18px; font-
 body:not(.admin-shell) .job-form-kit-text p { margin: 2px 0 0; }
 body:not(.admin-shell) .job-form-kit-rule { font-weight: 600; }
 body:not(.admin-shell) .job-form-kit-open { flex: none; display: inline-flex; align-items: center; box-sizing: border-box; text-decoration: none; }
+
+/* ---------- Tabs of one family of tools ---------- */
+.tool-family { display: flex; flex-wrap: wrap; gap: 8px; }
+.tool-family .tool-chip { display: inline-flex; align-items: center; box-sizing: border-box; white-space: nowrap; text-decoration: none; }
+.tool-family .tool-chip[aria-current="page"] { background: var(--ink); color: var(--desk); }
+@media (max-width: 850px) {
+  .tool-family { flex-wrap: nowrap; overflow-x: auto; margin-inline: -20px; padding-inline: 20px; scrollbar-width: none; }
+  .tool-family::-webkit-scrollbar { display: none; }
+}
