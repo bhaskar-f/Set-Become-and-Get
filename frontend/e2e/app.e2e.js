@@ -45,7 +45,7 @@ test.after(async () => { await browser?.close(); server?.closeAllConnections?.()
 
 const START = { jobs: [], communities: [], notifications: [], boards: [], faqs: [], preparation: [], resources: [] };
 const nothing = address => (address === '/bootstrap' ? START : []);
-async function open(address, { app = true, mode, api = nothing, init, slowConfig } = {}) {
+async function open(address, { app = true, mode, api = nothing, init, slowConfig, before } = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block', ...(app ? { userAgent: APP, isMobile: true, hasTouch: true } : {}) });
   if (slowConfig) await context.route('**/api-config.js', async route => { await new Promise(resolve => setTimeout(resolve, slowConfig)); await route.continue(); });
   await context.route('http://127.0.0.1:9/api/**', route => {
@@ -54,6 +54,7 @@ async function open(address, { app = true, mode, api = nothing, init, slowConfig
   });
   if (mode) await context.addInitScript(value => { if (!localStorage.getItem('setbget_app_mode')) localStorage.setItem('setbget_app_mode', value); }, mode);
   if (init) await context.addInitScript(init);
+  if (before) await before(context);
   const page = await context.newPage();
   page.problems = [];
   page.asked = [];
@@ -312,4 +313,22 @@ test('Sign-in card: the button has words you can see; the website does not flash
   await slow.waitForSelector('.app-top');
   assert.equal(await slow.evaluate(() => getComputedStyle(document.body).visibility), 'visible');
   await context.close();
+});
+
+test('An expired session is renewed once, even when several requests find it expired together', async () => {
+  let renewed = false, renewals = 0;
+  const cors = { 'access-control-allow-origin': base, 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  const page = await open('/dashboard', { mode: 'student', api: homeApi, init: signedIn, before: async context => {
+    await context.route('http://127.0.0.1:9/api/**', route => {
+      const request = route.request(), url = new URL(request.url()), address = url.pathname.slice(4) + url.search;
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (address === '/auth/refresh') { renewals++; return setTimeout(() => { if (renewals === 1) renewed = true; route.fulfill({ status: renewed ? 200 : 401, contentType: 'application/json', headers: cors, body: JSON.stringify({ success: renewed }) }); }, 150); }
+      if (!renewed && (address.startsWith('/users/me') || address.startsWith('/notifications/unread-count'))) return route.fulfill({ status: 401, contentType: 'application/json', headers: cors, body: JSON.stringify({ success: false }) });
+      route.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ success: true, data: homeApi(address) }) });
+    });
+  } });
+  await page.waitForSelector('.app-stat');
+  assert.equal(renewals, 1, 'the session is renewed exactly once');
+  assert.equal(await page.locator('.app-card a.app-main').count(), 0, 'not shown as signed out');
+  await page.context().close();
 });
