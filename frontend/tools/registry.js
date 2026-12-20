@@ -471,10 +471,26 @@
       icon: '<rect x="8" y="10" width="32" height="30" rx="3"></rect><path d="M8 18h32M16 6v8M32 6v8"></path>',
     },
   ];
+  /* Tools that do one kind of job share one card in the list and a row of tabs on their pages. Each tab keeps its
+     own address, so old links and search results still open the right place. The first slug is where the card leads.
+     [slug, tab text key]; a tool that is only another starting point of the first one has no tab. */
+  const FAMILIES = [
+    { id: "Resize", tabs: [["photo-resize", "tabFormPhoto"], ["resize-image", "tabAnySize"], ["photo-upscale", "tabBigger"], ["set-dpi", "tabDpi"]], also: ["thumb-resize"] },
+    { id: "EditPhoto", tabs: [["photo-editor", "tabAdjust"], ["edit-image", "tabCrop"], ["image-watermark", "tabWatermark"], ["face-blur", "tabFaces"]] },
+    { id: "JoinPhotos", tabs: [["photo-collage", "tabCollage"], ["photo-signature-join", "tabWithSignature"]] },
+    { id: "MergePdf", tabs: [["merge-pdf", "tabMerge"], ["image-to-pdf", "tabPhotosPdf"]] },
+    { id: "EditPdf", tabs: [["edit-pdf-text", "tabChangeWords"], ["edit-pdf", "tabAddText"], ["redact-pdf", "tabHide"]] },
+    { id: "SignFill", tabs: [["sign-pdf", "tabSign"], ["fill-pdf", "tabFill"]] },
+    { id: "PdfPages", tabs: [["organize-pdf", "tabReorder"], ["split-pdf", "tabSplit"], ["crop-pdf", "tabCropPages"]] },
+    { id: "PdfPassword", tabs: [["unlock-pdf", "tabUnlock"], ["protect-pdf", "tabProtect"]] },
+    { id: "Word", tabs: [["word-viewer", "tabRead"], ["word-editor", "tabEdit"], ["word-to-pdf", "tabToPdf"], ["word-to-text", "tabToText"]] },
+    { id: "Excel", tabs: [["excel-viewer", "tabRead"], ["excel-editor", "tabEdit"], ["excel-to-pdf", "tabToPdf"], ["excel-csv", "tabCsv"], ["merge-excel", "tabMerge"]] },
+  ].map((family) => ({ ...family, nameKey: `fam${family.id}`, blurbKey: `fam${family.id}Blurb`, lead: family.tabs[0][0], slugs: [...family.tabs.map(([slug]) => slug), ...(family.also || [])] }));
+  const familyOf = (slug) => FAMILIES.find((family) => family.slugs.includes(slug)) || null;
   // The few jobs shown first on the tools home. Everything else is behind "All tools" and search.
-  const POPULAR = ["compress-pdf", "merge-pdf", "edit-pdf-text", "photo-resize", "photo-background", "image-to-pdf"];
+  const POPULAR = ["compress-pdf", "merge-pdf", "edit-pdf-text", "photo-resize", "photo-background", "sign-pdf"];
   const url = (slug) => `${BASE}/${slug ? `${slug}/` : ""}`;
-  const api = { BASE, CATEGORIES, TOOLS, POPULAR, url, find: (slug) => TOOLS.find((tool) => tool.slug === slug) || null };
+  const api = { BASE, CATEGORIES, TOOLS, FAMILIES, familyOf, POPULAR, url, find: (slug) => TOOLS.find((tool) => tool.slug === slug) || null };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SetBGetToolList = api;
 })(typeof window === "undefined" ? globalThis : window);

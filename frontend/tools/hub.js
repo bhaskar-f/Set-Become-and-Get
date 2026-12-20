@@ -19,7 +19,8 @@ function filter() {
   let shown = 0;
   for (const card of $$(".tool-group[data-category] .tool-card")) {
     const tool = list.find(card.dataset.slug);
-    const match = !asked.length || asked.every((word) => words(tool).includes(word));
+    // The short list has one card per family; a search shows the exact tools instead.
+    const match = asked.length ? !("family" in card.dataset) && asked.every((word) => words(tool).includes(word)) : !("member" in card.dataset);
     card.hidden = !match;
     if (match) shown++;
   }
