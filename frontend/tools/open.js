@@ -22,6 +22,7 @@ const ACCEPT = {
   "excel-csv": ".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv",
   "excel-to-pdf": ".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv",
   "merge-excel": ".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv",
+  "photo-studio": "image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif",
   "photo-editor": "image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif",
   "photo-resize": "image/jpeg,image/png,image/webp", "resize-image": "image/jpeg,image/png,image/webp",
   "convert-image": "image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif,image/svg+xml,image/heic,image/heif,image/tiff,.heic,.heif,.tif,.tiff",
@@ -34,7 +35,7 @@ const ACCEPT = {
 // Tools that take several files at once. compare-pdf takes exactly two.
 const MANY = new Set(["merge-pdf", "image-to-pdf", "photo-collage", "merge-excel", "compare-pdf"]);
 // Most useful first: reading and editing, then the common jobs, then the rest.
-const ORDER = ["pdf-viewer", "edit-pdf-text", "edit-pdf", "word-viewer", "word-editor", "excel-viewer", "excel-editor", "photo-editor", "photo-resize", "compress-pdf",
+const ORDER = ["pdf-viewer", "edit-pdf-text", "edit-pdf", "word-viewer", "word-editor", "excel-viewer", "excel-editor", "photo-studio", "photo-editor", "photo-resize", "compress-pdf",
   "resize-image", "convert-image", "image-to-pdf", "sign-pdf", "fill-pdf", "split-pdf", "merge-pdf", "organize-pdf", "pdf-to-jpg", "pdf-to-word", "pdf-to-excel",
   "word-to-pdf", "word-to-text", "excel-to-pdf", "excel-csv", "ocr", "photo-background", "edit-image", "set-dpi", "photo-name-date", "passport-sheet",
   "image-watermark", "face-blur", "photo-upscale", "photo-details", "qr-code", "scan-document", "redact-pdf", "protect-pdf", "unlock-pdf", "crop-pdf",

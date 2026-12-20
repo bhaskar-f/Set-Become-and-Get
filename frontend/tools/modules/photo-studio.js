@@ -134,7 +134,7 @@ function compose(scale) {
 function displaySize() {
   const full = state.tool === "crop" ? S.turnedSize(state.W, state.H, state.doc) : S.outputSize(state.W, state.H, state.doc);
   const room = Math.max(240, Math.min(900, $("#psStage").clientWidth - 8));
-  const tall = Math.max(200, Math.min(520, Math.round(innerHeight * 0.34)));  // leaves room for the controls below
+  const tall = Math.max(200, Math.min(520, Math.round(innerHeight * 0.3)));  // leaves room for the controls below
   const scale = Math.min(room / full.w, tall / full.h, 1.6);
   return { w: Math.max(40, Math.round(full.w * scale)), h: Math.max(40, Math.round(full.h * scale)) };
 }

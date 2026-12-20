@@ -2720,3 +2720,11 @@ body:not(.admin-shell) .job-form-kit-open { flex: none; display: inline-flex; al
 .studio-pick small { margin-left: auto; color: var(--pencil); font-size: 12px; }
 #psLayerTools { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 .studio-actions .tool-chip:disabled { opacity: 0.35; }
+/* Undo, Redo and the picture's size sit on the picture, so the pinned part stays small. */
+.studio-stage { padding-top: 40px; }
+.studio-bar { position: absolute; z-index: 2; top: 4px; left: 6px; right: 8px; pointer-events: none; }
+.studio-bar > * { pointer-events: auto; }
+.studio-undo { min-height: 34px; padding: 0 12px; font-size: 13px; background: var(--sheet); }
+.studio-size { padding: 2px 8px; border-radius: 8px; background: rgba(255, 253, 248, 0.85); }
+.studio-top { gap: 6px; padding: 4px 0 6px; }
+.studio-rail button { min-height: 52px; }

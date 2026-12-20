@@ -12,12 +12,12 @@
         </div>
         <section class="studio" id="psStudio" hidden>
           <div class="studio-top">
-          <div class="studio-bar">
+          <div class="studio-stage" id="psStage"><div class="studio-bar">
             <button type="button" class="studio-undo" id="psUndo" disabled data-t="psUndo">Undo</button>
             <button type="button" class="studio-undo" id="psRedo" disabled data-t="psRedo">Redo</button>
             <span class="studio-size" id="psSize"></span>
           </div>
-          <div class="studio-stage" id="psStage"><div class="studio-canvas"><canvas id="psView" role="img" data-t-aria="psViewAria" aria-label="Picture being edited"></canvas><canvas id="psOverlay" aria-hidden="true"></canvas></div></div>
+          <div class="studio-canvas"><canvas id="psView" role="img" data-t-aria="psViewAria" aria-label="Picture being edited"></canvas><canvas id="psOverlay" aria-hidden="true"></canvas></div></div>
           <div class="studio-rail" id="psRail" role="toolbar" data-t-aria="psTools" aria-label="Tools">
             <button type="button" data-ps-tool="crop" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v14h14M3 7h14v14"></path></svg><span data-t="psCrop">Crop</span></button>
             <button type="button" data-ps-tool="adjust" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"></path></svg><span data-t="psAdjust">Adjust</span></button>
