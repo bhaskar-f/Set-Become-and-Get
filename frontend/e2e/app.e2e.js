@@ -834,6 +834,12 @@ test('Photo editor: an added photo has its own tools, and the rows of choices sc
   assert.ok(await row.evaluate(el => el.scrollWidth > el.clientWidth));
   await done(page);
 });
+test('Photo editor: no empty editor shows before a picture is chosen', async () => {
+  const page = await open('/tools/photo-studio/', { mode: 'tools' });
+  await page.waitForSelector('#psFile', { state: 'attached' });
+  assert.equal(await page.locator('#psStudio').isVisible(), false);
+  await page.context().close();
+});
 test('Photo editor: the file gets the name typed on the save screen, and the save screen closes after saving', async () => {
   const page = await openStudio('plain');
   await page.locator('#psExportTop').click(); await settle(page);
