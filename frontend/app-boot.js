@@ -14,7 +14,7 @@
   if (path === "/" && mode === "tools" && !location.search && !location.hash) { location.replace("/tools/"); return; }
   root.classList.add("app-shell");
   // Screens the app draws itself; the website's version of these pages is not built (see public-pages.js).
-  const SCREENS = { "/services": "more", "/services/practice": "practice" };
+  const SCREENS = { "/": "today", "/services": "more", "/services/practice": "practice", "/notifications": "alerts", "/dashboard": "profile" };
   window.SetBGetApp = {
     mode,
     path,

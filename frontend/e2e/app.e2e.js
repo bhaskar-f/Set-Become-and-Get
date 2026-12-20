@@ -228,3 +228,51 @@ test('A job: summary first, sections fold, Apply stays at the bottom, save and s
   assert.deepEqual(page.problems, []);
   await page.context().close();
 });
+
+const NOTES = [{ _id: 'a', user: 'u', read: false, title: 'Test job closes in 2 days', message: 'Apply soon.', createdAt: new Date().toISOString(), relatedJob: { _id: '1'.repeat(24), slug: 'job-0' } },
+  { _id: 'b', user: 'u', read: true, title: 'An older alert', createdAt: new Date(Date.now() - 4 * 86400000).toISOString() }];
+const homeApi = address => {
+  if (address.startsWith('/jobs?')) return address.includes('limit=1&') ? [JOBS[0]] : JOBS;
+  if (address.startsWith('/notifications/unread-count')) return { count: 1 };
+  if (address.startsWith('/notifications?')) return NOTES;
+  if (address.startsWith('/users/me')) return { user: { name: 'Asha Verma', email: 'asha@example.org' } };
+  if (address.startsWith('/saved-jobs')) return JOBS;
+  return nothing(address);
+};
+const signedIn = () => localStorage.setItem('sbg-signed-in', '1');
+test('Today: closing soon, New jobs shortcut, quick start, and a dot on the bell', async () => {
+  const page = await open('/', { mode: 'student', api: homeApi, init: signedIn });
+  await page.waitForSelector('.app-card-link');
+  assert.match(await page.locator('.app-screen').innerText(), /Test recruitment 0[\s\S]*2 days left/);
+  assert.match(await page.locator('.app-screen').innerText(), /2 posted since yesterday/);
+  assert.equal(await page.locator('.app-tile').count(), 4);
+  await page.waitForSelector('.app-icon.has-dot');
+  await page.getByRole('link', { name: /New jobs/ }).click();
+  await page.waitForURL(/sort=newest/);
+  assert.deepEqual(page.problems, []);
+  await page.context().close();
+});
+test('Alerts: groups, unread filter, mark all read; a job alert opens the job', async () => {
+  const page = await open('/notifications', { mode: 'student', api: homeApi, init: signedIn });
+  await page.waitForSelector('.app-dot');
+  assert.deepEqual(await page.locator('.app-h').allInnerTexts(), ['Today', 'Earlier']);
+  await page.getByRole('button', { name: 'Unread' }).click();
+  assert.equal(await page.locator('.app-card').count(), 1);
+  await page.getByRole('button', { name: 'Mark all read' }).click();
+  await page.waitForSelector('.app-note');
+  assert.equal(await page.locator('.app-dot').count(), 0);
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await page.getByRole('link', { name: /Test job closes/ }).click();
+  await page.waitForURL(/\/jobs\/job-0/);
+  await page.context().close();
+});
+test('Profile: name, counts, rows; and a sign-in card when signed out', async () => {
+  let page = await open('/dashboard', { mode: 'student', api: homeApi, init: signedIn });
+  await page.waitForSelector('.app-stat');
+  assert.match(await page.locator('.app-screen').innerText(), /Asha Verma[\s\S]*3[\s\S]*Saved jobs[\s\S]*Sign out/);
+  await page.context().close();
+  page = await open('/dashboard', { mode: 'student' });
+  await page.waitForSelector('.app-card a.app-main');
+  assert.match(await page.locator('.app-card a.app-main').getAttribute('href'), /^\/\?auth=login&returnTo=%2Fdashboard$/);
+  await page.context().close();
+});

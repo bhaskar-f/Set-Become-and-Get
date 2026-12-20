@@ -205,3 +205,26 @@ html.app-shell body:not(#_) .app-fold.is-folded > h2::after { transform: rotate(
 html.app-shell body:not(#_) .job-detail-header::after { display: none; }
 html.app-shell body:not(#_) #publicPageRoot { padding-top: 0; margin-top: 0; }
 html.app-shell body:not(#_) .public-page .public-section { margin: 0 0 12px; padding-top: 0; }
+
+/* ---------- Today, Alerts, Profile ---------- */
+.app-h { margin: 8px 0 0; font: 700 17px/1.2 var(--font-heading); }
+.app-note { margin: 4px 0; color: var(--pencil); font-size: 13px; }
+.app-note a { color: var(--blue); font-weight: 600; }
+.app-card { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); color: var(--ink); text-decoration: none; }
+.app-card-row { flex-direction: row; align-items: center; gap: 12px; min-height: 66px; }
+.app-card-link { cursor: pointer; }
+.app-card-link .app-row-text > strong { font-size: 15px; }
+.app-card-link .app-row-text > span { display: block; font-size: 13px; color: var(--pencil); }
+.app-card-link .app-row-text > .app-red { color: var(--red); font-weight: 700; }
+.app-red { color: var(--red); font-weight: 700; }
+.app-mu { color: var(--pencil); }
+a.app-main { display: grid; place-items: center; text-decoration: none; }
+.app-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.app-tile { flex-direction: column; align-items: flex-start; gap: 8px; min-height: 96px; font-weight: 500; font-size: 14px; }
+.app-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
+.app-plain { border-color: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.app-icon.has-dot::after { content: ""; position: absolute; right: 8px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--red); border: 1.5px solid var(--desk); }
+.app-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.app-stat { box-sizing: border-box; display: flex; flex-direction: column; min-height: 66px; padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); color: var(--ink); text-decoration: none; }
+.app-stat strong { font: 700 22px/1.1 var(--font-heading); }
+.app-stat span { color: var(--pencil); font-size: 12px; }
