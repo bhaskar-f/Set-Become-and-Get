@@ -201,6 +201,7 @@ function dropTarget(label, input, onFiles) {
   ["dragleave", "drop"].forEach((name) => label.addEventListener(name, () => label.classList.remove("is-dragging")));
   label.addEventListener("drop", (event) => { event.preventDefault(); if (event.dataTransfer?.files?.length) onFiles([...event.dataTransfer.files]); });
   input.addEventListener("change", () => { if (input.files.length) onFiles([...input.files]); input.value = ""; });
+  claimHandOff(input.accept || "*/*", input.multiple, onFiles);
   if (!docs()) return;
   const button = make("button", { type: "button", className: "doc-from", hidden: true });
   button.dataset.t = "fromDocs";
@@ -266,6 +267,70 @@ function dateParam(name) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(new Date(`${value}T00:00:00`).getTime()) ? value : null;
 }
 
+/* ---------- A file handed over from the "Open a file" page ---------- */
+// The page that suggests tools (and the Android app, when another app opens a file with Set Become Get) keeps the
+// chosen files here for one hop: this browser's IndexedDB, never the network. The first drop zone of the next tool
+// that accepts a file takes it, so the tool starts with the file already loaded.
+const HANDOFF_DB = "setbget-handoff";
+function handoffDb() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === "undefined") { reject(new Error("indexeddb-unavailable")); return; }
+    const request = indexedDB.open(HANDOFF_DB, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("files", { keyPath: "n" });
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function handOffFiles(files) {
+  const db = await handoffDb();
+  await new Promise((resolve, reject) => {
+    const transaction = db.transaction("files", "readwrite");
+    const store = transaction.objectStore("files");
+    store.clear();
+    files.forEach((file, n) => store.put({ n, name: file.name, type: file.type, lastModified: file.lastModified, blob: file }));
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error("aborted"));
+  });
+  db.close();
+}
+async function takeHandOff() {
+  const db = await handoffDb();
+  const records = await new Promise((resolve, reject) => {
+    const transaction = db.transaction("files", "readwrite");
+    const store = transaction.objectStore("files");
+    const all = store.getAll();
+    store.clear();
+    transaction.oncomplete = () => resolve(all.result);
+    transaction.onerror = () => reject(transaction.error);
+  });
+  db.close();
+  return records.sort((a, b) => a.n - b.n).map((record) => new File([record.blob], record.name, { type: record.type, lastModified: record.lastModified }));
+}
+// Does this file fit an <input accept> list? Types, groups such as image/*, and extensions such as .heic.
+function fileMatches(accept, file) {
+  const name = file.name.toLowerCase();
+  return accept.split(",").map((rule) => rule.trim().toLowerCase()).filter(Boolean).some((rule) => (
+    rule === "*/*" || (rule.startsWith(".") ? name.endsWith(rule) : rule.endsWith("/*") ? (file.type || "").startsWith(rule.slice(0, -1)) : rule === file.type)));
+}
+let handoffPool = null;
+if (query.get("opened") === "1") {
+  // Remove the mark so a reload does not look for a file again.
+  const rest = new URLSearchParams(location.search);
+  rest.delete("opened");
+  history.replaceState(null, "", `${location.pathname}${String(rest) ? `?${rest}` : ""}${location.hash}`);
+  handoffPool = takeHandOff().catch(() => []);
+}
+function claimHandOff(accept, multiple, onFiles) {
+  handoffPool?.then((pool) => {
+    const mine = pool.filter((file) => fileMatches(accept, file));
+    const taken = multiple ? mine : mine.slice(0, 1);
+    if (!taken.length) return;
+    for (const file of taken) pool.splice(pool.indexOf(file), 1);
+    onFiles(taken);
+  }).catch((error) => console.error("Could not open the handed-over file:", error));
+}
+
 /* ---------- Recently used and related tools ---------- */
 const RECENT = "setbget_tools_recent";
 function rememberUse(slug) {
@@ -312,7 +377,7 @@ window.SetBGetToolKit = {
   T, $, $$, kb, toBlob, make, debounce,
   loadPdfLibrary, loadPdfJs, setUrl, resultBlob, loadImage,
   previewBox, clearPreview, showImagePreview, showPdfPreview,
-  dropTarget, offerSave, pickDocuments, accepts, docKindLabel,
+  dropTarget, offerSave, pickDocuments, accepts, docKindLabel, handOffFiles, fileMatches,
   param, textParam, dateParam,
   rememberUse, recentTools, toolCard,
 };

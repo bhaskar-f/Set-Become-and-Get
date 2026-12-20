@@ -2201,6 +2201,33 @@
     mcInvalid: "সংখ্যা দেখুন: এগুলো একসঙ্গে মেলে না।", mcCgpaIs: "CGPA", mcDiv_first: "প্রথম বিভাগ", mcDiv_second: "দ্বিতীয় বিভাগ", mcDiv_third: "তৃতীয় বিভাগ", mcDiv_fail: "৩৩%-এর কম",
     mcNote: "CBSE-র নিয়ম CGPA × 9.5। কিছু বোর্ড ও বিশ্ববিদ্যালয় অন্য সংখ্যা (প্রায়ই 10 বা 9.5) নেয়: প্রতিষ্ঠানের বিজ্ঞপ্তি দেখে গুণক বদলান। প্রথম ক্যালকুলেটর বেশিরভাগ বোর্ডের বিভাগ ধরে: ৬০% ও তার ওপরে প্রথম, ৪৫% থেকে ৫৯% দ্বিতীয়, ৩৩% থেকে ৪৪% তৃতীয়।",
   });
+  Object.assign(D.en, {
+    openLink: "Not sure which tool? Choose a file and we will suggest the ones that fit.",
+    openTitle: "Open a file", openLede: "Choose a file and we show the tools that fit it. When another app on your phone opens a file with Set Become Get, it lands here too.",
+    openPick: "Choose a file", openPickHint: "Pictures, PDF, Word (.docx), Excel (.xlsx) and CSV files.", openLabel: "YOUR FILE", openWaiting: "No file chosen yet.",
+    openSuggest: "What would you like to do?", openChosen: "Pick a tool for these {n} files.", openChosenOne: "Pick a tool for this file.",
+    openNone: "We have no tool for this kind of file yet. Pictures, PDF, Word (.docx), Excel (.xlsx) and CSV files work.",
+    openMore: "{n} more tools for this file", openMoreOne: "1 more tool for this file", openReading: "Getting your file…",
+    openFailed: "The file could not be read. Open it again from the other app, or choose it here.",
+  });
+  Object.assign(D.hi, {
+    openLink: "कौन-सा टूल चाहिए, पता नहीं? फ़ाइल चुनें, हम सही टूल सुझाएँगे।",
+    openTitle: "फ़ाइल खोलें", openLede: "फ़ाइल चुनें, हम उसके लिए सही टूल दिखाएँगे। फ़ोन के किसी दूसरे ऐप से Set Become Get में फ़ाइल खोलने पर भी आप यहीं पहुँचेंगे।",
+    openPick: "फ़ाइल चुनें", openPickHint: "फ़ोटो, PDF, Word (.docx), Excel (.xlsx) और CSV फ़ाइलें।", openLabel: "आपकी फ़ाइल", openWaiting: "अभी कोई फ़ाइल नहीं चुनी गई।",
+    openSuggest: "आप क्या करना चाहेंगे?", openChosen: "इन {n} फ़ाइलों के लिए टूल चुनें।", openChosenOne: "इस फ़ाइल के लिए टूल चुनें।",
+    openNone: "इस तरह की फ़ाइल के लिए अभी हमारे पास कोई टूल नहीं है। फ़ोटो, PDF, Word (.docx), Excel (.xlsx) और CSV फ़ाइलें चलती हैं।",
+    openMore: "इस फ़ाइल के {n} और टूल", openMoreOne: "इस फ़ाइल का 1 और टूल", openReading: "आपकी फ़ाइल ली जा रही है…",
+    openFailed: "फ़ाइल पढ़ी नहीं जा सकी। उसे दूसरे ऐप से फिर खोलें, या यहीं चुनें।",
+  });
+  Object.assign(D.bn, {
+    openLink: "কোন টুল লাগবে বুঝতে পারছেন না? একটি ফাইল বেছে নিন, আমরা মানানসই টুল দেখাব।",
+    openTitle: "ফাইল খুলুন", openLede: "একটি ফাইল বেছে নিন, আমরা তার জন্য মানানসই টুল দেখাব। ফোনের অন্য কোনো অ্যাপ থেকে Set Become Get-এ ফাইল খুললেও আপনি এখানেই আসবেন।",
+    openPick: "ফাইল বেছে নিন", openPickHint: "ছবি, PDF, Word (.docx), Excel (.xlsx) ও CSV ফাইল।", openLabel: "আপনার ফাইল", openWaiting: "এখনও কোনো ফাইল বাছা হয়নি।",
+    openSuggest: "আপনি কী করতে চান?", openChosen: "এই {n}টি ফাইলের জন্য একটি টুল বেছে নিন।", openChosenOne: "এই ফাইলের জন্য একটি টুল বেছে নিন।",
+    openNone: "এই ধরনের ফাইলের জন্য আমাদের এখনও কোনো টুল নেই। ছবি, PDF, Word (.docx), Excel (.xlsx) ও CSV ফাইল চলে।",
+    openMore: "এই ফাইলের আরও {n}টি টুল", openMoreOne: "এই ফাইলের আরও ১টি টুল", openReading: "আপনার ফাইল নেওয়া হচ্ছে…",
+    openFailed: "ফাইলটি পড়া যায়নি। অন্য অ্যাপ থেকে আবার খুলুন, অথবা এখানেই বেছে নিন।",
+  });
   let locale = "en";
   try { locale = localStorage.getItem(STORAGE) || "en"; } catch { /* storage unavailable */ }
   if (!D[locale]) locale = "en";
