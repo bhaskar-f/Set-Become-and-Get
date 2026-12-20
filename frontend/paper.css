@@ -2677,54 +2677,113 @@ body:not(.admin-shell) .job-form-kit-open { flex: none; display: inline-flex; al
 .edit-sheet .tool-chip { margin-top: 10px; }
 @media (max-width: 700px) { .edit-sheet { margin: auto auto 0; width: 100%; max-width: none; border-radius: 18px 18px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); } }
 
-/* ---------- Photo studio ---------- */
-.studio { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
-.studio-bar { display: flex; align-items: center; gap: 8px; }
-.studio-undo { min-height: 40px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 12px; background: none; color: var(--ink); font: 600 14px var(--font-body); cursor: pointer; }
-.studio-undo:disabled { opacity: 0.35; cursor: default; }
-.studio-size { margin-left: auto; color: var(--pencil); font-size: 13px; }
-.studio-stage { position: relative; display: grid; place-items: center; min-height: 240px; padding: 8px 0; border-radius: 12px; background: #e6dfce; overflow: hidden; }
-.studio-stage canvas { max-width: 100%; height: auto; display: block; border-radius: 2px; }
+
+/* ---------- Photo editor (built from the approved mockup) ---------- */
+/* The numbers here are the mockup's own: 60 px top bar, #262320 stage, a sheet with 16 px corners, 64 x 58 tools, 78 px | 1fr | 46 px sliders. */
+.studio { display: flex; flex-direction: column; margin-top: 12px; background: var(--desk); color: var(--ink); font: 400 14px/1.4 var(--font-body); }
+.studio [hidden] { display: none !important; }
+.studio-appbar { display: flex; align-items: center; gap: 2px; min-height: 60px; padding: 8px 10px 6px 8px; box-sizing: border-box; }
+.ps-ib { position: relative; flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+.ps-ib svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ps-ib:disabled { opacity: 0.35; cursor: default; }
+.ps-ib .ps-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.ps-red { color: #bd3a20; } .ps-blue { color: #2264a6; } .ps-green { color: #2c7a3a; } .ps-amber { color: #9a6100; } .ps-purple { color: #6c47a4; }
+.ps-title { flex: 1; min-width: 0; margin: 0; padding-left: 4px; font: 800 19px/1.15 var(--font-heading); letter-spacing: 0; text-transform: none; display: flex; }
+.ps-title span { position: relative; isolation: isolate; padding: 0 4px 3px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps-title svg { position: absolute; z-index: -1; left: -3px; bottom: -4px; width: calc(100% + 6px); height: 13px; overflow: visible; color: #2264a6; }
+.ps-done { flex: none; min-height: 40px; padding: 0 16px; margin-left: 4px; border: 0; border-radius: 20px; background: var(--ink); color: var(--desk); font: 600 14px/1 var(--font-body); cursor: pointer; }
+.studio-stage { position: relative; display: grid; place-items: center; min-height: 240px; padding: 0; background: #262320; overflow: hidden; }
 .studio-canvas { position: relative; display: block; line-height: 0; }
+.studio-stage canvas { max-width: 100%; height: auto; display: block; }
 .studio-stage #psOverlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; touch-action: none; }
-.studio-rail { display: flex; overflow-x: auto; gap: 2px; padding: 4px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); scrollbar-width: none; }
-.studio-rail button { flex: 1 0 64px; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; border-radius: 10px; background: none; color: var(--pencil); font: 400 12px/1.2 var(--font-body); cursor: pointer; }
-.studio-rail button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.studio-rail button[aria-pressed="true"] { color: var(--ink); font-weight: 600; background: rgba(23, 21, 18, 0.07); }
-.studio-panel { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); }
-.studio-panel > div { display: flex; flex-direction: column; gap: 10px; }
-.studio-panel [hidden] { display: none !important; }
+.studio-size { position: absolute; z-index: 2; right: 8px; bottom: 6px; padding: 2px 8px; border-radius: 8px; background: rgba(23, 21, 18, 0.7); color: #fff; font-size: 12px; }
+.studio-panel { position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 8px 16px; border-top: 1px solid var(--rule); border-radius: 16px 16px 0 0; background: var(--sheet); box-shadow: 0 -6px 18px -14px rgba(0, 0, 0, 0.5); }
+.studio-panel > div:not(.ps-grab) { display: flex; flex-direction: column; gap: 10px; }
+.ps-grab { width: 36px; height: 4px; margin: 0 auto -2px; border-radius: 2px; background: var(--rule); }
+.studio-rail { display: flex; overflow-x: auto; box-sizing: border-box; padding: 4px 4px 10px; border-top: 1px solid var(--rule); background: var(--sheet); scrollbar-width: none; }
+.studio-rail button { position: relative; flex: none; min-width: 64px; min-height: 58px; display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--pencil); font: 400 11.5px/1.3 var(--font-body); cursor: pointer; }
+.studio-rail button[aria-pressed="true"] { color: var(--ink); font-weight: 600; background: rgba(23, 21, 18, 0.06); }
+.ps-ic { position: relative; flex: none; width: 42px; height: 42px; display: grid; place-items: center; }
+.ps-ic svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ps-ic::after { content: ""; position: absolute; inset: 0; background: currentColor; -webkit-mask: var(--stroke-line) center / 100% 100%; mask: var(--stroke-line) center / 100% 100%; }
+:root { --stroke-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M4 32Q17 29 31 31' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); }
+/* Sliders: label (78 px) | slider | number (46 px), 40 px high, like the mockup. */
+.ps-sl { display: grid; grid-template-columns: 78px 1fr 46px; align-items: center; gap: 8px; min-height: 40px; }
+.ps-sl span { color: var(--pencil); font-size: 13px; }
+.ps-sl b { text-align: end; font-size: 13px; font-weight: 600; }
+.ps-sl input[type="range"] { width: 100%; height: 30px; accent-color: var(--ink); }
+.studio-panel .tool-field { display: flex; flex-direction: column; gap: 2px; }
+.studio-panel .tool-field > span:first-child { color: var(--pencil); font-size: 13px; }
+.studio-panel .tool-field input:not([type="range"]):not([type="color"]), .studio-panel .tool-field select { box-sizing: border-box; min-height: 46px; padding: 0 12px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--sheet); color: var(--ink); font: 400 16px var(--font-body); }
 .studio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.studio-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.studio-panel .app-pickrow { display: flex; }
+.ps-main { min-height: 44px; padding: 0 12px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--ink); color: var(--desk); font: 600 14px/1.2 var(--font-body); cursor: pointer; text-align: center; }
+.ps-main.ps-plain { background: none; color: var(--ink); }
+.ps-main:disabled { opacity: 0.5; }
+.ps-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ps-row { display: flex; align-items: center; gap: 10px; }
+.ps-step { display: flex; align-items: center; border: 1.5px solid var(--ink); border-radius: 22px; overflow: hidden; }
+.ps-step button { width: 44px; height: 40px; border: 0; background: none; color: var(--ink); font: 600 20px/1 var(--font-body); cursor: pointer; }
+.ps-step b { min-width: 34px; text-align: center; }
+.ps-tools { display: flex; gap: 2px; }
+.ps-spread { justify-content: space-around; }
+.ps-tool { min-width: 64px; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--pencil); font: 400 11.5px/1.3 var(--font-body); cursor: pointer; }
+.ps-tool svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ps-tool[aria-pressed="true"] { color: var(--ink); font-weight: 600; background: rgba(23, 21, 18, 0.06); }
+.ps-tool:disabled { opacity: 0.35; }
 .studio-curve { width: 100%; max-width: 280px; aspect-ratio: 1; align-self: center; border: 1px solid var(--rule); border-radius: 12px; touch-action: none; }
-.studio-filters { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
-.studio-filter { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px; border: 2px solid transparent; border-radius: 10px; background: none; color: var(--pencil); font: 400 12px var(--font-body); cursor: pointer; }
-.studio-filter canvas { width: 64px; height: 64px; border-radius: 6px; }
-.studio-filter[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); font-weight: 600; }
-.studio-colors { display: flex; flex-wrap: wrap; gap: 10px; }
-.studio-dot { width: 34px; height: 34px; padding: 0; border: 2px solid transparent; border-radius: 50%; background: var(--dot); box-shadow: inset 0 0 0 3px var(--sheet); cursor: pointer; }
+.studio-filters { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; }
+.studio-filter { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--pencil); font: 400 11.5px/1.3 var(--font-body); cursor: pointer; }
+.studio-filter canvas { width: 62px; height: 76px; border-radius: 8px; border: 2px solid transparent; object-fit: cover; }
+.studio-filter[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+.studio-filter[aria-pressed="true"] canvas { border-color: var(--ink); }
+.studio-colors { display: flex; gap: 10px; }
+.studio-dot { width: 34px; height: 34px; padding: 0; border: 2px solid transparent; border-radius: 50%; background: var(--dot); box-shadow: inset 0 0 0 3px var(--sheet); position: relative; cursor: pointer; }
 .studio-dot[aria-pressed="true"] { border-color: var(--ink); }
-.studio-top { position: sticky; top: 0; z-index: 6; display: flex; flex-direction: column; gap: 8px; padding: 6px 0 8px; background: var(--desk); }
-/* Once a picture is open the studio is the page: the heading and the big file box make way. */
+/* Layers: 54 px rows with an eye, a thumbnail, a name with its opacity, and a handle. */
+.studio-layers { display: flex; flex-direction: column; gap: 6px; }
+.studio-layer { display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 4px 8px 4px 4px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); box-sizing: border-box; }
+.studio-layer[aria-current="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.studio-layer.is-dragging { z-index: 3; position: relative; box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.5); }
+.studio-eye { width: 40px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.studio-eye[aria-pressed="false"] { opacity: 0.3; }
+.studio-eye svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.studio-pick { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: start; cursor: pointer; font: inherit; }
+.studio-thumb { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--rule); border-radius: 6px; background: #fff; }
+.studio-thumb svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.studio-name b { display: block; font-size: 13px; font-weight: 600; }
+.studio-name small { color: var(--pencil); font-size: 13px; }
+.studio-grip { flex: none; width: 28px; height: 44px; display: grid; place-items: center; color: var(--pencil); touch-action: none; cursor: grab; }
+.studio-grip svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.ps-status { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); }
+.ps-status svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ps-status b { font-weight: 600; }
+.studio-panel .tool-note { margin: 0; }
 .tool-page:has(#psStudio:not([hidden])) :is(.paper-page-lede, .tool-family, .tool-crumbs) { display: none; }
 .tool-page:has(#psStudio:not([hidden])) #psDrop { min-height: 0; padding: 8px 12px; border-width: 1px; }
 .tool-page:has(#psStudio:not([hidden])) #psDrop .tool-drop-info { font-size: 13px; }
-.studio-rail button { flex: 1 0 56px; }
-.studio-layers { display: flex; flex-direction: column; gap: 6px; }
-.studio-layer { display: flex; align-items: center; gap: 4px; padding: 2px 6px 2px 2px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); }
-.studio-layer[aria-current="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
-.studio-eye { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--ink); cursor: pointer; }
-.studio-eye[aria-pressed="false"] { opacity: 0.3; }
-.studio-eye svg, .studio-pick svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.studio-pick { flex: 1; min-height: 44px; display: flex; align-items: center; gap: 10px; border: 0; background: none; color: var(--ink); font: 500 14px var(--font-body); text-align: start; cursor: pointer; }
-.studio-pick small { margin-left: auto; color: var(--pencil); font-size: 12px; }
-#psLayerTools { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
-.studio-actions .tool-chip:disabled { opacity: 0.35; }
-/* Undo, Redo and the picture's size sit on the picture, so the pinned part stays small. */
-.studio-stage { padding-top: 40px; }
-.studio-bar { position: absolute; z-index: 2; top: 4px; left: 6px; right: 8px; pointer-events: none; }
-.studio-bar > * { pointer-events: auto; }
-.studio-undo { min-height: 34px; padding: 0 12px; font-size: 13px; background: var(--sheet); }
-.studio-size { padding: 2px 8px; border-radius: 8px; background: rgba(255, 253, 248, 0.85); }
-.studio-top { gap: 6px; padding: 4px 0 6px; }
-.studio-rail button { min-height: 52px; }
+.studio-panel .app-pickrow { align-items: center; justify-content: space-between; gap: 10px; box-sizing: border-box; width: 100%; min-height: 56px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); color: var(--ink); font: 400 14px/1.3 var(--font-body); text-align: start; cursor: pointer; }
+.studio-panel .app-pickrow b { display: block; font-weight: 600; font-size: 15px; }
+.studio-panel .app-pickrow .app-mu { display: block; color: var(--pencil); font-size: 13px; }
+.studio-panel .app-pickrow svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--pencil); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Details that must match the mockup exactly. */
+body:not(.admin-shell) .studio .ps-title { font: 800 19px/1.15 var(--font-heading); letter-spacing: 0; margin: 0; }
+.studio .ps-sl input[type="range"] { -webkit-appearance: auto; appearance: auto; height: 30px; background: none; accent-color: var(--ink); border: 0; padding: 0; }
+.studio .ps-sl input[type="range"]::-webkit-slider-runnable-track, .studio .ps-sl input[type="range"]::-webkit-slider-thumb { background-image: none; }
+.studio-panel .tool-field > span { font-weight: 400; }
+.studio-dot { background: none; box-shadow: none; }
+.studio-dot::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--dot); border: 1px solid var(--rule); }
+.studio-size { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); padding: 0; }
+.studio-grip.is-still { opacity: 0.35; cursor: default; }
+.ps-fi { display: flex; align-items: center; min-height: 46px; padding: 0 12px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--sheet); }
+.ps-fi:focus-within { box-shadow: 0 0 0 3px rgba(47, 127, 208, 0.35); }
+.studio-panel .tool-field .ps-fi input { flex: 1; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink); font: 400 16px var(--font-body); outline: 0; box-shadow: none; }
+.ps-un { color: var(--pencil); font-size: 13px; padding-left: 6px; }
+.ps-wide { grid-column: 1 / -1; }
+.ps-status b { display: block; }
+.ps-note { display: block; color: var(--pencil); font-size: 13px; }
+/* The size and shape of the crop, as a small pill on top of the picture, only while cropping. */
+.studio-size { position: absolute; top: 8px; left: 50%; right: auto; bottom: auto; width: auto; height: auto; padding: 3px 10px; clip: auto; overflow: visible; transform: translateX(-50%); border-radius: 12px; background: rgba(23, 21, 18, 0.8); color: #fff; font-size: 11px; white-space: nowrap; pointer-events: none; }
+.studio[data-tool]:not([data-tool="crop"]) .studio-size { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); padding: 0; }
+.studio-panel .tool-field .ps-fi input:not([type="range"]):not([type="color"]) { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
