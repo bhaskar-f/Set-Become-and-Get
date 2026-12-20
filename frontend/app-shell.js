@@ -335,13 +335,15 @@ function drawMenu(here) {
 /* ---------- Today, Alerts and Profile ---------- */
 // Read when used: api-config.js may load after this file.
 const apiBase = () => window.JPEDIA_CONFIG?.API_BASE_URL || `${location.origin}/api`;
+// Renewing the session happens once at a time: two requests that find the session expired together must not both
+// renew it (the second renewal would be refused, and the person would look signed out).
+let renewing = null;
+const renewSession = () => (renewing ||= fetch(`${apiBase()}/auth/refresh`, { method: "POST", credentials: "include" })
+  .then((response) => response.ok).catch(() => false).finally(() => { setTimeout(() => { renewing = null; }, 0); }));
 async function call(address, options = {}) {
   const ask = () => fetch(`${apiBase()}${address}`, { credentials: "include", ...options });
   let response = await ask();
-  if (response.status === 401 && address !== "/auth/refresh") {
-    const again = await fetch(`${apiBase()}/auth/refresh`, { method: "POST", credentials: "include" }).catch(() => null);
-    if (again?.ok) response = await ask();
-  }
+  if (response.status === 401 && address !== "/auth/refresh" && (await renewSession())) response = await ask();
   const result = await response.json().catch(() => ({}));
   if (!response.ok || result.success === false) { const error = new Error(`Request failed (${response.status})`); error.status = response.status; throw error; }
   return result;
