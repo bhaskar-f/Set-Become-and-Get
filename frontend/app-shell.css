@@ -57,14 +57,10 @@ html.app-typing .app-menu { display: none; }
 .app-row-text > strong { display: block; font-weight: 600; font-size: 15px; }
 .app-row-text > span:not(.app-chips) { color: var(--pencil); font-size: 13px; }
 .app-next { flex: none; display: grid; color: var(--ink-now); } .app-next svg { width: 20px; height: 20px; }
-.app-chips { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; }
-.app-language .app-chips { margin-top: 8px; }
-.app-chip { flex: none; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 22px; background: none; color: var(--ink); font: 500 13px/1.2 var(--font-body); cursor: pointer; }
-.app-chip[aria-pressed="true"] { background: var(--ink); color: var(--desk); }
 .app-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; margin: 6px 0 0; }
 .app-links a { min-height: 44px; display: inline-flex; align-items: center; color: var(--pencil); font-size: 13px; }
-:is(.app-row, .app-icon, .app-chip, .app-menu a):focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-:is(.app-row:not(.app-language), .app-chip, .app-main):active { transform: scale(0.98); }
+:is(.app-row, .app-icon, .app-menu a, .app-tabs button, .app-sg button, .app-pickrow, .app-pr):focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+:is(.app-row:not(.app-language), .app-main):active { transform: scale(0.98); }
 
 /* ---------- First question ---------- */
 .app-first { min-height: 100dvh; justify-content: center; }
@@ -222,7 +218,6 @@ a.app-main { display: grid; place-items: center; text-decoration: none; }
 .app-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .app-tile { flex-direction: column; align-items: flex-start; gap: 8px; min-height: 96px; font-weight: 500; font-size: 14px; }
 .app-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
-.app-plain { border-color: transparent; text-decoration: underline; text-underline-offset: 3px; }
 .app-icon.has-dot::after { content: ""; position: absolute; right: 8px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--red); border: 1.5px solid var(--desk); }
 .app-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .app-stat { box-sizing: border-box; display: flex; flex-direction: column; min-height: 66px; padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); color: var(--ink); text-decoration: none; }
@@ -281,3 +276,50 @@ html.app-shell body:not(#_) .paper-loader-sheets > * { box-shadow: none; transfo
 
 /* A job takes a few seconds to arrive: show a placeholder card, not an empty page. */
 html.app-shell body:not(#_) #jobDetailRoot:not([hidden]):not(:has(.job-detail-header, .job-detail-error))::before { content: ""; display: block; height: 170px; margin: 8px 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); }
+
+/* ---------- Selectors: no pills ---------- */
+:root { --underline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5Q30 2 60 4T99 3' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); }
+/* Underlined tabs: the app's own (Jobs, All tools, Alerts) and the website's (tool families, sel-tabs, Typing). */
+.app-tabs, html.app-shell body:not(#_) :is(.sel-tabs, nav.tool-family, .typing-tabs) { display: flex; flex-wrap: nowrap; gap: 20px; overflow-x: auto; scrollbar-width: none; box-sizing: border-box; width: 100%; margin: 0 0 8px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: none; box-shadow: none; }
+.app-tabs button, html.app-shell body:not(#_) :is(.sel-tabs > button, nav.tool-family > a, .typing-tabs > a) { position: relative; flex: none; min-height: 44px; padding: 0 2px; display: inline-flex; align-items: center; border: 0; border-radius: 0; background: none; color: var(--pencil); font: 400 14px/1.2 var(--font-body); text-decoration: none; cursor: pointer; white-space: nowrap; }
+:is(.app-tabs button[aria-selected="true"], .sel-tabs > button[aria-pressed="true"], nav.tool-family > a[aria-current], .typing-tabs > a[aria-current="page"]) { color: var(--ink) !important; font-weight: 600 !important; }
+:is(.app-tabs button[aria-selected="true"], .sel-tabs > button[aria-pressed="true"], nav.tool-family > a[aria-current], .typing-tabs > a[aria-current="page"])::after { content: ""; position: absolute; left: -2px; right: -2px; bottom: -1px; height: 6px; background: var(--ink); -webkit-mask: var(--underline) center / 100% 100%; mask: var(--underline) center / 100% 100%; }
+.app-jobkinds { box-sizing: border-box; max-width: 640px; margin: 0 auto; padding: 0 16px; width: calc(100% - 0px); }
+html.app-shell body:not(#_) .app-tabs.app-kinds { margin-bottom: 12px; }
+html.app-shell body:not(#_) nav.tool-family { margin: 0 0 12px; padding: 0 2px; }
+.app-tabrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.app-tabrow .app-tabs { width: auto; flex: 1; }
+.app-linkbtn { min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--blue); font: 600 13px/1.2 var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; flex: none; }
+/* Joined bar: two or three short choices. */
+.app-sg, html.app-shell body:not(#_) .sel-bar { display: flex; flex-wrap: nowrap; gap: 0; overflow: hidden; border: 1.5px solid var(--ink); border-radius: 12px; background: none; }
+.app-language .app-sg { margin-top: 8px; }
+.app-sg button, html.app-shell body:not(#_) .sel-bar > button { flex: 1; min-height: 42px; padding: 0 10px; border: 0; border-right: 1.5px solid var(--ink); border-radius: 0; background: none; color: var(--ink); font: 500 14px/1.2 var(--font-body); text-align: center; cursor: pointer; }
+.app-sg button:last-child, html.app-shell body:not(#_) .sel-bar > button:last-child { border-right: 0; }
+.app-sg button[aria-pressed="true"], html.app-shell body:not(#_) .sel-bar > button[aria-pressed="true"] { background: var(--ink); color: var(--desk); }
+/* A long list: one row that opens a searchable sheet. */
+html.app-shell body:not(#_) .sel-pick { display: none; }
+.app-pickrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; box-sizing: border-box; width: 100%; min-height: 56px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); color: var(--ink); font: 400 14px/1.3 var(--font-body); text-align: start; cursor: pointer; }
+.app-pickrow b { display: block; font-weight: 600; font-size: 15px; }
+.app-pickrow .app-mu { display: block; color: var(--pencil); font-size: 13px; }
+.app-pickrow svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--pencil); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.app-over { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; justify-content: flex-end; }
+.app-dim { position: absolute; inset: 0; background: rgba(23, 21, 18, 0.45); }
+.app-pk { position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; max-height: 78%; padding: 8px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; background: var(--sheet); color: var(--ink); }
+.app-pk h3 { margin: 0; font: 700 17px/1.2 var(--font-heading); }
+.app-grab { width: 36px; height: 4px; margin: 0 auto; border-radius: 2px; background: var(--rule); }
+.app-search { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--ink); border-radius: 12px; }
+.app-search input { flex: 1; border: 0; background: none; font: 400 16px var(--font-body); color: var(--ink); outline: 0; }
+.app-pl { display: flex; flex-direction: column; overflow-y: auto; }
+.app-pr { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 6px 4px; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); font: 500 15px/1.3 var(--font-body); text-align: start; cursor: pointer; }
+.app-pr[aria-current="true"] { font-weight: 700; }
+.app-pr[aria-current="true"]::after { content: ""; width: 9px; height: 15px; margin-right: 6px; border: solid var(--green); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+html.app-sheet body { overflow: hidden; }
+/* Any other chip is a plain, squared button. */
+html.app-shell body:not(#_) :is(.tool-chip, .mock-chip, .doc-save, .doc-from) { border-radius: 12px; }
+html.app-shell body:not(#_) .mock-button { border-radius: 12px; }
+html.app-shell body:not(#_) .typing-tabs { padding: 0 2px; }
+
+/* A wide row of tabs fades at its edge, so it is clear that it scrolls. */
+.app-tabs, html.app-shell body:not(#_) :is(.sel-tabs, nav.tool-family) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 28px; }
+.app-tabrow .app-tabs { padding-right: 12px; }
+html.app-shell body:not(#_) .learn-page .sel-tabs { margin-top: 4px; }

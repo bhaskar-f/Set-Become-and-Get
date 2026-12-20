@@ -114,9 +114,9 @@ test('the tools home shows one view at a time, with search and kinds of tool', a
   await page.waitForSelector('#toolSearch:visible');
   assert.equal(await page.locator('#popular:visible').count(), 0);
   assert.equal(await page.evaluate(() => scrollY), 0);
-  await page.locator('.app-kinds').getByRole('button', { name: 'PDF', exact: true }).click();
+  await page.locator('.app-kinds').getByRole('tab', { name: 'PDF', exact: true }).click();
   assert.deepEqual(await page.locator('#allTools > .tool-group:visible').evaluateAll(list => list.map(item => item.dataset.category)), ['pdf']);
-  await page.locator('.app-kinds').getByRole('button', { name: 'Other' }).click();
+  await page.locator('.app-kinds').getByRole('tab', { name: 'Other' }).click();
   assert.ok(await page.locator('#allTools .tool-card:visible').count() > 0);
   await page.locator('.app-menu a').nth(2).click();
   await page.waitForSelector('#myDocs:visible');
@@ -199,18 +199,18 @@ const JOBS = [0, 1, 2].map(i => ({ _id: String(i + 1).repeat(24), slug: `job-${i
 test('Jobs: chips, posted dates on New, nearly-over deadlines in red, filters from the top bar', async () => {
   const page = await open('/jobs', { mode: 'student', api: jobsApi });
   await page.waitForSelector('.public-job-card');
-  assert.deepEqual(await page.locator('.app-jobkinds button').allInnerTexts(), ['All', 'New', 'Closing soon', 'Saved']);
+  assert.deepEqual(await page.locator('.app-jobkinds [role="tab"]').allInnerTexts(), ['All', 'New', 'Closing soon', 'Saved']);
   assert.equal(await page.locator('.public-filter-form:visible').count(), 0);
   assert.equal(await page.locator('.public-job-card.is-soon').count(), 1);
   assert.equal(await page.locator('.app-posted').count(), 0);
   await page.getByRole('button', { name: 'Filters' }).click();
   assert.equal(await page.locator('.public-filter-form:visible').count(), 1);
-  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await page.getByRole('tab', { name: 'New', exact: true }).click();
   await page.waitForURL(/sort=newest/);
   await page.waitForSelector('.app-posted');
   assert.deepEqual(await page.locator('.app-posted').allInnerTexts(), ['posted today', 'posted yesterday', 'posted 4 days ago']);
-  assert.equal(await page.locator('.app-jobkinds [aria-pressed="true"]').innerText(), 'New');
-  await page.getByRole('button', { name: 'Closing soon' }).click();
+  assert.equal(await page.locator('.app-jobkinds [aria-selected="true"]').innerText(), 'New');
+  await page.getByRole('tab', { name: 'Closing soon' }).click();
   await page.waitForURL(/deadlineBefore=/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   assert.deepEqual(page.problems, []);
@@ -258,12 +258,12 @@ test('Alerts: groups, unread filter, mark all read; a job alert opens the job', 
   const page = await open('/notifications', { mode: 'student', api: homeApi, init: signedIn });
   await page.waitForSelector('.app-dot');
   assert.deepEqual(await page.locator('.app-h').allInnerTexts(), ['Today', 'Earlier']);
-  await page.getByRole('button', { name: 'Unread' }).click();
+  await page.getByRole('tab', { name: 'Unread' }).click();
   assert.equal(await page.locator('.app-card').count(), 1);
   await page.getByRole('button', { name: 'Mark all read' }).click();
   await page.waitForSelector('.app-note');
   assert.equal(await page.locator('.app-dot').count(), 0);
-  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await page.getByRole('tab', { name: 'All', exact: true }).click();
   await page.getByRole('link', { name: /Test job closes/ }).click();
   await page.waitForURL(/\/jobs\/job-0/);
   await page.context().close();
@@ -340,5 +340,25 @@ test('A job shows a placeholder card while it loads', async () => {
   const box = await page.evaluate(() => { const root = document.querySelector('#jobDetailRoot'); const style = getComputedStyle(root, '::before'); return { shown: !root.hidden, height: style.height, content: style.content }; });
   assert.equal(box.shown, true);
   assert.equal(box.height, '170px');
+  await page.context().close();
+});
+
+test('No pills: choices are tabs, a joined bar or a picker, in the app and on the pages it reaches', async () => {
+  // Compress PDF: three strengths are a joined bar, the preset limits are a picker that opens a list.
+  const page = await open('/tools/compress-pdf/', { mode: 'tools' });
+  await page.waitForSelector('.sel-bar');
+  assert.equal(await page.locator('.sel-bar > button').count(), 3);
+  const row = page.locator('.app-pickrow').first();
+  assert.match(await row.innerText(), /Common upload limits/);
+  await row.click();
+  await page.getByRole('button', { name: '200 KB' }).click();
+  assert.equal(await page.locator('#compressTarget').inputValue(), '200');
+  await page.waitForSelector('.app-over', { state: 'detached' });
+  // No control anywhere is pill-shaped any more.
+  const pills = await page.evaluate(() => [...document.querySelectorAll('button, a')].filter(item => {
+    const box = item.getBoundingClientRect(), style = getComputedStyle(item);
+    return box.width > 30 && box.height > 28 && box.height < 56 && box.width < 260 && parseFloat(style.borderRadius) >= 16 && (parseFloat(style.borderTopWidth) >= 1 || style.backgroundColor !== 'rgba(0, 0, 0, 0)') && !item.closest('.app-top, .app-menu');
+  }).map(item => item.className));
+  assert.deepEqual(pills, []);
   await page.context().close();
 });
