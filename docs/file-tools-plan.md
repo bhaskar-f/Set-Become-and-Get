@@ -634,5 +634,7 @@ around setbget.in, so this ships with the website and needs no app release, exce
   Jobs: chips All / New / Closing soon / Saved (New uses `sort=newest` on the jobs API, which now also returns `publishedAt`
   and `createdAt`), search and filters from the top bar, red days-left under 5. Job page: summary card, folding sections,
   bookmark and share in the top bar, fixed "Apply on official site" bar.
-  Next: Today (New jobs shortcut), Alerts, Profile.
+  Today (closing soon, New jobs shortcut, Daily learning, quick start), Alerts (All / Unread, mark all read, red dot on the
+  bell) and Profile (counts, About you, Account, Sign out) are drawn by `app-shell.js` from the API, with a sign-in card when
+  signed out. The app design is now complete; what remains is trying it on real phones.
 - Not tried on a real phone yet, nor Save to phone on a real Android (the plugin cannot be built here).

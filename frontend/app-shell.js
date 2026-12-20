@@ -7,6 +7,7 @@ if (!App) return;
 /* ---------- Words ---------- */
 const WORDS = {
   en: {
+    closing: "Closing soon", newCard: "New jobs", newSince: "{n} posted since yesterday", nothingNew: "Nothing new since yesterday", quick: "Quick start", formPhoto: "Form photo", mockShort: "Mock test", daysLeft: "{n} days left", lastDay: "Last day", unread: "Unread", markAll: "Mark all read", groupToday: "Today", groupEarlier: "Earlier", noAlerts: "No alerts yet.", needSignIn: "Sign in to see this.", signIn: "Sign in", signOut: "Sign out", counts: "Your jobs", newAlerts: "New alerts", aboutYou: "About you", account: "Account", education: "Education", prefs: "Job preferences", alertSettings: "Alert settings", loadFail: "Could not load. Check your connection.", noJobs: "No open jobs right now.",
     newJobs: "New", closingSoon: "Closing soon", savedChip: "Saved", postedToday: "posted today", postedYesterday: "posted yesterday", postedAgo: "posted {n} days ago", filters: "Filters", saveJob: "Save job", unsaveJob: "Remove from saved", shareJob: "Share job", applyOfficial: "Apply on official site", trackJob: "Track my application", fold: "Show or hide",
     save: "Save to phone", share: "Share", savedIn: "Saved in Downloads: {name}", saveFailed: "The file could not be saved. Please try again.", updateApp: "To save files, please update the app.", update: "Update",
     today: "Today", jobs: "Jobs", tools: "Tools", practice: "Practice", more: "More", allTools: "All tools", myDocs: "My documents",
@@ -21,6 +22,7 @@ const WORDS = {
     all: "All", photos: "Photos", pdf: "PDF", office: "Word and Excel", other: "Other", openFile: "Open a file",
   },
   hi: {
+    closing: "जल्द बंद", newCard: "नई नौकरियाँ", newSince: "कल से {n} नई", nothingNew: "कल से कुछ नया नहीं", quick: "जल्दी शुरू करें", formPhoto: "फ़ॉर्म की फ़ोटो", mockShort: "मॉक टेस्ट", daysLeft: "{n} दिन बाकी", lastDay: "आख़िरी दिन", unread: "अनपढ़ी", markAll: "सब पढ़ी हुई करें", groupToday: "आज", groupEarlier: "पहले", noAlerts: "अभी कोई सूचना नहीं।", needSignIn: "देखने के लिए साइन इन करें।", signIn: "साइन इन", signOut: "साइन आउट", counts: "आपकी नौकरियाँ", newAlerts: "नई सूचनाएँ", aboutYou: "आपके बारे में", account: "खाता", education: "शिक्षा", prefs: "नौकरी की पसंद", alertSettings: "सूचना सेटिंग", loadFail: "लोड नहीं हुआ। कनेक्शन जाँचें।", noJobs: "अभी कोई खुली नौकरी नहीं।",
     newJobs: "नई", closingSoon: "जल्द बंद", savedChip: "सहेजी", postedToday: "आज डाली गई", postedYesterday: "कल डाली गई", postedAgo: "{n} दिन पहले डाली गई", filters: "फ़िल्टर", saveJob: "नौकरी सहेजें", unsaveJob: "सहेजी से हटाएँ", shareJob: "नौकरी शेयर करें", applyOfficial: "आधिकारिक साइट पर आवेदन करें", trackJob: "मेरा आवेदन ट्रैक करें", fold: "दिखाएँ या छिपाएँ",
     save: "फ़ोन में सेव करें", share: "शेयर", savedIn: "Downloads में सेव हुआ: {name}", saveFailed: "फ़ाइल सेव नहीं हुई। फिर से कोशिश करें।", updateApp: "फ़ाइल सेव करने के लिए ऐप अपडेट करें।", update: "अपडेट करें",
     today: "आज", jobs: "नौकरियाँ", tools: "टूल्स", practice: "अभ्यास", more: "और", allTools: "सभी टूल", myDocs: "मेरे दस्तावेज़",
@@ -35,6 +37,7 @@ const WORDS = {
     all: "सभी", photos: "फ़ोटो", pdf: "PDF", office: "Word और Excel", other: "अन्य", openFile: "फ़ाइल खोलें",
   },
   bn: {
+    closing: "শীঘ্রই শেষ", newCard: "নতুন চাকরি", newSince: "গতকাল থেকে {n}টি নতুন", nothingNew: "গতকাল থেকে নতুন কিছু নেই", quick: "দ্রুত শুরু", formPhoto: "ফর্মের ছবি", mockShort: "মক টেস্ট", daysLeft: "{n} দিন বাকি", lastDay: "শেষ দিন", unread: "না-পড়া", markAll: "সব পড়া হয়েছে", groupToday: "আজ", groupEarlier: "আগে", noAlerts: "এখনও কোনো বিজ্ঞপ্তি নেই।", needSignIn: "দেখতে সাইন ইন করুন।", signIn: "সাইন ইন", signOut: "সাইন আউট", counts: "আপনার চাকরি", newAlerts: "নতুন বিজ্ঞপ্তি", aboutYou: "আপনার সম্পর্কে", account: "অ্যাকাউন্ট", education: "শিক্ষা", prefs: "চাকরির পছন্দ", alertSettings: "বিজ্ঞপ্তি সেটিংস", loadFail: "লোড হয়নি। সংযোগ দেখুন।", noJobs: "এখন কোনো খোলা চাকরি নেই।",
     newJobs: "নতুন", closingSoon: "শীঘ্রই শেষ", savedChip: "সেভ করা", postedToday: "আজ দেওয়া হয়েছে", postedYesterday: "গতকাল দেওয়া হয়েছে", postedAgo: "{n} দিন আগে দেওয়া হয়েছে", filters: "ফিল্টার", saveJob: "চাকরি সেভ করুন", unsaveJob: "সেভ থেকে সরান", shareJob: "চাকরি শেয়ার করুন", applyOfficial: "অফিসিয়াল সাইটে আবেদন করুন", trackJob: "আমার আবেদন ট্র্যাক করুন", fold: "দেখান বা লুকান",
     save: "ফোনে সেভ করুন", share: "শেয়ার", savedIn: "Downloads-এ সেভ হয়েছে: {name}", saveFailed: "ফাইল সেভ হয়নি। আবার চেষ্টা করুন।", updateApp: "ফাইল সেভ করতে অ্যাপ আপডেট করুন।", update: "আপডেট করুন",
     today: "আজ", jobs: "চাকরি", tools: "টুলস", practice: "অনুশীলন", more: "আরও", allTools: "সব টুল", myDocs: "আমার নথি",
@@ -132,8 +135,9 @@ const PAGES = [
   [/^\/services\/tracker$/, "more", "tracker", "red", "/services"],
   [/^\/dashboard\/applications$/, "more", "applications", "red", "/dashboard"],
   [/^\/dashboard\/saved$/, "more", "saved", "red", "/dashboard"],
-  [/^\/(dashboard\/)?notifications$/, "more", "alerts", "amber", "/"],
-  [/^\/dashboard/, "more", "profile", "purple", "/"],
+  [/^\/(dashboard\/)?notifications$/, "", "alerts", "amber", "/"],
+  [/^\/dashboard$/, "", "profile", "purple", "/"],
+  [/^\/dashboard/, "more", "profile", "purple", "/dashboard"],
   [/^\/profile$/, "more", "details", "blue", "/dashboard"],
   [/^\/settings$/, "more", "settings", "purple", "/dashboard"],
   [/^\/faqs$/, "more", "help", "blue", "/services"],
@@ -189,7 +193,7 @@ function drawTop(here) {
   if (hub && view() === "home") actions.push(iconButton("search", w("search"), "blue", findTool));
   if (path === "/jobs") actions.push(iconButton("search", w("search"), "blue", () => openFilters(true)), iconButton("filters", w("filters"), "green", () => openFilters(false)));
   if (/^\/jobs\/[^/]+$/.test(path)) actions.push(...jobIcons());
-  if (!toolsMenu && !here.parent && path !== "/jobs") actions.push(iconButton("bell", w("alerts"), "amber", "/notifications"), iconButton("user", w("profile"), "purple", "/dashboard"));
+  if (!toolsMenu && !here.parent && path !== "/jobs") actions.push(withDot(iconButton("bell", w("alerts"), "amber", "/notifications")), iconButton("user", w("profile"), "purple", "/dashboard"));
   top.classList.toggle("is-sub", Boolean(here.parent));
   top.replaceChildren(...(here.parent ? [iconButton("back", w("back"), "blue", () => goBack(here.parent))] : []), title, ...actions);
 }
@@ -324,6 +328,139 @@ function drawMenu(here) {
   }));
 }
 
+/* ---------- Today, Alerts and Profile ---------- */
+const API = window.JPEDIA_CONFIG?.API_BASE_URL || `${location.origin}/api`;
+async function call(address, options = {}) {
+  const ask = () => fetch(`${API}${address}`, { credentials: "include", ...options });
+  let response = await ask();
+  if (response.status === 401 && address !== "/auth/refresh") {
+    const again = await fetch(`${API}/auth/refresh`, { method: "POST", credentials: "include" }).catch(() => null);
+    if (again?.ok) response = await ask();
+  }
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.success === false) { const error = new Error(`Request failed (${response.status})`); error.status = response.status; throw error; }
+  return result;
+}
+const getData = async (address) => (await call(address)).data;
+const hint = () => { try { return localStorage.getItem("sbg-signed-in") === "1"; } catch { return false; } };
+const signInAddress = (back) => `/?auth=login&returnTo=${encodeURIComponent(back)}`;
+const indiaDay = (value) => new Date(new Date(value).getTime() + 19800000).toISOString().slice(0, 10);
+const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
+function card(...children) { const item = make("div", "app-card"); item.append(...children); return item; }
+function cardLink(href, ...children) { const item = make("a", "app-card app-card-link"); item.href = href; item.append(...children); return item; }
+const heading = (text) => make("h2", "app-h", text);
+function note(text, link) { const item = make("p", "app-note", text); if (link) { const a = make("a", "", link[0]); a.href = link[1]; item.append(" ", a); } return item; }
+function signInCard(back) { const item = card(make("strong", "", w("needSignIn"))); const go = make("a", "app-main", w("signIn")); go.href = signInAddress(back); item.append(go); return item; }
+
+let unread = 0;
+function withDot(button) { if (unread > 0) button.classList.add("has-dot"); return button; }
+async function loadUnread() {
+  if (!hint() || toolsMenu) return;
+  try { unread = Math.max(0, Number((await getData("/notifications/unread-count")).count) || 0); draw(); } catch { /* not signed in */ }
+}
+
+let todayData = null, profileData = null;
+async function drawToday(into) {
+  const day = indiaDay(Date.now());
+  todayData ||= Promise.all([
+    getData(`/jobs?page=1&limit=1&deadlineAfter=${day}`).catch(() => null),
+    getData(`/jobs?page=1&limit=50&sort=newest&deadlineAfter=${day}`).catch(() => null),
+  ]);
+  const [closing, fresh] = await todayData;
+  if (!closing && !fresh) todayData = null;
+  if (!closing && !fresh) { into.replaceChildren(note(w("loadFail"))); return; }
+  const parts = [];
+  const job = closing?.[0];
+  parts.push(heading(w("closing")));
+  if (job) {
+    const left = daysBetween(day, indiaDay(job.applicationDeadline));
+    const when = make("span", left < 5 ? "app-red" : "app-mu", left <= 0 ? w("lastDay") : w("daysLeft").replace("{n}", left));
+    const text = make("span", "app-row-text");
+    text.append(make("strong", "", job.title), make("span", "", job.organization || ""), when);
+    parts.push(cardLink(`/jobs/${encodeURIComponent(job.slug || job._id)}`, text));
+  } else parts.push(note(w("noJobs")));
+  const yesterday = indiaDay(Date.now() - 86400000);
+  const count = (fresh || []).filter((item) => indiaDay(item.publishedAt || item.createdAt || 0) >= yesterday).length;
+  const sub = make("span", "app-row-text");
+  sub.append(make("strong", "", w("newCard")), make("span", "", count ? w("newSince").replace("{n}", count) : w("nothingNew")));
+  const next = make("span", "app-next ink-blue"); next.innerHTML = svg("next");
+  const newCard = cardLink("/jobs?sort=newest&deadlineAfter=" + day, inked("jobs", "blue"), sub, next);
+  newCard.classList.add("app-card-row");
+  parts.push(newCard);
+  parts.push(row(["cards", w("daily"), w("dailySub"), "green", "/daily-learning/"]));
+  parts.push(heading(w("quick")));
+  const grid = make("div", "app-grid");
+  for (const [icon, label, ink, href] of [["file", "openFile", "amber", "/tools/open/"], ["user", "formPhoto", "purple", "/tools/photo-resize/"], ["keyboard", "typing", "blue", "/typing/"], ["clipboard", "mockShort", "red", "/mock-tests/"]]) {
+    const item = make("a", "app-card app-tile"); item.href = href;
+    item.append(inked(icon, ink), make("span", "", w(label)));
+    grid.append(item);
+  }
+  parts.push(grid);
+  into.replaceChildren(...parts);
+}
+
+let alertItems = null, alertFilter = "all";
+async function drawAlerts(into) {
+  const load = async () => { alertItems = (await getData("/notifications?page=1&limit=40")) || []; };
+  if (!alertItems) {
+    try { await load(); } catch (error) { into.replaceChildren(error.status === 401 ? signInCard("/notifications") : note(w("loadFail"))); return; }
+  }
+  const isNew = (item) => Boolean(item.user && !item.read);
+  const chips = make("div", "app-chips");
+  const chip = (key, text) => { const item = make("button", "app-chip", text); item.type = "button"; item.setAttribute("aria-pressed", String(alertFilter === key)); item.addEventListener("click", () => { alertFilter = key; drawAlerts(into); }); return item; };
+  chips.append(chip("all", w("all")), chip("unread", w("unread")));
+  if (alertItems.some(isNew)) {
+    const all = make("button", "app-chip app-plain", w("markAll"));
+    all.type = "button";
+    all.addEventListener("click", async () => { try { await call("/notifications/read-all", { method: "PATCH" }); alertItems.forEach((item) => { item.read = true; }); unread = 0; draw(); drawAlerts(into); } catch { /* try again */ } });
+    chips.append(all);
+  }
+  const shown = alertItems.filter((item) => alertFilter === "all" || isNew(item));
+  const today = indiaDay(Date.now());
+  const groups = [[w("groupToday"), shown.filter((item) => indiaDay(item.createdAt) === today)], [w("groupEarlier"), shown.filter((item) => indiaDay(item.createdAt) !== today)]];
+  const parts = [chips];
+  for (const [title, items] of groups) {
+    if (!items.length) continue;
+    parts.push(heading(title));
+    for (const item of items) {
+      const job = item.relatedJob;
+      const href = job ? `/jobs/${encodeURIComponent(job.slug || job._id || job)}` : "";
+      const text = make("span", "app-row-text");
+      text.append(make("strong", "", item.title));
+      if (item.message) text.append(make("span", "", item.message));
+      const body = [text];
+      if (isNew(item)) body.unshift(make("span", "app-dot"));
+      const box = href ? cardLink(href, ...body) : card(...body);
+      box.classList.add("app-card-row");
+      if (isNew(item) && item._id) box.addEventListener("click", () => { call(`/notifications/${item._id}/read`, { method: "PATCH" }).catch(() => {}); });
+      parts.push(box);
+    }
+  }
+  if (parts.length === 1) parts.push(note(w("noAlerts")));
+  into.replaceChildren(...parts);
+}
+
+async function drawProfile(into) {
+  let user;
+  try { profileData ||= getData("/users/me"); user = (await profileData).user; } catch (error) { profileData = null; into.replaceChildren(error.status === 401 || !hint() ? signInCard("/dashboard") : note(w("loadFail"))); return; }
+  if (!user) { profileData = null; into.replaceChildren(signInCard("/dashboard")); return; }
+  const day = indiaDay(Date.now());
+  const [saved, count] = await Promise.all([getData("/saved-jobs?page=1&limit=100").catch(() => []), getData("/notifications/unread-count").catch(() => ({ count: 0 }))]);
+  const soon = saved.filter((item) => item.applicationDeadline && daysBetween(day, indiaDay(item.applicationDeadline)) >= 0 && daysBetween(day, indiaDay(item.applicationDeadline)) <= 7).length;
+  const stat = (value, label, href) => { const item = make("a", "app-stat"); item.href = href; item.append(make("strong", "", String(value)), make("span", "", label)); return item; };
+  const name = card(inked("user", "purple"));
+  name.classList.add("app-card-row");
+  const who = make("span", "app-row-text");
+  who.append(make("strong", "", user.name || ""), make("span", "", user.email || ""));
+  name.append(who);
+  const stats = make("div", "app-stats");
+  stats.append(stat(saved.length, w("saved"), "/dashboard/saved"), stat(soon, w("closing"), "/dashboard/saved"), stat(Number(count.count) || 0, w("newAlerts"), "/notifications"));
+  const out = row(["back", w("signOut"), "", "red", async () => { try { await call("/auth/logout", { method: "POST" }); } catch { /* the session may already be over */ } try { localStorage.removeItem("sbg-signed-in"); } catch { /* storage unavailable */ } location.assign("/"); }]);
+  into.replaceChildren(name, stats, heading(w("aboutYou")),
+    row(["user", w("details"), "", "blue", "/profile"]), row(["cap", w("education"), "", "green", "/profile"]), row(["list", w("prefs"), "", "amber", "/dashboard#preferences"]),
+    heading(w("account")), row(["bell", w("alertSettings"), "", "amber", "/settings"]), row(["help", w("settings"), "", "purple", "/settings"]), out);
+}
+
 /* ---------- More and Practice ---------- */
 function languageRow() {
   const box = make("div", "app-row app-language");
@@ -370,6 +507,7 @@ const practiceRows = () => [
   row(["bolt", w("rush"), w("rushSub"), "red", "/number-rush/"]),
 ];
 const screen = make("main", "app-screen");
+let shownScreen = null, screenTurn = 0;
 function drawScreen() {
   const name = hub ? (view() === "more" ? "more" : "") : App.screen;
   screen.hidden = !name;
@@ -378,6 +516,14 @@ function drawScreen() {
     links.append(...["about", "contact", "privacy", "terms"].map((key) => { const link = make("a", "", w(key)); link.href = `/${key}`; return link; }));
     screen.replaceChildren(...moreRows(), links);
   } else if (name === "practice") screen.replaceChildren(...practiceRows());
+  else if (name === "today" || name === "alerts" || name === "profile") {
+    // These load their words from the network: show a quiet placeholder, and keep it until they arrive.
+    if (shownScreen !== name) screen.replaceChildren(note("…"));
+    shownScreen = name;
+    const run = { today: drawToday, alerts: drawAlerts, profile: drawProfile }[name];
+    const turn = ++screenTurn;
+    run(screen).catch(() => { if (turn === screenTurn) screen.replaceChildren(note(w("loadFail"))); });
+  }
 }
 
 /* ---------- Tools home: one view at a time ---------- */
@@ -527,6 +673,7 @@ function start() {
   document.addEventListener("focusout", () => setTimeout(typing, 50));
   if (openedTool()) watchResults();
   watchJobs();
+  loadUnread();
   // Page scripts may still be putting in the chosen language.
   document.addEventListener("DOMContentLoaded", draw, { once: true });
   addEventListener("load", () => { draw(); if (hub && location.hash) scrollTo(0, 0); }, { once: true });
