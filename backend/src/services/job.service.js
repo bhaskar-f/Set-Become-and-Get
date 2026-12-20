@@ -33,6 +33,8 @@ function filtersFrom(query) {
 function escapeRegex(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
+// Newest first is for the app's "New" list; every other list keeps the nearest deadline first.
+const orderFor = (query) => (query.sort === "newest" ? { publishedAt: -1, createdAt: -1, _id: -1 } : { applicationDeadline: 1, _id: 1 });
 async function list(query, role) {
   const { page, limit, skip } = pagination(query);
   const q = (query.q || "").trim();
@@ -78,7 +80,7 @@ async function list(query, role) {
           Object.entries(filter).filter(([key]) => key !== "status"),
         ),
       },
-      { $sort: { applicationDeadline: 1, _id: 1 } },
+      { $sort: orderFor(query) },
       {
         $facet: {
           data: [
@@ -115,7 +117,7 @@ async function list(query, role) {
     Job.find(filter)
       .select(["ADMIN", "SUPER_ADMIN"].includes(role) ? {} : HEAVY_FIELDS)
       .populate("board", "name slug")
-      .sort({ applicationDeadline: 1, _id: 1 })
+      .sort(orderFor(query))
       .skip(skip)
       .limit(limit)
       .lean(),

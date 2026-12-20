@@ -184,3 +184,47 @@ test('on iPhone the share sheet takes the file; an old Android app is asked to u
   await page.waitForSelector('.app-toast a[href="/app/"]');
   await page.context().close();
 });
+
+const jobsApi = address => {
+  if (address.startsWith('/jobs/public/job-0/related')) return [];
+  if (address.startsWith('/jobs/public/')) return { ...JOBS[0], contentDocument: [{ type: 'h2', text: 'Important dates' }, { type: 'p', text: 'Last date: soon.' }, { type: 'h2', text: 'Application fee' }, { type: 'p', text: 'General: 100 rupees.' }] };
+  if (address.startsWith('/jobs?')) return JOBS;
+  return nothing(address);
+};
+const JOBS = [0, 1, 2].map(i => ({ _id: String(i + 1).repeat(24), slug: `job-${i}`, title: `Test recruitment ${i}`, organization: 'Test Board', boardName: 'TB', status: 'PUBLISHED', vacancyCount: 10 + i,
+  applicationDeadline: new Date(Date.now() + [2, 9, 20][i] * 86400000).toISOString(), publishedAt: new Date(Date.now() - [0, 1, 4][i] * 86400000).toISOString(), officialApplyUrl: 'https://example.org/apply', contentDocument: [] }));
+
+test('Jobs: chips, posted dates on New, nearly-over deadlines in red, filters from the top bar', async () => {
+  const page = await open('/jobs', { mode: 'student', api: jobsApi });
+  await page.waitForSelector('.public-job-card');
+  assert.deepEqual(await page.locator('.app-jobkinds button').allInnerTexts(), ['All', 'New', 'Closing soon', 'Saved']);
+  assert.equal(await page.locator('.public-filter-form:visible').count(), 0);
+  assert.equal(await page.locator('.public-job-card.is-soon').count(), 1);
+  assert.equal(await page.locator('.app-posted').count(), 0);
+  await page.getByRole('button', { name: 'Filters' }).click();
+  assert.equal(await page.locator('.public-filter-form:visible').count(), 1);
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await page.waitForURL(/sort=newest/);
+  await page.waitForSelector('.app-posted');
+  assert.deepEqual(await page.locator('.app-posted').allInnerTexts(), ['posted today', 'posted yesterday', 'posted 4 days ago']);
+  assert.equal(await page.locator('.app-jobkinds [aria-pressed="true"]').innerText(), 'New');
+  await page.getByRole('button', { name: 'Closing soon' }).click();
+  await page.waitForURL(/deadlineBefore=/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.deepEqual(page.problems, []);
+  await page.context().close();
+});
+test('A job: summary first, sections fold, Apply stays at the bottom, save and share in the top bar', async () => {
+  const page = await open('/jobs/job-0', { mode: 'student', api: jobsApi });
+  await page.waitForSelector('.app-fold');
+  assert.equal(await page.locator('.app-title').innerText(), 'Job details');
+  assert.equal(await page.locator('.app-apply a').innerText(), 'Apply on Official Website ↗');
+  assert.equal(await page.locator('.app-menu:visible').count(), 0);
+  assert.deepEqual(await page.locator('.app-fold').evaluateAll(list => list.map(item => item.classList.contains('is-folded'))), [false, true]);
+  await page.locator('.app-fold > h2').nth(1).click();
+  assert.equal(await page.locator('.app-fold.is-folded').count(), 0);
+  assert.equal(await page.getByRole('button', { name: /Save job|Share job/ }).count(), 2);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.deepEqual(page.problems, []);
+  await page.context().close();
+});

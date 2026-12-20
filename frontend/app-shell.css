@@ -140,3 +140,68 @@ html.app-done .app-menu { display: none; }
 html.app-done body:not(#_) .tool-download.is-docked { display: none; }
 .app-toast { position: fixed; z-index: 500; left: 16px; right: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); max-width: 480px; margin: 0 auto; padding: 14px 16px; border-radius: 12px; background: var(--ink); color: var(--desk); font: 500 14px/1.4 var(--font-body); overflow-wrap: anywhere; }
 .app-toast a { color: inherit; font-weight: 700; }
+
+/* ---------- Jobs ---------- */
+.app-jobkinds { box-sizing: border-box; max-width: 640px; margin: 0 auto; padding: 4px 16px 8px; }
+html.app-shell body:not(#_) .public-page { padding: 0 16px 20px; max-width: 640px; margin: 0 auto; box-sizing: border-box; }
+html.app-shell body:not(#_) .public-page .public-intro { display: none; }
+/* Recommendations and the long heading go; the search form opens from the top bar. */
+html.app-shell body:not(#_) .public-page > section:first-of-type:has(+ section), html.app-shell body:not(#_) .public-page .public-section-heading { display: none; }
+html.app-shell body:not(#_) .public-filter-form { display: none; margin: 0 0 12px; padding: 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); box-shadow: none; }
+html.app-filtering body:not(#_) .public-filter-form { display: grid; }
+html.app-shell body:not(#_) .public-card-list { display: flex; flex-direction: column; gap: 10px; }
+html.app-shell body:not(#_) .public-job-card { box-sizing: border-box; display: block; margin: 0; padding: 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); box-shadow: none; transform: none; }
+html.app-shell body:not(#_) .public-job-card .notice-stub { float: none; width: auto; min-height: 0; margin: 0 0 4px; padding: 0; border: 0; background: none; display: block; transform: none; }
+html.app-shell body:not(#_) .public-job-card .notice-count { display: flex; align-items: baseline; gap: 6px; color: var(--pencil); font-size: 13px; }
+html.app-shell body:not(#_) .public-job-card .notice-count strong { font: 700 18px/1 var(--font-heading); color: var(--ink); }
+html.app-shell body:not(#_) .public-job-card.is-soon .notice-count :is(strong, span) { color: var(--red); font-weight: 700; }
+html.app-shell body:not(#_) .public-job-card .paper-stamp { display: none; }
+html.app-shell body:not(#_) .public-job-card .notice-board { margin: 0 0 2px; font-size: 11px; letter-spacing: 0.04em; color: var(--pencil); }
+html.app-shell body:not(#_) .public-job-card .public-card-title { font: 600 16px/1.3 var(--font-body); }
+html.app-shell body:not(#_) .public-job-card p { margin: 2px 0 0; font-size: 13px; }
+.app-posted { color: var(--blue); font-weight: 600; }
+html.app-shell body:not(#_) .public-pager, html.app-shell body:not(#_) .public-pagination { margin-top: 8px; }
+
+/* ---------- A job ---------- */
+html.app-shell body:not(#_) .job-breadcrumbs, html.app-shell body:not(#_) .job-detail-user-actions, html.app-shell body:not(#_) .job-detail-external-note, html.app-shell body:not(#_) .job-detail-closed-spacer { display: none; }
+html.app-shell body:not(#_) .job-details-page { box-sizing: border-box; max-width: 640px; margin: 0 auto; padding: 8px 16px 20px; }
+html.app-shell body:not(#_) .job-details-content { padding: 0; margin: 0; max-width: none; }
+html.app-shell body:not(#_) .job-detail-header { padding: 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); box-shadow: none; transform: none; margin: 0 0 10px; }
+html.app-shell body:not(#_) .job-detail-header h1 { font: 700 20px/1.25 var(--font-heading); margin: 4px 0 8px; }
+html.app-shell body:not(#_) .job-detail-countdown { margin: 0; padding: 0 0 6px; border: 0; }
+html.app-shell body:not(#_) .job-detail-countdown strong { font: 800 26px/1 var(--font-heading); }
+html.app-shell body:not(#_) .job-detail-countdown strong.is-urgent, html.app-shell body:not(#_) .job-detail-countdown:has(strong.is-urgent) span { color: var(--red); }
+html.app-shell body:not(#_) .job-detail-meta { font-size: 13px; gap: 6px 12px; }
+html.app-shell body:not(#_) .job-detail-actions { padding: 0; margin: 0 0 10px; border: 0; background: none; box-shadow: none; }
+html.app-shell body:not(#_) .job-detail-sections { gap: 10px; }
+html.app-shell body:not(#_) .job-detail-sections > * { box-sizing: border-box; padding: 0; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); box-shadow: none; transform: none; }
+html.app-shell body:not(#_) .job-detail-sections > * > :is(h2, h3):first-child { position: relative; margin: 0; padding: 14px 44px 14px 12px; border: 0; font: 600 16px/1.3 var(--font-body); cursor: pointer; }
+html.app-shell body:not(#_) .job-detail-sections > * > :is(h2, h3):first-child::after { content: ""; position: absolute; right: 16px; top: 50%; width: 9px; height: 9px; margin-top: -7px; border: solid var(--pencil); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.15s; }
+html.app-shell body:not(#_) .job-detail-sections > .is-folded > :is(h2, h3):first-child::after { transform: rotate(-45deg); margin-top: -5px; }
+html.app-shell body:not(#_) .job-detail-sections > * > :not(:is(h2, h3):first-child) { margin-left: 12px; margin-right: 12px; }
+html.app-shell body:not(#_) .job-detail-sections > .is-folded > :not(:is(h2, h3):first-child) { display: none; }
+html.app-shell body:not(#_) .job-detail-sections > * > :last-child { margin-bottom: 12px; }
+html.app-shell body:not(#_) .job-detail-tracker, html.app-shell body:not(#_) .job-detail-message { font-size: 13px; }
+html.app-shell body:not(#_) .app-icon.is-filled svg { fill: currentColor; }
+html.app-shell body:not(#_) .job-detail-button { min-height: 44px; }
+.app-apply { position: fixed; z-index: 46; inset: auto 0 0; box-sizing: border-box; padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--desk); border-top: 1px solid var(--rule); }
+html.app-shell body:not(#_) .app-apply a { display: grid; place-items: center; box-sizing: border-box; width: 100%; max-width: 640px; min-height: 50px; margin: 0 auto; border: 0; border-radius: 12px; background: var(--ink); color: var(--desk); font: 600 15px/1.2 var(--font-body); text-decoration: none; }
+html.app-applying .app-menu { display: none; }
+html.app-applying body:not(#_) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+html.app-shell body:not(#_) .job-detail-header .paper-stamp, html.app-shell body:not(#_) .job-detail-header [class*="stamp"] { display: none; }
+html.app-shell body:not(#_) .job-detail-meta { display: grid; grid-template-columns: 1fr 1fr; }
+html.app-shell body:not(#_) .job-detail-meta > * { margin: 0; padding: 6px 0; border: 0; }
+/* The notice's own headings fold the same way. */
+html.app-shell body:not(#_) .job-article { border: 0 !important; background: none !important; }
+html.app-shell body:not(#_) .job-article .job-document { display: flex; flex-direction: column; gap: 10px; }
+.app-fold { border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); overflow: hidden; }
+html.app-shell body:not(#_) .app-fold > h2 { position: relative; margin: 0; padding: 14px 44px 14px 12px; border: 0; font: 600 16px/1.3 var(--font-body); cursor: pointer; }
+html.app-shell body:not(#_) .app-fold > h2::after { content: ""; position: absolute; right: 16px; top: 50%; width: 9px; height: 9px; margin-top: -7px; border: solid var(--pencil); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+html.app-shell body:not(#_) .app-fold.is-folded > h2::after { transform: rotate(-45deg); margin-top: -5px; }
+.app-fold > :not(h2) { margin-left: 12px; margin-right: 12px; }
+.app-fold > :last-child { margin-bottom: 12px; }
+.app-fold.is-folded > :not(h2) { display: none; }
+.app-fold table { display: block; overflow-x: auto; }
+html.app-shell body:not(#_) .job-detail-header::after { display: none; }
+html.app-shell body:not(#_) #publicPageRoot { padding-top: 0; margin-top: 0; }
+html.app-shell body:not(#_) .public-page .public-section { margin: 0 0 12px; padding-top: 0; }

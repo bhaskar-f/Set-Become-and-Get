@@ -8,7 +8,7 @@ const { success, AppError } = require('../utils/http');
 const { pagination, pageMeta } = require('../utils/pagination');
 const mongoose = require('mongoose');
 const { evaluateJobMatch } = require('../services/jobMatch.service');
-const PUBLIC_JOB_FIELDS=['_id','formatVersion','title','slug','organization','board','boardName','category','tags','location','advertisementNumber','description','vacancyCount','applicationStartDate','applicationDeadline','feeLastDate','examDate','qualification','ageMin','ageMax','ageCutoffDate','posts','officialWebsite','officialNotificationUrl','officialApplyUrl','howToApplyYoutubeUrl','source','sourceUrl','syllabusResources','pyqResources','studyResources','mockTestResources','otherResources','contentDocument','status'];
+const PUBLIC_JOB_FIELDS=['_id','formatVersion','title','slug','organization','board','boardName','category','tags','location','advertisementNumber','description','vacancyCount','applicationStartDate','applicationDeadline','feeLastDate','examDate','qualification','ageMin','ageMax','ageCutoffDate','posts','officialWebsite','officialNotificationUrl','officialApplyUrl','howToApplyYoutubeUrl','source','sourceUrl','syllabusResources','pyqResources','studyResources','mockTestResources','otherResources','contentDocument','status','createdAt','publishedAt'];
 const publicJob= (job) => {
   const value=typeof job.toObject==='function'?job.toObject({ flattenMaps: true }):job;
   const fields = PUBLIC_JOB_FIELDS;
