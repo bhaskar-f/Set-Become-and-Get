@@ -2,7 +2,7 @@
    geometry. Pictures are RGBA byte arrays. Plain functions, so tests run them in Node. */
 (function (root) {
   const clamp = (v, lo = 0, hi = 255) => (v < lo ? lo : v > hi ? hi : v);
-  const DEFAULT_ADJUST = Object.freeze({ exposure: 0, contrast: 0, highlights: 0, shadows: 0, saturation: 0, warmth: 0, vignette: 0, sharpen: 0 });
+  const DEFAULT_ADJUST = Object.freeze({ exposure: 0, contrast: 0, highlights: 0, shadows: 0, whites: 0, blacks: 0, saturation: 0, vibrance: 0, warmth: 0, tint: 0, vignette: 0, sharpen: 0, clarity: 0 });
   const ADJUST_KEYS = Object.keys(DEFAULT_ADJUST);
   const isNeutral = (adjust) => ADJUST_KEYS.every((key) => !adjust[key]);
 
@@ -33,6 +33,12 @@
     }
     return lut;
   }
+  // The four curves together (all colours, then red, green and blue) as three tables, or nothing when no curve changes anything.
+  function curveTables(curves) {
+    if (!curves || ["all", "r", "g", "b"].every((key) => isIdentityCurve(curves[key]))) return null;
+    const all = curveLut(curves.all);
+    return ["r", "g", "b"].map((key) => { const own = isIdentityCurve(curves[key]) ? null : curveLut(curves[key]); return own ? all.map((v) => own[v]) : all; });
+  }
   const isIdentityCurve = (points) => !points || points.length < 2 || points.every(([x, y]) => x === y);
 
   /* ---------- Tone and colour ---------- */
@@ -45,20 +51,25 @@
     const warm = a.warmth * 0.35;
     const hi = a.highlights / 100, sh = a.shadows / 100;
     const vig = a.vignette / 100;
-    const lut = curve && curve.length === 256 ? curve : null;
+    const wh = a.whites / 100, bl = a.blacks / 100, vib = a.vibrance / 100, tint = a.tint * 0.3;
+    // One table for all colours, or one each for red, green and blue.
+    const tables = !curve ? null : curve.length === 256 ? [curve, curve, curve] : curve;
     const cx = width / 2, cy = height / 2, maxD = Math.hypot(cx, cy) || 1;
     for (let i = 0, p = 0; i < data.length; i += 4, p++) {
       let r = data[i] * gain, g = data[i + 1] * gain, b = data[i + 2] * gain;
       // Highlights and shadows: lift or lower the bright or dark part of the picture only.
-      if (hi || sh) {
+      if (hi || sh || wh || bl) {
         const l = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
         const bright = l * l, dark = (1 - l) * (1 - l);
-        const lift = hi * bright * 60 + sh * dark * 60;
+        const lift = hi * bright * 60 + sh * dark * 60 + wh * bright * bright * 55 + bl * dark * dark * 55;
         r += lift; g += lift; b += lift;
       }
       if (contrast !== 1) { r = (r - 128) * contrast + 128; g = (g - 128) * contrast + 128; b = (b - 128) * contrast + 128; }
       if (sat !== 1) { const gray = 0.2126 * r + 0.7152 * g + 0.0722 * b; r = gray + (r - gray) * sat; g = gray + (g - gray) * sat; b = gray + (b - gray) * sat; }
+      // Vibrance: dull colours gain more than strong ones.
+      if (vib) { const gray = 0.2126 * r + 0.7152 * g + 0.0722 * b, most = Math.max(r, g, b), k = 1 + vib * (1 - (most > 0 ? (most - Math.min(r, g, b)) / most : 0)); r = gray + (r - gray) * k; g = gray + (g - gray) * k; b = gray + (b - gray) * k; }
       if (warm) { r += warm; b -= warm; }
+      if (tint) { r += tint / 2; g -= tint; b += tint / 2; }
       if (vig) {
         const x = p % width, y = (p / width) | 0;
         const d = Math.hypot(x - cx, y - cy) / maxD;
@@ -66,7 +77,7 @@
         r *= f; g *= f; b *= f;
       }
       r = clamp(Math.round(r)); g = clamp(Math.round(g)); b = clamp(Math.round(b));
-      if (lut) { r = lut[r]; g = lut[g]; b = lut[b]; }
+      if (tables) { r = tables[0][r]; g = tables[1][g]; b = tables[2][b]; }
       data[i] = r; data[i + 1] = g; data[i + 2] = b;
     }
   }
@@ -88,12 +99,18 @@
   // A filter is a bundle of adjustments; its strength (0 to 100) scales the bundle.
   const FILTERS = [
     { id: "none", adjust: {} },
-    { id: "warm", adjust: { warmth: 45, contrast: 8, saturation: 10 } },
-    { id: "cool", adjust: { warmth: -45, contrast: 6, saturation: 4 } },
-    { id: "mono", adjust: { saturation: -100, contrast: 18 } },
-    { id: "fade", adjust: { contrast: -22, shadows: 35, saturation: -15, exposure: 8 } },
-    { id: "punch", adjust: { contrast: 28, saturation: 35, highlights: -10 } },
-    { id: "vintage", adjust: { warmth: 30, saturation: -25, vignette: 40, contrast: 10 } },
+    { id: "bright", group: "portrait", adjust: { exposure: 10, contrast: 5, shadows: 12, vibrance: 14 } },
+    { id: "warm", group: "portrait", adjust: { warmth: 34, tint: -9, exposure: 4, contrast: 2, saturation: 14 } },
+    { id: "cool", group: "film", adjust: { warmth: -45, contrast: 6, saturation: 4 } },
+    { id: "film", group: "film", adjust: { contrast: -12, saturation: -18, warmth: 18, exposure: 6, blacks: 22 } },
+    { id: "punch", group: "film", adjust: { contrast: 28, saturation: 35, highlights: -10 } },
+    { id: "mono", group: "bw", adjust: { saturation: -100, contrast: 18 } },
+    { id: "fade", group: "film", adjust: { contrast: -22, shadows: 35, saturation: -15, exposure: 8 } },
+    { id: "soft", group: "portrait", adjust: { clarity: -35, shadows: 16, exposure: 5, warmth: 8 } },
+    { id: "rosy", group: "portrait", adjust: { tint: 26, warmth: 10, exposure: 6 } },
+    { id: "vintage", group: "film", adjust: { warmth: 30, saturation: -25, vignette: 40, contrast: 10 } },
+    { id: "noir", group: "bw", adjust: { saturation: -100, contrast: 48, vignette: 30 } },
+    { id: "silver", group: "bw", adjust: { saturation: -100, contrast: -10, exposure: 10, whites: 12 } },
   ];
   const filterById = (id) => FILTERS.find((item) => item.id === id) || FILTERS[0];
   // The person's own adjustments plus the filter, scaled by its strength.
@@ -196,7 +213,7 @@
   }
   const layerIndex = (layers, id) => layers.findIndex((layer) => layer.id === id);
 
-  const api = { BLENDS, blendOp, nextLayerId, layerMove, layerRemove, layerDuplicate, layerIndex, DEFAULT_ADJUST, ADJUST_KEYS, isNeutral, curveLut, isIdentityCurve, applyAdjust, sharpen, FILTERS, filterById, combine, turnedSize, straightenZoom, cropRect, outputSize, drawTransformed, toSource, cropForRatio };
+  const api = { BLENDS, blendOp, nextLayerId, layerMove, layerRemove, layerDuplicate, layerIndex, DEFAULT_ADJUST, ADJUST_KEYS, isNeutral, curveLut, curveTables, isIdentityCurve, applyAdjust, sharpen, FILTERS, filterById, combine, turnedSize, straightenZoom, cropRect, outputSize, drawTransformed, toSource, cropForRatio };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.SetBGetStudio = api;
 })(typeof window !== "undefined" ? window : globalThis);

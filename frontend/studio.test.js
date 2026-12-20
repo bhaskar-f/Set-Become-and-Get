@@ -67,8 +67,8 @@ test('sharpening raises an edge and leaves a flat area alone', () => {
 test('a filter is a bundle of changes scaled by its strength, and "none" is nothing', () => {
   assert.deepEqual(S.combine({}, { id: 'none', strength: 100 }), S.DEFAULT_ADJUST);
   const full = S.combine({}, { id: 'warm', strength: 100 }), half = S.combine({}, { id: 'warm', strength: 50 });
-  assert.equal(full.warmth, 45);
-  assert.equal(half.warmth, 22.5);
+  assert.equal(full.warmth, 34);
+  assert.equal(half.warmth, 17);
   const mixed = S.combine({ warmth: 80 }, { id: 'warm', strength: 100 });
   assert.equal(mixed.warmth, 100, 'adding a filter never goes past the limit');
   assert.equal(S.filterById('missing').id, 'none');
@@ -138,4 +138,18 @@ test('new layer numbers never repeat, and blend names map to canvas modes', () =
   assert.equal(S.nextLayerId(doc), 'L4'); assert.equal(S.nextLayerId(doc), 'L5');
   assert.equal(S.blendOp('multiply'), 'multiply'); assert.equal(S.blendOp('soft'), 'soft-light'); assert.equal(S.blendOp('nope'), 'source-over');
   assert.equal(S.layerIndex(layers(), 'L3'), 2); assert.equal(S.layerIndex(layers(), 'zz'), -1);
+});
+test('curves: one line for all colours and one for each; straight lines mean no change', () => {
+  const line = [[0, 0], [255, 255]], up = [[0, 0], [128, 180], [255, 255]];
+  assert.equal(S.curveTables({ all: line, r: line, g: line, b: line }), null);
+  const [r, g] = S.curveTables({ all: line, r: up, g: line, b: line });
+  assert.ok(r[128] > 170); assert.equal(g[128], 128);
+  const d = solid(128, 128, 128); S.applyAdjust(d, 4, 4, {}, S.curveTables({ all: line, r: up, g: line, b: line }));
+  assert.ok(d[0] > 170 && d[1] === 128);
+});
+test('whites, blacks, vibrance and tint change the tones they are named after', () => {
+  const run = (rgb, adjust) => { const d = solid(...rgb); S.applyAdjust(d, 4, 4, adjust); return [...d.slice(0, 3)]; };
+  assert.ok(run([230, 230, 230], { whites: -60 })[0] < 230); assert.ok(run([20, 20, 20], { blacks: 60 })[0] > 20);
+  const dull = run([130, 120, 110], { vibrance: 80 }); assert.ok(dull[0] - dull[2] > 20);
+  const tint = run([128, 128, 128], { tint: 60 }); assert.ok(tint[1] < tint[0] && tint[1] < tint[2], 'towards magenta');
 });

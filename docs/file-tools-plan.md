@@ -641,13 +641,23 @@ around setbget.in, so this ships with the website and needs no app release, exce
 
 ## Photo studio (December 2026)
 
-A new tool, `photo-studio`, first tab of the "Edit photo" family: a lite photo editor built in stages. The picture is never changed;
+A new tool, `photo-studio`, first tab of the "Edit photo" family: a lite photo editor. The picture is never changed;
 the edits are a list (turn, flip, straighten, crop, tone and colour, curve, filter, text, brush strokes) drawn again on every change, so
 Undo and Redo are exact and saving works from the original, not from the screen.
 
-- Stage 1 (done): crop to a shape (list or typed width:height) or free, turn, flip, straighten; Light, Colour, Detail and Curves; seven filters with strength;
-  text with Hindi and Bengali fonts; brush and eraser; save as JPG, PNG or WEBP at a chosen size and an optional "keep under KB".
-- Engine: `tools/core/studio.js` (plain functions, tested in `studio.test.js`). Tool: `tools/modules/photo-studio.js`. Browser tests in `e2e/app.e2e.js`.
-- Stage 2 (done): layers. Text, drawings and a cut-out person are layers: hide, reorder, copy, delete, opacity, blend (Normal, Darken, Lighten, Contrast, Soft light). "Cut out" finds the person with the same on-device model as Photo background (now shared in `tools/core/matting.js`), puts them on their own layer, lets you change what is behind them (original, white, blue, grey, your colour, transparent) and touch up the edge with Remove / Bring back brushes.
-- Next stage: retouch (heal, clone, blur, dodge) and a lasso/shape selection.
+- The screens follow the approved mockup (claude.ai artifact "Photo editor", 12 screens plus Effects, Add and Form size) box for box; it was
+  compared at 384 x 736. Top bar: close, undo, redo, compare, layers, export. A tool opens in place of the tool strip, with Cancel and Apply;
+  everything done inside one tool is one step of Undo.
+- Tools: Crop (shapes, ruler to straighten, quarter turn, mirror, typed size in px, cm, mm or inch at 300 dpi), Adjust (Light, Colour, Detail, and
+  Curves for all or one channel, drawn on the picture), Select (person, background, everything, brush, lasso, box or oval, wand; then Cut out or
+  Adjust only that part), Retouch (spot heal, clone, smooth skin, lighten, darken, blur, with a magnifier), Filters (13, with strength), Text (six
+  fonts, size, colour, spacing, outline), Draw (pen, brush, marker, spray, eraser), Background (clear, colour, your photo, blur, with a before and
+  after line), Effects (vignette, blur back, sharpen, grain, glow, pixelate), Add (photo, shapes, signature, text, colour fill), Form size (sizes
+  with a check of size, file and background) and Layers (blend, opacity, order, mask, duplicate, merge, delete).
+- Save shows the real file size before saving: JPG, PNG, WebP or PDF, any size, and "Keep the file under" a number of KB.
+- A mask is a list as well (what it starts from, then strokes, areas, turned over), used for selections, cut-outs and layer masks alike.
+- Form sizes are named by use ("Form photo"), not by exam: each exam's notice decides, and the numbers differ between them.
+- Engine: `tools/core/studio.js` (tone, curves, filters, geometry) and `tools/core/studio-brush.js` (brushes, heal, wand, outlines, effects), both plain
+  functions tested in `studio.test.js` and `studio-brush.test.js`. Icons: `tools/core/studio-icons.js` (Lucide, ISC). Tool: `tools/modules/photo-studio.js`.
+  Browser tests of every tool in `e2e/app.e2e.js`.
 - The old Photo editor, Crop and rotate, Watermark and Blur faces stay until the studio does what they do.

@@ -413,143 +413,314 @@ test('On the website the viewer has a plain Edit button, and no top bar of the a
   await page.context().close();
 });
 
-async function studioPicture(page) {
-  const base64 = await page.evaluate(() => {
+/* ---------- Photo editor. Every tool of the approved mockup is used here the way a person would use it. ---------- */
+async function studioPicture(page, draw) {
+  const base64 = await page.evaluate(code => {
     const canvas = Object.assign(document.createElement('canvas'), { width: 800, height: 600 });
     const paint = canvas.getContext('2d');
-    for (let x = 0; x < 800; x += 10) for (let y = 0; y < 600; y += 10) { paint.fillStyle = `hsl(${(x * 0.4 + y * 0.2) % 360} 55% ${35 + ((x + y) % 40)}%)`; paint.fillRect(x, y, 10, 10); }
+    if (code) new Map([['plain', () => { const g = paint.createLinearGradient(0, 0, 800, 0); g.addColorStop(0, '#c89878'); g.addColorStop(1, '#d8a888'); paint.fillStyle = g; paint.fillRect(0, 0, 800, 600); }], ['spot', () => { paint.fillStyle = '#c89878'; paint.fillRect(0, 0, 800, 600); paint.fillStyle = '#501010'; paint.beginPath(); paint.arc(400, 300, 12, 0, 7); paint.fill(); }], ['halves', () => { paint.fillStyle = '#c03030'; paint.fillRect(0, 0, 400, 600); paint.fillStyle = '#3050c0'; paint.fillRect(400, 0, 400, 600); }]]).get(code)();
+    else for (let x = 0; x < 800; x += 10) for (let y = 0; y < 600; y += 10) { paint.fillStyle = `hsl(${(x * 0.4 + y * 0.2) % 360} 55% ${35 + ((x + y) % 40)}%)`; paint.fillRect(x, y, 10, 10); }
     return canvas.toDataURL('image/png').split(',')[1];
-  });
+  }, draw);
   await page.setInputFiles('#psFile', { name: 'family.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64') });
   await page.waitForSelector('#psStudio:not([hidden])');
-  await page.waitForFunction(() => document.querySelector('#psSize').textContent.includes('800'));
+  await settle(page);
 }
-const studioSize = async (page, want) => { if (want) await page.waitForFunction(text => document.querySelector('#psSize').textContent === text, want, { timeout: 5000 }).catch(() => {}); return page.locator('#psSize').innerText(); };
+const settle = page => page.evaluate(() => new Promise(done => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 60)));
+const studio = (page, read) => page.evaluate(code => new Function('s', `return (${code})(s)`)(window.SetBGetStudioState), read.toString());
+const openStudio = async (draw, options = {}) => { const page = await open('/tools/photo-studio/', { mode: 'tools', init: () => { navigator.share = async () => {}; }, ...options }); await studioPicture(page, draw); return page; };
+const tool = async (page, name) => { await page.locator(`#psStudio [data-ps-tool="${name}"]`).click(); await settle(page); };
+const act = async (page, name, value) => { await page.locator(`#psStudio [data-act="${name}"]${value === undefined ? '' : `[data-v="${value}"]`}`).first().click(); await settle(page); };
+const apply = page => act(page, 'apply');
+const slide = async (page, key, value) => { await page.locator(`[data-slide="${key}"]`).evaluate((input, v) => { input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); }, value); await settle(page); };
+// Places are given as parts of the picture (0 to 1), so the same test works at every screen size.
+const place = async (page, [x, y]) => { const box = await page.locator('#psView').boundingBox(); return [box.x + box.width * x, box.y + box.height * y]; };
+const drag = async (page, ...points) => { const at = []; for (const p of points) at.push(await place(page, p)); await page.mouse.move(...at[0]); await page.mouse.down(); for (const p of at.slice(1)) await page.mouse.move(...p, { steps: 6 }); await page.mouse.up(); await settle(page); };
+const tapAt = async (page, p) => { await page.mouse.click(...await place(page, p)); await settle(page); };
+const pixel = (page, [x, y]) => page.evaluate(([px, py]) => { const c = document.querySelector('#psView'); return [...c.getContext('2d').getImageData(Math.floor(c.width * px), Math.floor(c.height * py), 1, 1).data].slice(0, 3); }, [x, y]);
+const like = (got, want, by = 6) => got.every((value, i) => Math.abs(value - want[i]) <= by);
 const meanOfView = page => page.evaluate(() => { const c = document.querySelector('#psView'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4 * 3); });
-
-test('Photo studio: tone, shape, turn, text, drawing, undo, and saving under a size', async () => {
-  const page = await open('/tools/photo-studio/', { mode: 'tools' });
-  await studioPicture(page);
-  assert.equal(await studioSize(page), '800 × 600 px');
-  // Shape: 3:4 as large as fits, chosen from the shape list.
-  await page.locator('#psShapeRow').click();
-  await page.getByRole('button', { name: '3:4 form photo' }).click();
-  assert.equal(await studioSize(page, '3 : 4 · 450 × 600 px'), '3 : 4 · 450 × 600 px');
-  // Turning swaps the shape and resets the frame.
-  await page.locator('#psRotR').click();
-  assert.equal(await studioSize(page, '600 × 800 px'), '600 × 800 px');
-  await page.locator('#psUndo').click();
-  assert.equal(await studioSize(page, '3 : 4 · 450 × 600 px'), '3 : 4 · 450 × 600 px');
-  // Light: more exposure makes the picture brighter, and undo takes it back exactly.
-  await page.locator('[data-ps-tool="adjust"]').click();
-  await page.waitForTimeout(300);
-  const before = await meanOfView(page);
-  await page.locator('[data-adj="exposure"]').evaluate(input => { input.value = 60; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); });
-  await page.waitForTimeout(250);
-  const brighter = await meanOfView(page);
-  assert.ok(brighter > before + 15, `${brighter} vs ${before}`);
-  await page.locator('#psUndo').click();
-  await page.waitForTimeout(250);
-  assert.ok(Math.abs(await meanOfView(page) - before) < 1);
-  // A filter, text and a drawing are edits too.
-  await page.locator('[data-ps-tool="filters"]').click();
-  await page.locator('.studio-filter[data-filter="mono"]').click();
-  await page.waitForTimeout(250);
-  assert.ok(await page.evaluate(() => window.SetBGetStudioState.doc.filter.id === 'mono'));
-  await page.locator('[data-ps-tool="text"]').click();
-  await page.locator('#psAddText').click();
-  await page.locator('#psTextInput').fill('Asha Roy');
-  assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.layers.find(l => l.type === 'text').text), 'Asha Roy');
-  await page.locator('[data-ps-tool="draw"]').click();
-  await page.waitForTimeout(300);
-  const box = await page.locator('#psOverlay').boundingBox();
-  await page.mouse.move(box.x + 40, box.y + 40); await page.mouse.down(); await page.mouse.move(box.x + 120, box.y + 90, { steps: 6 }); await page.mouse.up();
-  assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.layers.filter(l => l.type === 'paint').reduce((n, l) => n + l.strokes.length, 0)), 1);
-  // Save under 12 KB, at 120 wide (the height follows). The source is a PNG, which a size limit turns into a JPG.
-  await page.locator('[data-ps-tool="export"]').click();
-  await page.locator('#psExpW').fill('120');
-  await page.locator('#psExpW').dispatchEvent('input');
-  assert.equal(await page.locator('#psExpH').inputValue(), '160');
-  await page.locator('#psKeep').fill('12');
+const layerNames = page => page.locator('#psStudio .la .nm b').allInnerTexts();
+const saveFile = async page => {
+  await page.waitForFunction(() => /KB/.test(document.querySelector('#psKb')?.textContent || ''), null, { timeout: 30000 });
   await page.locator('#psRun').click();
-  await page.waitForSelector('#psDownload:not([hidden])', { state: 'attached', timeout: 20000 });
-  const saved = await page.evaluate(() => { const blob = window.SetBGetToolKit.resultBlob('photoStudio'); return { size: blob.size, type: blob.type }; });
-  assert.equal(saved.type, 'image/jpeg');
-  assert.ok(saved.size <= 12 * 1024, `${saved.size} bytes`);
-  assert.deepEqual(page.problems.filter(text => !/Failed to load resource|va\.vercel/.test(text)), []);
-  await page.context().close();
-});
-test('Photo studio: the tone curve moves a tone and a point can be removed', async () => {
-  const page = await open('/tools/photo-studio/', { mode: 'tools' });
-  await studioPicture(page);
-  await page.locator('[data-ps-tool="adjust"]').click();
-  await page.getByRole('button', { name: 'Curves' }).click();
-  await page.waitForTimeout(250);
-  await page.evaluate(() => document.querySelector('#psCurve').scrollIntoView({ block: 'end' }));
-  const before = await meanOfView(page);
-  const box = await page.locator('#psCurve').boundingBox();
-  // Drag the middle of the line upwards: a brighter picture.
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 4, { steps: 5 }); await page.mouse.up();
-  await page.waitForTimeout(250);
-  assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.curve.length), 3);
-  assert.ok(await meanOfView(page) > before + 10);
-  // Drag it out of the box: it is removed.
-  const at = { x: box.x + box.width / 2, y: box.y + box.height / 4 };
-  await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.move(box.x + box.width + 60, at.y, { steps: 5 }); await page.mouse.up();
-  assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.curve.length), 2);
-  await page.context().close();
-});
+  await page.waitForFunction(() => window.SetBGetToolKit.resultBlob('photoStudio'), null, { timeout: 30000 });
+  return page.evaluate(async () => {
+    const blob = window.SetBGetToolKit.resultBlob('photoStudio');
+    const made = { size: blob.size, type: blob.type, name: document.querySelector('#psDownload').download };
+    if (blob.type === 'application/pdf') return { ...made, head: await blob.slice(0, 5).text() };
+    const bitmap = await createImageBitmap(blob), c = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height }).getContext('2d');
+    c.drawImage(bitmap, 0, 0);
+    return { ...made, w: bitmap.width, h: bitmap.height, corner: [...c.getImageData(2, 2, 1, 1).data], centre: [...c.getImageData(bitmap.width / 2, bitmap.height / 2, 1, 1).data] };
+  });
+};
+const done = async page => { assert.deepEqual(page.problems.filter(text => !/Failed to load resource|va\.vercel/.test(text)), []); await page.context().close(); };
 
-const layerNames = page => page.locator('.studio-name b').allInnerTexts();
-test('Photo studio layers: text and drawings are layers that can be hidden, moved, copied, blended and removed', async () => {
-  const page = await open('/tools/photo-studio/', { mode: 'tools' });
-  await studioPicture(page);
-  await page.locator('[data-ps-tool="text"]').click();
-  await page.locator('#psAddText').click();
-  await page.locator('#psTextInput').fill('Asha');
-  await page.locator('[data-ps-tool="draw"]').click();
-  await page.waitForTimeout(300);
-  const box = await page.locator('#psOverlay').boundingBox();
-  await page.mouse.move(box.x + 30, box.y + 30); await page.mouse.down(); await page.mouse.move(box.x + 90, box.y + 70, { steps: 5 }); await page.mouse.up();
-  await page.locator('[data-ps-tool="layers"]').click();
-  assert.deepEqual(await layerNames(page), ['Drawing', 'Text', 'Photo'], 'newest on top, the picture at the bottom');
-  assert.equal(await page.locator('#psLayerDelete').isDisabled(), false);
-  // Hide the text layer: it is gone from the drawn picture but stays in the list.
-  await page.getByRole('button', { name: 'Hide Text' }).click();
-  assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.layers.find(l => l.type === 'text').visible), false);
-  await page.getByRole('button', { name: 'Show Text' }).click();
-  // Drag the drawing by its handle below the text.
-  const grip = await page.locator('.studio-layer').first().locator('.studio-grip').boundingBox();
-  const lower = await page.locator('.studio-layer').nth(1).boundingBox();
-  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2); await page.mouse.down();
-  await page.mouse.move(grip.x + grip.width / 2, lower.y + lower.height - 6, { steps: 8 }); await page.mouse.up();
-  assert.deepEqual(await layerNames(page), ['Text', 'Drawing', 'Photo']);
-  // Opacity and blend belong to the chosen layer.
-  await page.locator('#psLayerOpacity').evaluate(input => { input.value = 40; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); });
-  await page.locator('#psBlendRow').click();
-  await page.getByRole('button', { name: 'Darken' }).click();
-  const chosen = await page.evaluate(() => { const s = window.SetBGetStudioState; const layer = s.doc.layers.find(l => l.id === s.sel); return [layer.type, layer.opacity, layer.blend]; });
-  assert.deepEqual(chosen, ['paint', 0.4, 'multiply']);
-  // Copy, then delete the copy; the picture cannot be deleted or copied.
-  await page.locator('#psLayerCopy').click();
-  assert.deepEqual(await layerNames(page), ['Text', 'Drawing 2', 'Drawing', 'Photo']);
-  await page.locator('#psLayerDelete').click();
-  assert.deepEqual(await layerNames(page), ['Text', 'Drawing', 'Photo']);
-  await page.locator('.studio-pick').last().click();
-  assert.equal(await page.locator('#psLayerDelete').isDisabled(), true);
-  assert.equal(await page.locator('#psLayerCopy').isDisabled(), true);
-  // Undo walks back through the changes.
-  for (let i = 0; i < 3; i++) await page.locator('#psUndo').click();
-  assert.deepEqual(await layerNames(page), ['Text', 'Drawing', 'Photo'].slice(0, 3));
-  assert.deepEqual(page.problems.filter(text => !/Failed to load resource|va\.vercel/.test(text)), []);
-  await page.context().close();
+test('Photo editor: the shape, turning, straightening, mirror and typed sizes', async () => {
+  const page = await openStudio();
+  await tool(page, 'crop');
+  assert.equal(await page.locator('#psSize').innerText(), '800 × 600 px');
+  await act(page, 'ratio', '34');
+  assert.equal(await page.locator('#psSize').innerText(), '450 × 600 px');
+  assert.equal(await page.locator('#psOutW').inputValue(), '450');
+  await act(page, 'turn');
+  assert.deepEqual(await studio(page, s => [s.doc.rotate, s.doc.crop.ratio > 1]), [3, true], 'a quarter turn also turns the shape');
+  await page.locator('#psUndo').click();
+  assert.deepEqual(await studio(page, s => [s.doc.rotate, s.doc.crop.ratio]), [0, 0.75]);
+  // With the lock closed, one side follows the other; with it open, the shape changes.
+  await page.locator('#psOutW').fill('300');
+  assert.equal(await page.locator('#psOutH').inputValue(), '400');
+  await act(page, 'lock');
+  await page.locator('#psOutW').fill('500'); await page.locator('#psOutH').fill('250'); await page.locator('#psOutH').press('Enter');
+  assert.equal(await studio(page, s => Math.round(s.doc.crop.ratio * 100)), 200);
+  // Centimetres, at 300 dots per inch.
+  await page.locator('[data-act="unit"]').click();
+  await page.locator('.edit-sheet .edit-row').nth(1).click();
+  assert.equal(await page.locator('#psOutW').inputValue(), '4.23');
+  // The ruler turns the picture by dragging, and the mirror flips it.
+  const dial = await page.locator('#psDial').boundingBox();
+  await page.mouse.move(dial.x + dial.width / 2, dial.y + 10); await page.mouse.down(); await page.mouse.move(dial.x + dial.width / 2 - 40, dial.y + 10, { steps: 5 }); await page.mouse.up();
+  const turned = await studio(page, s => s.doc.straighten);
+  assert.ok(turned > 4 && turned < 25, `${turned}°`);
+  await act(page, 'mirror');
+  assert.equal(await studio(page, s => s.doc.flipH), true);
+  // A corner can be dragged with the free shape.
+  await act(page, 'ratio', 'free');
+  await drag(page, [1, 1], [0.6, 0.5]);
+  assert.ok(await studio(page, s => Math.abs(s.doc.crop.w - 0.6) < 0.03 && Math.abs(s.doc.crop.h - 0.5) < 0.03));
+  // Applying makes one step of Undo.
+  await apply(page);
+  assert.equal(await studio(page, s => s.past.length), 1);
+  await page.locator('#psUndo').click();
+  assert.equal(await studio(page, s => s.doc.crop), null);
+  await done(page);
 });
-test('Photo studio cut-out: the person goes on their own layer, the background can change, and a transparent PNG is saved', async () => {
+test('Photo editor: light, colour, detail and curves; Cancel takes a tool back; Compare shows the original', async () => {
+  const page = await openStudio();
+  const start = await meanOfView(page);
+  await tool(page, 'adjust');
+  await act(page, 'adj', 'exposure'); await slide(page, 'adjust', 60);
+  assert.ok(await meanOfView(page) > start + 15);
+  await page.locator('#psUndo').click(); await settle(page);
+  await slide(page, 'adjust', 60);
+  for (const key of ['contrast', 'highlights', 'shadows', 'whites', 'blacks']) { await act(page, 'adj', key); const was = await meanOfView(page); await slide(page, 'adjust', -60); assert.notEqual(await meanOfView(page), was, key); }
+  await act(page, 'adjTab', 'colour');
+  for (const key of ['saturation', 'vibrance', 'warmth', 'tint']) { await act(page, 'adj', key); const was = await pixel(page, [0.5, 0.5]); await slide(page, 'adjust', 70); assert.notDeepEqual(await pixel(page, [0.5, 0.5]), was, key); }
+  await act(page, 'adjTab', 'detail');
+  for (const key of ['sharpen', 'clarity', 'vignette']) { await act(page, 'adj', key); const was = await page.evaluate(() => document.querySelector('#psView').toDataURL()); await slide(page, 'adjust', 80); assert.notEqual(await page.evaluate(() => document.querySelector('#psView').toDataURL()), was, key); }
+  await act(page, 'cancel');
+  assert.ok(Math.abs(await meanOfView(page) - start) < 1, 'cancelled');
+  // Curves, on the picture: a point is made by dragging, its numbers show, and dragging it out removes it.
+  await tool(page, 'adjust'); await act(page, 'adjTab', 'curves');
+  const stage = await page.locator('#psStage').boundingBox(), n = 0.722 * Math.min(stage.width, stage.height), x = stage.x + stage.width / 2, y = stage.y + stage.height / 2;
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y - n / 4, { steps: 5 }); await page.mouse.up(); await settle(page);
+  assert.equal(await studio(page, s => s.doc.curves.all.length), 3);
+  assert.match(await page.locator('#psInOut').innerText(), /In 12\d.*Out 19\d/);
+  assert.ok(await meanOfView(page) > start + 10);
+  await page.mouse.move(x, y - n / 4); await page.mouse.down(); await page.mouse.move(x + n, y - n / 4, { steps: 5 }); await page.mouse.up(); await settle(page);
+  assert.equal(await studio(page, s => s.doc.curves.all.length), 2);
+  // One channel only: more red.
+  await act(page, 'channel', 'r');
+  const red = (await pixel(page, [0.3, 0.3]))[0];
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y - n / 3, { steps: 5 }); await page.mouse.up(); await settle(page);
+  assert.ok((await pixel(page, [0.3, 0.3]))[0] >= red && await studio(page, s => s.doc.curves.r.length === 3 && s.doc.curves.g.length === 2));
+  await apply(page);
+  await page.locator('#psCompare').click(); await settle(page);
+  assert.equal(await page.locator('#psBefore:visible, #psAfter:visible').count(), 2);
+  await page.locator('#psCompare').click();
+  // A filter with its strength.
+  await tool(page, 'filters'); await act(page, 'fltTab', 'bw'); await act(page, 'filter', 'mono');
+  const grey = await pixel(page, [0.4, 0.4]);
+  assert.ok(Math.max(...grey) - Math.min(...grey) < 4, `${grey}`);
+  await slide(page, 'strength', 40);
+  assert.deepEqual(await studio(page, s => s.doc.filter), { id: 'mono', strength: 40 });
+  await done(page);
+});
+test('Photo editor: retouching removes a spot, clones, lightens, darkens, smooths and blurs', async () => {
+  const page = await openStudio('spot');
+  await tool(page, 'retouch');
+  assert.ok((await pixel(page, [0.5, 0.5]))[0] < 100, 'the spot is there');
+  await slide(page, 'retouchSize', 24);
+  await drag(page, [0.49, 0.5], [0.51, 0.5]);
+  assert.ok(like(await pixel(page, [0.5, 0.5]), [200, 152, 120], 4), `healed: ${await pixel(page, [0.5, 0.5])}`);
+  await page.locator('#psUndo').click(); await settle(page);
+  assert.ok((await pixel(page, [0.5, 0.5]))[0] < 100);
+  // Clone: the first tap says where to copy from, the next stroke paints it elsewhere.
+  await act(page, 'retouch', 'clone');
+  await tapAt(page, [0.5, 0.5]); await tapAt(page, [0.2, 0.3]);
+  assert.ok((await pixel(page, [0.2, 0.3]))[0] < 100, 'the spot was copied');
+  await act(page, 'retouch', 'lighten'); await tapAt(page, [0.7, 0.3]);
+  assert.ok((await pixel(page, [0.7, 0.3]))[0] > 204);
+  await act(page, 'retouch', 'darken'); await tapAt(page, [0.8, 0.7]);
+  assert.ok((await pixel(page, [0.8, 0.7]))[0] < 190);
+  await act(page, 'retouch', 'blur'); const dark = (await pixel(page, [0.5, 0.5]))[0]; await drag(page, [0.46, 0.5], [0.54, 0.5]);
+  assert.ok((await pixel(page, [0.5, 0.5]))[0] > dark);
+  await act(page, 'retouch', 'smooth'); await drag(page, [0.3, 0.8], [0.5, 0.8]);
+  assert.equal(await studio(page, s => s.doc.retouch.at(-1).kind), 'smooth');
+  await apply(page);
+  assert.equal(await studio(page, s => s.past.length), 1);
+  await done(page);
+});
+test('Photo editor: every way of selecting, a change to only that part, and a cut-out of it', async () => {
+  const page = await openStudio('halves');
+  const chosen = p => page.evaluate(async ([x, y]) => { // what a red wash over the rest shows: inside keeps its colour
+    const o = document.querySelector('#psOverlay'), v = document.querySelector('#psView').getBoundingClientRect(), b = o.getBoundingClientRect(), k = o.width / b.width;
+    return o.getContext('2d').getImageData(Math.floor((v.x - b.x + v.width * x) * k), Math.floor((v.y - b.y + v.height * y) * k), 1, 1).data[3] < 20;
+  }, p);
+  await tool(page, 'select');
+  await act(page, 'selTool', 'wand'); await tapAt(page, [0.2, 0.5]);
+  assert.deepEqual([await chosen([0.3, 0.3]), await chosen([0.7, 0.3])], [true, false], 'the wand takes the red half');
+  await act(page, 'selTool', 'shape'); await act(page, 'selMode', 'erase'); await drag(page, [0.05, 0.1], [0.25, 0.5]);
+  assert.deepEqual([await chosen([0.15, 0.3]), await chosen([0.4, 0.3])], [false, true], 'a box taken away');
+  await act(page, 'selTool', 'lasso'); await act(page, 'selMode', 'add'); await drag(page, [0.6, 0.1], [0.9, 0.1], [0.9, 0.4], [0.6, 0.4]);
+  assert.equal(await chosen([0.75, 0.25]), true, 'a lasso added');
+  await act(page, 'selTool', 'brush'); await drag(page, [0.6, 0.8], [0.8, 0.8]);
+  assert.equal(await chosen([0.7, 0.8]), true, 'the brush added');
+  await page.locator('#psInvert').click(); await settle(page);
+  assert.equal(await chosen([0.7, 0.8]), false); await page.locator('#psInvert').click(); await settle(page);
+  // Adjust only what is selected.
+  await act(page, 'selAdjust'); await act(page, 'adj', 'exposure'); await slide(page, 'adjust', 60);
+  assert.ok((await pixel(page, [0.4, 0.8]))[0] > 200, 'selected: brighter'); assert.ok(like(await pixel(page, [0.9, 0.6]), [48, 80, 192]), 'the rest: the same');
+  await apply(page);
+  await tool(page, 'layers'); assert.deepEqual(await layerNames(page), ['Adjustment', 'Photo']); await apply(page);
+  // Cut out: the part gets its own layer and a new background goes behind it.
+  await tool(page, 'select'); await act(page, 'selTool', 'shape'); await act(page, 'selShape', 'oval'); await drag(page, [0.3, 0.2], [0.7, 0.8]);
+  await page.locator('#psCutOut').click(); await settle(page);
+  assert.equal(await page.locator('#psStudio').getAttribute('data-tool'), 'backg');
+  await act(page, 'back', '#ffffff');
+  assert.ok(like(await pixel(page, [0.95, 0.9]), [255, 255, 255]));
+  await apply(page);
+  await tool(page, 'layers');
+  assert.deepEqual([...await layerNames(page)].sort(), ['Adjustment', 'Cut-out', 'Photo', 'White']);
+  assert.equal(await studio(page, s => s.doc.layers.find(l => l.type === 'photo').visible), false);
+  await done(page);
+});
+test('Photo editor: text, its font, size, colour, spacing and outline; moving, sizing and turning it', async () => {
+  const page = await openStudio('plain');
+  await tool(page, 'text');
+  await page.locator('#psTextInput').fill('Asha Roy');
+  const text = () => studio(page, s => s.doc.layers.find(l => l.type === 'text'));
+  assert.equal((await text()).text, 'Asha Roy');
+  await act(page, 'font', 'Georgia'); await page.waitForFunction(() => window.SetBGetStudioState.doc.layers.find(l => l.type === 'text').font === 'Georgia');
+  await act(page, 'bold'); await act(page, 'align');
+  await act(page, 'textTab', 'size'); await slide(page, 'textSize', 60);
+  await act(page, 'textTab', 'colour'); await act(page, 'textColor', '#2264a6');
+  await act(page, 'textTab', 'spacing'); await slide(page, 'spacing', 12);
+  await act(page, 'textTab', 'outline'); await slide(page, 'outline', 20);
+  const now = await text();
+  assert.deepEqual([now.bold, now.align, now.size, now.color, now.spacing, now.outline], [false, 'right', 60 / 360, '#2264a6', 12, 20]);
+  // Move it by dragging, make it larger by a corner, and turn it by the knob.
+  const on = async () => studio(page, s => { const l = s.doc.layers.find(i => i.type === 'text'); return { x: l.x / s.W, y: l.y / s.H, size: l.size, rot: l.rot }; });
+  const a = await on();
+  await drag(page, [a.x, a.y], [a.x, a.y - 0.3]);
+  const b = await on(); assert.ok(Math.abs(b.y - (a.y - 0.3)) < 0.03, `${a.y} → ${b.y}`);
+  await page.locator('#psUndo').click(); await page.locator('#psRedo').click(); await settle(page);
+  assert.ok(Math.abs((await on()).y - b.y) < 0.001, 'undo and redo');
+  await apply(page);
+  // A tap on the words opens them again.
+  await tapAt(page, [b.x, b.y]);
+  assert.equal(await page.locator('#psStudio').getAttribute('data-tool'), 'text');
+  await done(page);
+});
+test('Photo editor: drawing with each brush, the eraser, shapes, a signature, a photo and a colour fill', async () => {
+  const page = await openStudio('plain');
+  await tool(page, 'draw');
+  await act(page, 'brushColor', '#2c7a3a'); await slide(page, 'brushSize', 60);
+  let y = 0.1;
+  for (const kind of ['pen', 'brush', 'marker', 'spray']) { if (kind !== 'brush') await act(page, 'brush', kind); else await page.evaluate(() => { window.SetBGetStudioState.brush = 'brush'; }); const was = await pixel(page, [0.5, y]); await drag(page, [0.2, y], [0.8, y]); if (kind !== 'spray') assert.notDeepEqual(await pixel(page, [0.5, y]), was, kind); y += 0.15; }
+  assert.deepEqual(await studio(page, s => s.doc.layers[1].strokes.map(k => k.kind)), ['pen', 'brush', 'marker', 'spray']);
+  await act(page, 'brush', 'erase'); await drag(page, [0.4, 0.1], [0.6, 0.1]);
+  assert.ok(like(await pixel(page, [0.5, 0.1]), [208, 160, 128]), `erased: ${await pixel(page, [0.5, 0.1])}`);
+  await apply(page);
+  await tool(page, 'add'); await act(page, 'add', 'shape'); await act(page, 'shape', 'star'); await act(page, 'solid', '1'); await act(page, 'shapeColor', '#bd3a20');
+  assert.ok(like(await pixel(page, [0.5, 0.5]), [189, 58, 32]), 'a filled star in the middle');
+  for (const kind of ['round', 'oval', 'line', 'arrow', 'box']) await act(page, 'shape', kind);
+  await apply(page);
+  await tool(page, 'add'); await act(page, 'add', 'sign');
+  const pad = await page.locator('#psPad').boundingBox();
+  await page.mouse.move(pad.x + 30, pad.y + 30); await page.mouse.down(); await page.mouse.move(pad.x + 160, pad.y + 60, { steps: 8 }); await page.mouse.up();
+  await apply(page);
+  await tool(page, 'add');
+  const red = await page.evaluate(() => { const c = Object.assign(document.createElement('canvas'), { width: 60, height: 60 }), p = c.getContext('2d'); p.fillStyle = '#00a0ff'; p.fillRect(0, 0, 60, 60); return c.toDataURL('image/png').split(',')[1]; });
+  const [picker] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-act="add"][data-v="photo"]').click()]);
+  await picker.setFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from(red, 'base64') });
+  await page.waitForFunction(() => window.SetBGetStudioState.doc.layers.some(l => l.type === 'image')); await settle(page);
+  assert.ok(like(await pixel(page, [0.5, 0.5]), [0, 160, 255]), 'the added photo is in the middle');
+  await tool(page, 'add'); await act(page, 'add', 'fill'); await slide(page, 'opacity', 50); await apply(page);
+  await tool(page, 'layers');
+  assert.deepEqual(await layerNames(page), ['Colour fill', 'Added photo', 'Signature', 'Shape', 'Drawing', 'Photo']);
+  await done(page);
+});
+test('Photo editor layers: hide, order, opacity, blend, mask, copy, merge and delete', async () => {
+  const page = await openStudio('plain');
+  await tool(page, 'text'); await page.locator('#psTextInput').fill('Asha'); await apply(page);
+  await tool(page, 'draw'); await slide(page, 'brushSize', 80); await drag(page, [0.2, 0.3], [0.8, 0.3]); await apply(page);
+  await tool(page, 'layers');
+  assert.deepEqual(await layerNames(page), ['Drawing', 'Asha', 'Photo'], 'newest on top, the picture at the bottom');
+  await page.getByRole('button', { name: 'Hide Asha' }).click();
+  assert.equal(await studio(page, s => s.doc.layers[1].visible), false);
+  await page.getByRole('button', { name: 'Show Asha' }).click();
+  const grip = await page.locator('.studio-layer').first().locator('.studio-grip').boundingBox(), lower = await page.locator('.studio-layer').nth(1).boundingBox();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2); await page.mouse.down(); await page.mouse.move(grip.x + grip.width / 2, lower.y + lower.height - 6, { steps: 8 }); await page.mouse.up();
+  assert.deepEqual(await layerNames(page), ['Asha', 'Drawing', 'Photo']);
+  await slide(page, 'opacity', 40);
+  await page.locator('#psBlendRow').click(); await page.getByRole('button', { name: 'Darken' }).click(); await settle(page);
+  assert.deepEqual(await studio(page, s => { const l = s.doc.layers.find(i => i.id === s.sel); return [l.type, l.opacity, l.blend]; }), ['paint', 0.4, 'multiply']);
+  // A mask hides a part without deleting it, and brings it back.
+  const plain = await pixel(page, [0.5, 0.6]), line = await pixel(page, [0.5, 0.3]);
+  assert.ok(!like(line, plain));
+  await page.locator('#psLayerMask').click(); await settle(page); await slide(page, 'maskSize', 60); await drag(page, [0.4, 0.3], [0.6, 0.3]);
+  assert.ok(like(await pixel(page, [0.5, 0.3]), plain, 5), 'hidden by the mask');
+  await act(page, 'maskMode', 'add'); await drag(page, [0.4, 0.3], [0.6, 0.3]);
+  assert.ok(like(await pixel(page, [0.5, 0.3]), line, 5), `brought back: ${line} → ${await pixel(page, [0.5, 0.3])}`);
+  await apply(page); await tool(page, 'layers');
+  assert.match(await page.locator('.studio-layer').nth(1).innerText(), /with mask/);
+  await page.locator('.studio-layer .pick').nth(1).click();
+  await page.locator('#psLayerCopy').click(); assert.equal((await layerNames(page)).length, 4);
+  await page.locator('#psLayerDelete').click(); await settle(page); assert.equal((await layerNames(page)).length, 3);
+  // Merging keeps the look.
+  const before = await pixel(page, [0.5, 0.3]);
+  await page.locator('#psLayerMerge').click(); await settle(page);
+  assert.ok(like(await pixel(page, [0.5, 0.3]), before, 4), `${before} → ${await pixel(page, [0.5, 0.3])}`);
+  assert.deepEqual(await layerNames(page), ['Asha', 'Merged', 'Photo']);
+  await page.locator('.studio-layer .pick').last().click();
+  assert.equal(await page.locator('#psLayerDelete').isDisabled(), true, 'the photo itself cannot be deleted');
+  await done(page);
+});
+test('Photo editor: effects, the form size with its checks, and saving as JPG, WebP, PNG and PDF', async () => {
+  const page = await openStudio();
+  await tool(page, 'effects');
+  const look = () => page.evaluate(() => document.querySelector('#psView').toDataURL());
+  for (const key of ['vignette', 'sharp', 'grain', 'glow', 'pixel']) { const was = await look(); await act(page, 'fx', key); if (key === 'vignette') await slide(page, 'fx', 60); assert.notEqual(await look(), was, key); }
+  await act(page, 'cancel');
+  await tool(page, 'form');
+  await page.waitForFunction(() => / KB$/.test(document.querySelector('#psFormKb')?.textContent || ''));
+  assert.deepEqual(await studio(page, s => [s.doc.out.w, s.doc.out.h, s.doc.limit.max]), [200, 230, 50]);
+  await page.locator('#psFormPick').click(); await page.getByRole('button', { name: /^Signature ?140/ }).click();
+  await page.waitForFunction(() => / KB$/.test(document.querySelector('#psFormKb')?.textContent || ''));
+  assert.deepEqual(await studio(page, s => [s.doc.out.w, s.doc.out.h]), [140, 60]);
+  await apply(page);
+  await page.locator('#psExportTop').click();
+  const form = await saveFile(page);
+  assert.deepEqual([form.type, form.w, form.h, form.name], ['image/jpeg', 140, 60, 'family-edited.jpg']);
+  assert.ok(form.size <= 20 * 1024);
+  assert.equal(await page.evaluate(() => { const b = document.querySelector('#psRun').getBoundingClientRect(); return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest('#psRun') !== null; }), true, 'the app\'s own Save bar does not cover the editor');
+  // One side follows the other, and the size limit is kept.
+  await page.locator('#psExpW').fill('280'); assert.equal(await page.locator('#psExpH').inputValue(), '120');
+  await page.locator('#psKeep').fill('9');
+  await page.waitForSelector('#psFits:not(.no)');
+  assert.match(await page.locator('#psFits').innerText(), /Fits under 9 KB/);
+  const small = await saveFile(page); assert.ok(small.size <= 9 * 1024 && small.w === 280, `${small.size} bytes, ${small.w}`);
+  await page.locator('#psKeep').fill('');
+  for (const [type, want] of [['image/webp', 'image/webp'], ['image/png', 'image/png']]) { await act(page, 'type', type); const made = await saveFile(page); assert.equal(made.type, want); assert.equal(made.w, 280); }
+  await act(page, 'type', 'application/pdf');
+  const pdf = await saveFile(page); assert.deepEqual([pdf.type, pdf.head, pdf.name], ['application/pdf', '%PDF-', 'family-edited.pdf']);
+  await done(page);
+});
+test('Photo editor: the person is found on the phone, the background changes, and a clear PNG is saved', async () => {
   const page = await open('/tools/photo-studio/', { mode: 'tools' });
   const base64 = await page.evaluate(() => {
-    const canvas = Object.assign(document.createElement('canvas'), { width: 400, height: 520 });
-    const c = canvas.getContext('2d');
+    const canvas = Object.assign(document.createElement('canvas'), { width: 400, height: 520 }), c = canvas.getContext('2d');
     c.fillStyle = '#b03030'; c.fillRect(0, 0, 400, 520);
     c.fillStyle = '#e0b090'; c.beginPath(); c.ellipse(200, 190, 85, 110, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#233a6b'; c.beginPath(); c.moveTo(40, 520); c.quadraticCurveTo(200, 270, 360, 520); c.fill();
@@ -557,65 +728,33 @@ test('Photo studio cut-out: the person goes on their own layer, the background c
   });
   await page.setInputFiles('#psFile', { name: 'me.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(base64, 'base64') });
   await page.waitForSelector('#psStudio:not([hidden])');
-  await page.locator('[data-ps-tool="cut"]').click();
-  assert.equal(await page.locator('#psCutTools:visible').count(), 0, 'background choices appear after the person is found');
-  await page.locator('#psFind').click();
-  await page.waitForFunction(() => !document.querySelector('#psCutOut').disabled, null, { timeout: 150000 });
-  assert.equal(await page.locator('#psCutTools:visible').count(), 0, 'nothing is cut until Cut out is tapped');
-  await page.locator('#psCutOut').click();
-  await page.waitForSelector('#psCutTools:not([hidden])');
-  await page.locator('[data-ps-tool="layers"]').click();
-  assert.deepEqual(await layerNames(page), ['Person', 'Photo']);
-  await page.locator('[data-ps-tool="cut"]').click();
-  await page.getByRole('button', { name: 'White' }).click();
-  await page.waitForTimeout(400);
-  const corner = () => page.evaluate(() => [...document.querySelector('#psView').getContext('2d').getImageData(3, 3, 1, 1).data]);
-  const close = (got, want) => got.every((value, i) => Math.abs(value - want[i]) <= 3);
-  assert.ok(close(await corner(), [255, 255, 255, 255]), 'the wall behind the person is white');
-  await page.getByRole('button', { name: 'Light blue' }).click();
-  await page.waitForTimeout(400);
-  assert.ok(close(await corner(), [0xcf, 0xe3, 0xf7, 255]), 'light blue');
-  // Transparent, saved as PNG: the corner of the saved file has no colour.
-  await page.getByRole('button', { name: 'Transparent' }).click();
-  await page.locator('[data-ps-tool="export"]').click();
-  await page.locator('#psFormat [data-type="image/png"]').click();
-  await page.locator('#psRun').click();
-  await page.waitForSelector('#psDownload:not([hidden])', { state: 'attached', timeout: 30000 });
-  const alpha = await page.evaluate(async () => {
-    const blob = window.SetBGetToolKit.resultBlob('photoStudio');
-    const bitmap = await createImageBitmap(blob);
-    const canvas = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height });
-    const c = canvas.getContext('2d'); c.drawImage(bitmap, 0, 0);
-    return { type: blob.type, corner: c.getImageData(2, 2, 1, 1).data[3], centre: c.getImageData(200, 190, 1, 1).data[3] };
-  });
-  assert.equal(alpha.type, 'image/png');
-  assert.equal(alpha.corner, 0, 'the background is transparent');
-  assert.ok(alpha.centre > 200, 'the person is kept');
+  await tool(page, 'backg');
+  await page.locator('[data-act="back"][data-v="#ffffff"]').click();
+  await page.waitForFunction(() => window.SetBGetStudioState.doc.layers.length === 3, null, { timeout: 150000 }); await settle(page);
+  assert.ok(like(await pixel(page, [0.98, 0.02]), [255, 255, 255], 3), 'the wall is white');
+  await act(page, 'back', '#a9cdea'); assert.ok(like(await pixel(page, [0.98, 0.02]), [0xa9, 0xcd, 0xea], 3), 'light blue');
+  await act(page, 'backTab', 'blur'); await settle(page); assert.equal(await studio(page, s => s.doc.layers.find(l => l.role === 'back').fill.blur), 40);
+  await act(page, 'backTab', 'colour'); await act(page, 'back', 'clear'); await apply(page);
+  await page.locator('#psExportTop').click(); await act(page, 'type', 'image/png');
+  const made = await saveFile(page);
+  assert.equal(made.type, 'image/png'); assert.equal(made.corner[3], 0, 'the background is clear'); assert.ok(made.centre[3] > 200, 'the person is kept');
   // Nothing about the photo left the phone.
   assert.ok(page.asked.every(url => url.startsWith(base) || url.startsWith('blob:') || url.startsWith('data:') || url.includes('127.0.0.1:9') || url.includes('vercel')));
-  await page.context().close();
+  await done(page);
 });
-
-test('Photo studio layers: two drawings can be merged into one', async () => {
-  const page = await open('/tools/photo-studio/', { mode: 'tools' });
-  await studioPicture(page);
-  await page.locator('[data-ps-tool="draw"]').click();
-  await page.waitForTimeout(300);
-  const box = await page.locator('#psOverlay').boundingBox();
-  const stroke = async (dx) => { await page.mouse.move(box.x + dx, box.y + 30); await page.mouse.down(); await page.mouse.move(box.x + dx + 40, box.y + 60, { steps: 4 }); await page.mouse.up(); };
-  await stroke(20);
-  await page.locator('[data-ps-tool="layers"]').click();
-  await page.locator('#psLayerAdd').click();
-  await page.locator('[data-ps-tool="draw"]').click();
-  await page.waitForTimeout(200);
-  await stroke(90);
-  await page.locator('[data-ps-tool="layers"]').click();
-  assert.deepEqual(await layerNames(page), ['Drawing 2', 'Drawing', 'Photo']);
-  assert.equal(await page.locator('#psLayerMerge').isDisabled(), false);
-  await page.locator('#psLayerMerge').click();
-  assert.deepEqual(await layerNames(page), ['Drawing', 'Photo']);
-  assert.equal(await page.evaluate(() => window.SetBGetStudioState.doc.layers.find(l => l.type === 'paint').strokes.length), 2);
-  await page.locator('#psUndo').click();
-  assert.deepEqual(await layerNames(page), ['Drawing 2', 'Drawing', 'Photo']);
-  await page.context().close();
+test('Photo editor: leaving asks first when something is not saved, and it works on the website too', async () => {
+  const page = await openStudio();
+  await tool(page, 'filters'); await act(page, 'filter', 'warm'); await apply(page);
+  await page.locator('#psClose').click();
+  await page.locator('.edit-sheet .edit-row').first().click();
+  assert.equal(await page.locator('#psStudio').getAttribute('data-tool'), 'export');
+  await done(page);
+  const site = await openStudio('plain', { app: false });
+  assert.equal(await site.locator('.app-top').count(), 0);
+  await site.locator('[data-ps-tool="export"]').click();
+  const [file] = await Promise.all([site.waitForEvent('download'), (async () => { await site.waitForFunction(() => /KB/.test(document.querySelector('#psKb').textContent)); await site.locator('#psRun').click(); })()]);
+  assert.equal(file.suggestedFilename(), 'family-edited.png');
+  await site.locator('#psClose').click();
+  assert.equal(await site.locator('#psEmpty:visible').count(), 1);
+  await done(site);
 });
