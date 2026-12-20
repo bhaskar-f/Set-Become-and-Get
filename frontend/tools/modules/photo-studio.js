@@ -982,10 +982,10 @@ const PANELS = {
   form: () => {
     const own = state.form === FORMS.length, f = formNow(), light = state.formLight;
     const ok = (good) => `<i class="${good ? "" : "no"}" style="${good ? "color:var(--green)" : ""}">${icon(good ? "check" : "focus", 19)}</i>`;
-    const fits = state.formKb && state.formKb <= f.max;
+    const fits = state.formKb && state.formFits;
     return `<div class="px"><button type="button" class="pk2" id="psFormPick" data-act="formPick" style="text-align:left"><div><b>${esc(own ? T("presetCustom") : T(FORMS[state.form][0]))}</b><span>${esc(T("fmNote", { w: f.w, h: f.h, min: f.min, max: f.max }))}</span></div>${icon("chevron-down", 20)}</button></div>
       ${own ? `<div class="ln px">${[["psFormW", "psWidth", f.w, "px"], ["psFormH", "psHeight", f.h, "px"], ["psFormMax", "psMax", f.max, "KB"]].map(([id, label, v, u]) => `<label class="fd"><span>${esc(T(label))}</span><input id="${id}" type="text" inputmode="numeric" value="${v}" aria-label="${esc(T(label))}"><span>${u}</span></label>`).join("")}</div>` : ""}
-      <div class="px" style="padding-bottom:8px"><div class="ck">${ok(true)}${esc(T("psSizeShort"))}<span>${f.w} × ${f.h} px</span></div><div class="ck">${ok(fits || !state.formKb)}${esc(T("psFileRow"))}<span id="psFormKb">${state.formKb ? `${state.formKb} KB` : "…"}</span></div><div class="ck">${ok(light !== "dark")}${esc(T("psBackground"))}<span>${esc(T(light === "dark" ? "psDarkBack" : light === "busy" ? "psBusyBack" : "psLight"))}</span></div></div>`;
+      <div class="px" style="padding-bottom:8px"><div class="ck">${ok(true)}${esc(T("psSizeShort"))}<span>${f.w} × ${f.h} px</span></div><div class="ck">${ok(fits || !state.formKb)}${esc(T("psFileRow"))}<span id="psFormKb">${state.formKb ? `${state.formKb} KB` : "…"}</span></div>${state.formKb && state.formKb < f.min ? `<p class="note" style="margin:0 0 6px 29px">${esc(T("psUnderMin", { kb: f.min }))}</p>` : ""}<div class="ck">${ok(light !== "dark")}${esc(T("psBackground"))}<span>${esc(T(light === "dark" ? "psDarkBack" : light === "busy" ? "psBusyBack" : "psLight"))}</span></div></div>`;
   },
   layers: () => `<div class="ln px"><button type="button" class="fd" id="psBlendRow" data-act="blend" aria-label="${esc(T("psBlend"))}" style="flex:none;width:130px;justify-content:space-between"><b style="font-weight:600">${esc(T(`bm_${selLayer().blend}`))}</b>${icon("chevron-down", 16)}</button><div style="flex:1;margin:0 -16px">${slider("opacity")}</div></div>
     <div class="las" id="psLayerList" role="list">${[...layers()].reverse().map((layer) => `<div class="la studio-layer ${layer.id === selLayer().id ? "on" : ""}" role="listitem" data-id="${layer.id}" aria-current="${layer.id === selLayer().id}"><button type="button" class="b" data-act="eye" data-v="${layer.id}" aria-pressed="${layer.visible}" aria-label="${esc(T(layer.visible ? "psHide" : "psShow", { name: layerName(layer) }))}"${layer.visible ? "" : ' style="opacity:.45"'}>${icon(layer.visible ? "eye" : "eye-off", 20)}</button><button type="button" class="pick" data-act="pick" data-v="${layer.id}"><span class="th">${layer.type === "text" ? icon("type", 20) : layer.type === "tone" ? icon("sliders-horizontal", 20) : thumb(`ly:${layer.id}`, 72, 80)}</span><span class="nm"><b>${esc(layerName(layer))}</b><span>${esc(layerNote(layer))}</span></span></button><span class="b grip studio-grip" role="img" aria-label="${esc(T("psDrag"))}">${icon("grip-vertical", 20)}</span></div>`).join("")}</div>`,
@@ -1324,7 +1324,7 @@ function addSignature() {
 const NAMES = { "image/jpeg": "JPG", "image/png": "PNG", "image/webp": "WebP", "application/pdf": "PDF" };
 function facts() {
   const size = finalSize(), made = state.made, limit = state.doc.limit?.max;
-  const line = !made || !limit ? "" : made.fits ? `<span class="go" id="psFits">${icon("check", 17)}${esc(T("psFitsUnder", { kb: limit }))}</span>` : `<span class="go no" id="psFits">${esc(T(state.type === "image/png" ? "psPngOver" : "psOver", { kb: limit }))}</span>`;
+  const line = !made || !limit ? "" : made.fits ? `<span class="go" id="psFits">${icon("check", 17)}${esc(T("psFitsUnder", { kb: limit }))}</span>` : `<span class="go no" id="psFits">${esc(made.small ? T("psUnderMin", { kb: state.doc.limit.min }) : T(state.type === "image/png" ? "psPngOver" : "psOver", { kb: limit }))}</span>`;
   return `<b id="psKb">${made ? `${made.kb} KB` : "…"}</b><span class="mu">${size.w} × ${size.h} px, ${NAMES[state.type]}</span>${line || `<span class="go" style="visibility:hidden">${icon("check", 17)}</span>`}`;
 }
 let measureTimer = 0, measureRun = 0, making = null;
@@ -1339,7 +1339,7 @@ function measure() {
       if (run !== measureRun) return;
       state.made = made;
       if ($("#psFacts")) $("#psFacts").innerHTML = facts();
-      if (state.tool === "form") { state.formKb = made.kb; state.formLight = made.back; drawPanel(); }
+      if (state.tool === "form") { state.formKb = made.kb; state.formFits = made.fits; state.formLight = made.back; drawPanel(); }
     } catch (error) { if (run === measureRun) { console.error("Photo studio could not make the file:", error); hint(T("imageFailed")); } }
   }, 220);
 }
@@ -1360,7 +1360,7 @@ async function makeFile() {
     page.drawImage(image, { x: 0, y: 0, width: w * k, height: h * k });
     blob = new Blob([await file.save()], { type: "application/pdf" });
   }
-  return { blob, kb: blob.size > 10240 ? Math.round(blob.size / 1024) : kb(blob.size), fits: !limit || blob.size <= limit.max * 1024, w, h, back, key: `${w}x${h}` };
+  return { blob, kb: blob.size > 10240 ? Math.round(blob.size / 1024) : kb(blob.size), fits: !limit || (blob.size <= limit.max * 1024 && blob.size >= (limit.min || 0) * 1024), small: !!limit && blob.size < (limit.min || 0) * 1024, w, h, back, key: `${w}x${h}` };
 }
 // Is the background of the finished picture light and plain? Read along the top and the upper sides.
 function backOf(c, w, h) {
