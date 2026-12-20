@@ -946,12 +946,13 @@
     const accountOnly = userWorkspaceRoute || path === "/services/tracker";
     try {
       // Visitors without a session see the page at once; the account check runs alongside.
-      if (!accountOnly && !hasSessionHint()) {
+      // In the app the list shows at once: it does not need to know who is signed in (it has no recommendations).
+      if (!accountOnly && (!hasSessionHint() || window.SetBGetApp)) {
         const shown = showRoute(null);
         getUser().then(async user => {
           if (!user) { setAccount(null); return; }
           setSessionHint(true); setAccount(user);
-          if (path === "/jobs" || path === "/communities" || isCommunityDetail) { await shown.catch(() => {}); await showRoute(user); }
+          if ((path === "/jobs" && !window.SetBGetApp) || path === "/communities" || isCommunityDetail) { await shown.catch(() => {}); await showRoute(user); }
         }).catch(() => {});
         return await shown;
       }

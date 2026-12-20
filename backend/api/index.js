@@ -1,6 +1,7 @@
 // The single Vercel function. vercel.json sends every /api/... request here and Express
 // routes it by its original address.
 const { createVercelHandler } = require('../src/config/vercel-handler');
+const { createStartup } = require('../src/config/vercel-startup');
 
 function load() {
   const app = require('../src/app');
@@ -9,11 +10,8 @@ function load() {
   const { ensureJobSearchIndex } = require('../src/config/atlasSearch');
   return createVercelHandler({
     application: app,
-    initialize: async () => {
-      validateEnv();
-      await connectDatabase(env.mongoUri);
-      await ensureJobSearchIndex();
-    },
+    // The index checks no longer hold up the first visitor (see vercel-startup.js).
+    initialize: createStartup({ validateEnv, connectDatabase, mongoUri: env.mongoUri, afterConnect: [ensureJobSearchIndex] }),
   });
 }
 

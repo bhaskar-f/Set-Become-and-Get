@@ -60,3 +60,29 @@ test('Vercel handler returns safe JSON when initialization fails', async () => {
   assert.equal(statusCode, 503);
   assert.deepEqual(responseBody, { success: false, error: { code: 'SERVICE_UNAVAILABLE', message: 'Service is temporarily unavailable.' } });
 });
+
+test('the first request does not wait for the index checks', async () => {
+  const { createStartup } = require('../src/config/vercel-startup');
+  const order = [];
+  let finishIndex;
+  const slowIndex = () => new Promise(resolve => { finishIndex = () => { order.push('indexes done'); resolve(); }; });
+  const startup = createStartup({
+    validateEnv: () => order.push('settings'), connectDatabase: async () => { order.push('connected'); },
+    mongoUri: 'mongodb://x', afterConnect: [slowIndex],
+  });
+  await startup();
+  order.push('first request can run');
+  assert.deepEqual(order, ['settings', 'connected', 'first request can run']);
+  await new Promise(resolve => setImmediate(resolve));
+  finishIndex();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(order.at(-1), 'indexes done');
+});
+test('a failing index check is logged and never stops the API starting', async () => {
+  const { createStartup } = require('../src/config/vercel-startup');
+  const logged = [];
+  const startup = createStartup({ validateEnv() {}, connectDatabase: async () => {}, mongoUri: 'x', afterConnect: [async () => { const e = new Error('no'); e.code = 'NOPE'; throw e; }], log: { warn: entry => logged.push(entry) } });
+  await startup();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(logged, [{ event: 'startup_task_failed', errorType: 'Error', code: 'NOPE' }]);
+});
