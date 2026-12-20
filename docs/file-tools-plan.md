@@ -638,3 +638,15 @@ around setbget.in, so this ships with the website and needs no app release, exce
   bell) and Profile (counts, About you, Account, Sign out) are drawn by `app-shell.js` from the API, with a sign-in card when
   signed out. The app design is now complete; what remains is trying it on real phones.
 - Not tried on a real phone yet, nor Save to phone on a real Android (the plugin cannot be built here).
+
+## Photo studio (December 2026)
+
+A new tool, `photo-studio`, first tab of the "Edit photo" family: a lite photo editor built in stages. The picture is never changed;
+the edits are a list (turn, flip, straighten, crop, tone and colour, curve, filter, text, brush strokes) drawn again on every change, so
+Undo and Redo are exact and saving works from the original, not from the screen.
+
+- Stage 1 (done): crop to a shape (list or typed width:height) or free, turn, flip, straighten; Light, Colour, Detail and Curves; seven filters with strength;
+  text with Hindi and Bengali fonts; brush and eraser; save as JPG, PNG or WEBP at a chosen size and an optional "keep under KB".
+- Engine: `tools/core/studio.js` (plain functions, tested in `studio.test.js`). Tool: `tools/modules/photo-studio.js`. Browser tests in `e2e/app.e2e.js`.
+- Next stages: a layers panel; subject selection and cut-out (the background model already ships for Photo background); retouch (heal, clone, blur, dodge).
+- The old Photo editor, Crop and rotate, Watermark and Blur faces stay until the studio does what they do.

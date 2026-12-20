@@ -1,0 +1,136 @@
+      <section class="tool-panel" id="panel-photo-studio">
+        <div class="tool-work">
+          <label class="tool-drop" id="psDrop">
+            <input id="psFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif" class="visually-hidden" />
+            <span class="tool-drop-empty" id="psEmpty">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40l4-12L34 6l8 8-22 22z"></path><path d="M30 10l8 8"></path></svg>
+              <strong data-t="imagePick">Choose a picture</strong>
+              <span data-t="dropHint">JPG, PNG or WEBP. Tap to pick, or drop a file here.</span>
+            </span>
+            <span class="tool-drop-info" id="psInfo" hidden></span>
+          </label>
+        </div>
+        <section class="studio" id="psStudio" hidden>
+          <div class="studio-top">
+          <div class="studio-bar">
+            <button type="button" class="studio-undo" id="psUndo" disabled data-t="psUndo">Undo</button>
+            <button type="button" class="studio-undo" id="psRedo" disabled data-t="psRedo">Redo</button>
+            <span class="studio-size" id="psSize"></span>
+          </div>
+          <div class="studio-stage" id="psStage"><div class="studio-canvas"><canvas id="psView" role="img" data-t-aria="psViewAria" aria-label="Picture being edited"></canvas><canvas id="psOverlay" aria-hidden="true"></canvas></div></div>
+          <div class="studio-rail" id="psRail" role="toolbar" data-t-aria="psTools" aria-label="Tools">
+            <button type="button" data-ps-tool="crop" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v14h14M3 7h14v14"></path></svg><span data-t="psCrop">Crop</span></button>
+            <button type="button" data-ps-tool="adjust" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"></path></svg><span data-t="psAdjust">Adjust</span></button>
+            <button type="button" data-ps-tool="filters" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="10" r="5"></circle><circle cx="15" cy="10" r="5"></circle><circle cx="12" cy="15" r="5"></circle></svg><span data-t="psFilters">Filters</span></button>
+            <button type="button" data-ps-tool="text" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6"></path></svg><span data-t="psText">Text</span></button>
+            <button type="button" data-ps-tool="draw" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"></path></svg><span data-t="psDraw">Draw</span></button>
+            <button type="button" data-ps-tool="export" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"></path></svg><span data-t="psSave">Save</span></button>
+          </div>
+          </div>
+          <div class="studio-panel" id="psPanel">
+            <div id="psCropBox">
+              <div class="tool-chips" id="psShapes" role="group" data-t-aria="psShape" aria-label="Shape">
+                <button type="button" class="tool-chip" data-ratio="0" aria-pressed="true" data-t="shapeFree">Free</button>
+                <button type="button" class="tool-chip" data-ratio="1" aria-pressed="false" data-t="shapeSquare">Square</button>
+                <button type="button" class="tool-chip" data-ratio="0.75" aria-pressed="false" data-t="shape34">3:4 form photo</button>
+                <button type="button" class="tool-chip" data-ratio="0.8" aria-pressed="false">4:5</button>
+                <button type="button" class="tool-chip" data-ratio="1.3333" aria-pressed="false">4:3</button>
+                <button type="button" class="tool-chip" data-ratio="1.7778" aria-pressed="false">16:9</button>
+              </div>
+              <div class="studio-grid">
+                <label class="tool-field"><span data-t="psRatioW">Shape: width</span><input id="psRatioW" type="number" min="1" max="99" inputmode="decimal" placeholder="3" /></label>
+                <label class="tool-field"><span data-t="psRatioH">height</span><input id="psRatioH" type="number" min="1" max="99" inputmode="decimal" placeholder="4" /></label>
+              </div>
+              <label class="tool-field"><span data-t="psStraighten">Straighten</span><input id="psStraighten" type="range" min="-45" max="45" step="0.5" value="0" /></label>
+              <div class="studio-actions">
+                <button type="button" class="tool-chip" id="psRotL" data-t="psRotateL">Turn left</button>
+                <button type="button" class="tool-chip" id="psRotR" data-t="psRotateR">Turn right</button>
+                <button type="button" class="tool-chip" id="psFlipH" data-t="psFlipH">Flip sideways</button>
+                <button type="button" class="tool-chip" id="psFlipV" data-t="psFlipV">Flip upside down</button>
+                <button type="button" class="tool-chip" id="psCropReset" data-t="psReset">Reset</button>
+              </div>
+            </div>
+            <div id="psAdjustBox" hidden>
+              <div class="tool-chips" id="psAdjTabs" role="group" data-t-aria="psAdjust" aria-label="Adjust">
+                <button type="button" class="tool-chip" data-adj-tab="light" aria-pressed="true" data-t="psLight">Light</button>
+                <button type="button" class="tool-chip" data-adj-tab="colour" aria-pressed="false" data-t="psColour">Colour</button>
+                <button type="button" class="tool-chip" data-adj-tab="detail" aria-pressed="false" data-t="psDetail">Detail</button>
+                <button type="button" class="tool-chip" data-adj-tab="curves" aria-pressed="false" data-t="psCurves">Curves</button>
+              </div>
+              <div data-adj-pane="light">
+                <label class="tool-field"><span data-t="psExposure">Exposure</span><input type="range" data-adj="exposure" min="-100" max="100" value="0" /></label>
+                <label class="tool-field"><span data-t="psContrast">Contrast</span><input type="range" data-adj="contrast" min="-100" max="100" value="0" /></label>
+                <label class="tool-field"><span data-t="psHighlights">Highlights</span><input type="range" data-adj="highlights" min="-100" max="100" value="0" /></label>
+                <label class="tool-field"><span data-t="psShadows">Shadows</span><input type="range" data-adj="shadows" min="-100" max="100" value="0" /></label>
+              </div>
+              <div data-adj-pane="colour" hidden>
+                <label class="tool-field"><span data-t="psSaturation">Saturation</span><input type="range" data-adj="saturation" min="-100" max="100" value="0" /></label>
+                <label class="tool-field"><span data-t="psWarmth">Warmth</span><input type="range" data-adj="warmth" min="-100" max="100" value="0" /></label>
+              </div>
+              <div data-adj-pane="detail" hidden>
+                <label class="tool-field"><span data-t="psVignette">Vignette</span><input type="range" data-adj="vignette" min="0" max="100" value="0" /></label>
+                <label class="tool-field"><span data-t="psSharpen">Sharpen</span><input type="range" data-adj="sharpen" min="0" max="100" value="0" /></label>
+              </div>
+              <div data-adj-pane="curves" hidden>
+                <canvas id="psCurve" class="studio-curve" width="240" height="240" role="img" data-t-aria="psCurveAria" aria-label="Tone curve. Tap to add a point, drag to move it."></canvas>
+                <p class="tool-note" data-t="psCurveHint">Tap the line to add a point and drag it. Drag a point off the box to remove it.</p>
+              </div>
+              <button type="button" class="tool-chip" id="psAdjReset" data-t="psReset">Reset</button>
+            </div>
+            <div id="psFiltersBox" hidden>
+              <div class="studio-filters" id="psFilterList"></div>
+              <label class="tool-field"><span data-t="psStrength">Strength</span><input id="psStrength" type="range" min="0" max="100" value="100" /></label>
+            </div>
+            <div id="psTextBox" hidden>
+              <button type="button" class="tool-action" id="psAddText" data-t="psAddText">Add text</button>
+              <div id="psTextTools" hidden>
+                <label class="tool-field"><span data-t="psWords">Words</span><input id="psTextInput" type="text" maxlength="120" autocomplete="off" /></label>
+                <label class="tool-field"><span data-t="psFont">Font</span>
+                  <select id="psFont">
+                    <option value="Noto Sans">Noto Sans</option>
+                    <option value="Anek Latin">Anek Latin</option>
+                    <option value="Noto Sans Devanagari">हिन्दी (Noto Devanagari)</option>
+                    <option value="Noto Sans Bengali">বাংলা (Noto Bengali)</option>
+                    <option value="Noto Sans Mono">Noto Mono</option>
+                    <option value="serif">Serif</option>
+                  </select>
+                </label>
+                <label class="tool-field"><span data-t="psTextSize">Size</span><input id="psTextSize" type="range" min="2" max="30" value="8" /></label>
+                <div class="studio-colors" id="psTextColors" role="group" data-t-aria="psColor" aria-label="Colour"></div>
+                <div class="tool-chips" id="psAlign" role="group" data-t-aria="psAlign" aria-label="Align">
+                  <button type="button" class="tool-chip" data-align="left" aria-pressed="false" data-t="alLeft">Left</button>
+                  <button type="button" class="tool-chip" data-align="center" aria-pressed="true" data-t="alCentre">Centre</button>
+                  <button type="button" class="tool-chip" data-align="right" aria-pressed="false" data-t="alRight">Right</button>
+                </div>
+                <button type="button" class="tool-chip" id="psTextDelete" data-t="psDelete">Delete this text</button>
+              </div>
+              <p class="tool-note" id="psTextHint" data-t="psTextHint">Tap a text on the picture to select it. Drag to move it.</p>
+            </div>
+            <div id="psDrawBox" hidden>
+              <div class="tool-chips" id="psBrushKind" role="group" data-t-aria="psDraw" aria-label="Draw">
+                <button type="button" class="tool-chip" data-brush="paint" aria-pressed="true" data-t="psBrush">Brush</button>
+                <button type="button" class="tool-chip" data-brush="erase" aria-pressed="false" data-t="psEraser">Eraser</button>
+              </div>
+              <label class="tool-field"><span data-t="psBrushSize">Brush size</span><input id="psBrushSize" type="range" min="1" max="40" value="8" /></label>
+              <label class="tool-field"><span data-t="psOpacity">Opacity</span><input id="psOpacity" type="range" min="10" max="100" value="100" /></label>
+              <div class="studio-colors" id="psBrushColors" role="group" data-t-aria="psColor" aria-label="Colour"></div>
+              <button type="button" class="tool-chip" id="psClearDraw" data-t="psClearDraw">Clear drawing</button>
+            </div>
+            <div id="psExportBox" hidden>
+              <div class="tool-chips" id="psFormat" role="group" data-t-aria="psFormat" aria-label="Format">
+                <button type="button" class="tool-chip" data-type="image/jpeg" aria-pressed="true">JPG</button>
+                <button type="button" class="tool-chip" data-type="image/png" aria-pressed="false">PNG</button>
+                <button type="button" class="tool-chip" data-type="image/webp" aria-pressed="false">WEBP</button>
+              </div>
+              <div class="studio-grid">
+                <label class="tool-field"><span data-t="psWidth">Width (px)</span><input id="psOutW" type="number" min="16" max="8000" inputmode="numeric" /></label>
+                <label class="tool-field"><span data-t="psHeight">Height (px)</span><input id="psOutH" type="number" min="16" max="8000" inputmode="numeric" /></label>
+              </div>
+              <label class="tool-field"><span data-t="psKeep">Keep under (KB, optional)</span><input id="psKeep" type="number" min="5" max="20000" inputmode="numeric" placeholder="50" /></label>
+              <button type="button" class="tool-action" id="psRun" data-t="psSaveBtn">Save picture</button>
+              <p id="psStatus" aria-live="polite"></p>
+              <a class="tool-download" id="psDownload" download hidden data-t="downloadImage">Download picture</a>
+            </div>
+          </div>
+        </section>
+      </section>
