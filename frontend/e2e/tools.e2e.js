@@ -14,6 +14,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { chromium } = require('playwright-core');
+const until = require('./until');
 
 const root = path.join(__dirname, '..');
 const publicDir = path.join(root, 'public');
@@ -1096,7 +1097,7 @@ test('QR code: one is made from a link, and the same picture is read back', asyn
 test('use offline: saving every tool once lets a tool never opened before work with no internet', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/`);
-  await page.waitForFunction(() => navigator.serviceWorker.getRegistration().then((r) => r && r.active));
+  await until(page, async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated');
   await page.reload();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await page.waitForFunction(() => document.querySelector('#opSizeCore').textContent.includes('MB'));
@@ -1347,7 +1348,7 @@ test('edit PDF text: a scan is read first, then a word in it is changed and writ
 test('the tools can be installed as an app: a valid manifest, icons, and an install button when the browser offers it', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/`);
-  await page.waitForFunction(() => navigator.serviceWorker.getRegistration().then((r) => r && r.active));
+  await until(page, async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated');
   await page.reload();
   const link = await page.getAttribute('link[rel="manifest"]', 'href');
   assert.equal(link, '/tools/manifest.webmanifest');
@@ -1477,15 +1478,14 @@ test('old /tools/#tab links open the tool page', async () => {
 
 test('a tool opened once works with the site unreachable', async () => {
   const { context, page } = await watchedPage();
+  // One visit only: the worker is installed by this very page load, and must still keep the tool.
   await page.goto(`${base}/tools/photo-resize/`);
-  await page.waitForFunction(() => navigator.serviceWorker.getRegistration().then(r => r && r.active));
-  await page.reload();
-  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-  // Offline use needs everything the page loaded kept first; wait for that instead of a fixed pause.
-  await page.waitForFunction(async () => {
-    const urls = [location.href.split('#')[0], ...performance.getEntriesByType('resource').map((entry) => entry.name)].filter((url) => new URL(url).origin === location.origin && !url.includes('/_vercel/'));
-    return (await Promise.all(urls.map((url) => caches.match(url, { ignoreSearch: false })))).every(Boolean);
-  }, null, { timeout: 15000 });
+  // Offline use needs everything the page loaded kept first. The tab icon is left out: the browser fetches it
+  // on its own, sometimes after the page has said what to keep, and the tool works without it.
+  await until(page, async () => {
+    const urls = [location.href, ...performance.getEntriesByType('resource').map((entry) => entry.name)].filter((url) => new URL(url).origin === location.origin && !url.includes('/_vercel/') && !url.endsWith('/favicon.ico'));
+    return Boolean(navigator.serviceWorker.controller) && (await Promise.all(urls.map((url) => caches.match(url)))).every(Boolean);
+  }, null, 15000);
   state.up = false;
   await context.setOffline(true);
   await page.reload();

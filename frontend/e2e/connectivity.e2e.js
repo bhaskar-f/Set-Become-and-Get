@@ -18,6 +18,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { chromium } = require('playwright-core');
+const until = require('./until');
 
 const root = path.join(__dirname, '..');
 const publicDir = path.join(root, 'public');
@@ -74,9 +75,9 @@ async function newPage() {
 /** Visit a page, then make sure the service worker controls it and the game shell is cached. */
 async function prime(page, url = '/about') {
   await page.goto(base + url);
-  await page.waitForFunction(() => navigator.serviceWorker.getRegistration().then(r => r && r.active));
+  await until(page, async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated');
   await page.reload();
-  await page.waitForFunction(async () => navigator.serviceWorker.controller && Boolean(await caches.match('/number-rush/index.html')));
+  await until(page, async () => navigator.serviceWorker.controller && Boolean(await caches.match('/number-rush/index.html')));
   net.probeHits = 0;
 }
 const ui = page => page.evaluate(() => ({
@@ -285,7 +286,7 @@ test('16. offline, Number Rush lists the file tools kept on this device, and the
   await prime(page);
   // Opening a tool keeps it for offline use.
   await page.goto(base + '/tools/merge-pdf/');
-  await page.waitForFunction(async () => Boolean(await caches.match('/tools/merge-pdf/', { ignoreSearch: true })), null, { timeout: 15000 });
+  await until(page, async () => Boolean(await caches.match('/tools/merge-pdf/', { ignoreSearch: true })), null, 15000);
   await page.goto(base + '/about');
   await lose(context);
   await onGame(page);

@@ -76,6 +76,27 @@ self.addEventListener('fetch', event => {
   }
 });
 
+// The first visit to a tool happens before this worker controls the page, so the page and its files never
+// pass through the fetch handler above. The page sends their addresses and they are kept here.
+self.addEventListener('message', event => {
+  if (event.data?.type === 'keep-tools' && Array.isArray(event.data.urls)) event.waitUntil(keepTools(event.data.urls));
+});
+
+async function keepTools(addresses) {
+  const cache = await caches.open(TOOLS_CACHE);
+  await Promise.allSettled(addresses.map(async address => {
+    const url = new URL(address, self.location.origin);
+    if (url.origin !== self.location.origin) return;
+    const isPage = isToolsPage(url.pathname) && !isToolsFile(url.pathname);
+    if (!isPage && !isToolsFile(url.pathname)) return;
+    if (isPage) url.search = '';
+    url.hash = '';
+    if (await cache.match(url.href)) return;
+    const response = await fetch(url.href);
+    if (response.ok) await cache.put(url.href, response);
+  }));
+}
+
 // Normal pages come from the network. A real HTTP response (even 5xx) is returned untouched, and the
 // fallback page is used only when the request failed at the network level. One exception: if an app
 // page has not answered within a few seconds, the last good copy of the app shell is shown, so a

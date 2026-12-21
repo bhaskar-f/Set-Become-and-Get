@@ -500,7 +500,12 @@ function showRelated(slug) {
 // Same worker and scope as the rest of the site; it keeps each tool you have opened for offline use.
 function registerOffline() {
   if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
-  navigator.serviceWorker.register("/service-worker.js", { scope: "/" }).catch(() => {});
+  const loaded = new Promise((done) => (document.readyState === "complete" ? done() : addEventListener("load", done, { once: true })));
+  navigator.serviceWorker.register("/service-worker.js", { scope: "/" })
+    .then(() => Promise.all([navigator.serviceWorker.ready, loaded]))
+    // On a first visit the worker did not see these requests, so it is told what to keep.
+    .then(([registration]) => registration.active.postMessage({ type: "keep-tools", urls: [location.href, ...performance.getEntriesByType("resource").map((entry) => entry.name)] }))
+    .catch(() => {});
 }
 
 window.SetBGetToolKit = {
