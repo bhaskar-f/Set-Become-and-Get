@@ -74,6 +74,17 @@ test('covering words fills the box from the paper above and below, keeps the lig
   assert.ok(again[(20 * W + 25) * 4] > 200);
 });
 
+test('a word is compared by its shape, whatever its size and colours', () => {
+  const quad = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  // An L, small and dark on light; and the same L twice as large, light on dark; and a T.
+  const small = picture((x, y) => (x >= 10 && x < 20 && y >= 10 && y < 20 && (x < 13 || y >= 17) ? [20, 20, 20] : [240, 240, 240]));
+  const large = picture((x, y) => (x >= 5 && x < 25 && y >= 5 && y < 25 && (x < 11 || y >= 19) ? [240, 240, 240] : [20, 20, 20]));
+  const tee = picture((x, y) => (x >= 10 && x < 20 && y >= 10 && y < 20 && (y < 13 || (x >= 14 && x < 17)) ? [20, 20, 20] : [240, 240, 240]));
+  const one = B.inkGrid(small, W, H, quad(10, 10, 20, 20), 10, 10);
+  assert.ok(B.alike(one, B.inkGrid(large, W, H, quad(5, 5, 25, 25), 10, 10)) > 0.95);
+  assert.ok(B.alike(one, B.inkGrid(tee, W, H, quad(10, 10, 20, 20), 10, 10)) < 0.6);
+});
+
 test('light words on a dark picture: the ink is the light part', () => {
   assert.equal(B.inkOf(picture((x, y) => ((x + y) % 5 === 0 ? [250, 250, 240] : [20, 30, 40])), W, H, [5, 5, 50, 30]), '#fafaf0');
 });

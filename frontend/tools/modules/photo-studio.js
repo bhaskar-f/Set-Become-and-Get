@@ -892,6 +892,7 @@ async function readWords() {
     const read = await reader.recognize(sheet);
     if (key !== wordsKey()) return;
     w.found = B.wordUnits(read, sheet.width, sheet.height);
+    fontsOf(w.found, pixels.data, sheet.width, sheet.height);
     for (const unit of [...w.found.lines, ...w.found.words]) {
       unit.ink = B.inkOf(pixels.data, sheet.width, sheet.height, unit.boxes[0]);
       // From the turned picture back to the original.
@@ -942,10 +943,34 @@ function wordsDown(p) {
   w.tab = "blend"; hint(""); drawPanel(); overlayDraw();
 }
 // How the found words were written: the size, the spacing and the font whose own width comes nearest.
+const WORD_FONTS = ["Noto Sans", "Georgia", "Courier New"];
+// Which font is most like the writing: each word is drawn in every font, stretched to the same size, and laid over the photo.
+function fontsOf(found, data, width, height) {
+  if (state.words.lang !== "eng") return;
+  const sheet = canvasOf(4, 4), c = sheet.getContext("2d", { willReadFrequently: true });
+  const scored = found.words.filter((unit) => unit.text.length > 1).slice(0, 400).map((unit) => {
+    const [a, b, , d] = unit.quad, rows = 32, cols = Math.max(8, Math.min(320, Math.round((Math.hypot(b[0] - a[0], b[1] - a[1]) / Math.max(1, Math.hypot(d[0] - a[0], d[1] - a[1]))) * rows)));
+    const seen = B.inkGrid(data, width, height, unit.quad, cols, rows);
+    return { unit, scores: WORD_FONTS.map((font) => {
+      c.font = fontOf({ font }, 64);
+      const m = c.measureText(unit.text), w = Math.ceil(m.actualBoundingBoxLeft + m.actualBoundingBoxRight), h = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent);
+      if (w < 1 || h < 1) return 0;
+      sheet.width = w; sheet.height = h;
+      c.fillStyle = "#fff"; c.fillRect(0, 0, w, h); c.fillStyle = "#000"; c.font = fontOf({ font }, 64); c.fillText(unit.text, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent);
+      return B.alike(seen, B.inkGrid(c.getImageData(0, 0, w, h).data, w, h, [[0, 0], [w, 0], [w, h], [0, h]], cols, rows));
+    }) };
+  });
+  for (const unit of [...found.lines, ...found.words]) {
+    const mine = scored.filter((one) => one.unit === unit || unit.boxes.some((box) => inBox(middle(one.unit.quad), box)));
+    // Longer words say more.
+    const sum = WORD_FONTS.map((_, i) => mine.reduce((total, one) => total + one.scores[i] * one.unit.text.length, 0));
+    if (Math.max(...sum) > 0) unit.font = WORD_FONTS[sum.indexOf(Math.max(...sum))];
+  }
+}
 function lookOf(unit) {
   const [a, b, , d] = unit.quad, long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tall = Math.hypot(d[0] - a[0], d[1] - a[1]) || 1;
   const u = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], v = [(d[0] - a[0]) / tall, (d[1] - a[1]) / tall];
-  const fonts = { hin: ["Noto Sans Devanagari"], ben: ["Noto Sans Bengali"] }[state.words.lang] || ["Noto Sans", "Georgia", "Courier New"];
+  const fonts = { hin: ["Noto Sans Devanagari"], ben: ["Noto Sans Bengali"] }[state.words.lang] || (unit.font ? [unit.font] : WORD_FONTS);
   const looks = fonts.map((font) => {
     if (SPACING) probe.letterSpacing = "0px";
     probe.font = fontOf({ font }, 100);
@@ -1100,7 +1125,7 @@ const PANELS = {
     const item = selLayer();
     if (item.type !== "text") return `<p class="note px" style="padding-bottom:10px">${esc(T("psTextHint"))}</p>`;
     const next = { left: "center", center: "right", right: "left" }[item.align];
-    const mid = { font: () => row(FONTS.map(([font, name, sample, css]) => tile("font", font, /^font/.test(name) ? T(name) : name, `<span style='font:${css} "${font}",sans-serif'>${sample}</span>`, font === item.font)).join("")), size: () => slider("textSize"), colour: () => row(swatches("textColor", item.color), "pad", "gap:12px;padding-bottom:4px"), spacing: () => slider("spacing"), outline: () => `${slider("outline")}${row(swatches("outColor", item.outlineColor), "pad", "gap:12px;padding-bottom:4px")}` }[state.textTab]();
+    const mid = { font: () => row(FONTS.map(([font, name, sample, css]) => tile("font", font, /^font/.test(name) ? T(name) : name, `<span style='font:${css} "${font}",${font === "Georgia" ? "serif" : "sans-serif"}'>${sample}</span>`, font === item.font)).join("")), size: () => slider("textSize"), colour: () => row(swatches("textColor", item.color), "pad", "gap:12px;padding-bottom:4px"), spacing: () => slider("spacing"), outline: () => `${slider("outline")}${row(swatches("outColor", item.outlineColor), "pad", "gap:12px;padding-bottom:4px")}` }[state.textTab]();
     return `<div class="ln px"><label class="fd"><input id="psTextInput" type="text" maxlength="120" autocomplete="off" value="${esc(item.text)}" style="text-align:left" aria-label="${esc(T("psWords"))}"></label><button type="button" class="b ${item.bold ? "on" : ""}" data-act="bold" aria-pressed="${item.bold}" aria-label="${esc(T("psBold"))}">${icon("bold", 20)}</button><button type="button" class="b" data-act="align" data-v="${next}" aria-label="${esc(T({ left: "alLeft", center: "alCentre", right: "alRight" }[item.align]))}">${icon(`align-${item.align}`, 20)}</button></div>${mid}${row([["font", "psFont", "type"], ["size", "psSizeShort", "a-large-small"], ["colour", "psColor", "palette"], ...(SPACING ? [["spacing", "psSpacing", "move-horizontal"]] : []), ["outline", "psOutline", "pen-tool"]].map(([key, label, pic]) => sub("textTab", key, T(label), pic, key === state.textTab, false)).join(""), "ss", "padding-bottom:8px")}`;
   },
   words: () => {
@@ -1108,7 +1133,7 @@ const PANELS = {
     if (!w.pick || (w.pick.layer && !layer)) return `${langs}${w.found?.lines.length ? tabs("wordsMode", [["lines", T("psLines")], ["words", T("psSingleWords")]], w.mode) : ""}<p class="note px" style="padding-bottom:10px">${esc(T(w.found?.lines.length ? "psWordsTap" : w.found ? "psWordsNone" : "psWordsLocal"))}</p>`;
     const input = `<div class="ln px" style="padding-top:12px"><label class="fd"><span>${esc(T("psWords"))}</span><input id="psWordsInput" type="text" maxlength="160" autocomplete="off" value="${esc(layer ? layer.text : w.pick.unit.text)}" style="text-align:left"></label></div>`;
     if (!layer) return `${input}${tabs("wordsMode", [["lines", T("psLines")], ["words", T("psSingleWords")]], w.mode)}<p class="note px" style="padding-bottom:10px">${esc(T("psWordsType"))}</p>`;
-    const now = FONTS.find(([font]) => font === layer.font), part = { blend: () => slider("blendIn"), size: () => slider("wordSize"), font: () => row(FONTS.map(([font, name, sample, css]) => tile("wordsFont", font, /^font/.test(name) ? T(name) : name, `<span style='font:${css} "${font}",sans-serif'>${sample}</span>`, font === layer.font)).join("")), colour: () => row(swatches("wordsColor", layer.color), "pad", "gap:12px;padding-bottom:4px") }[w.tab]();
+    const now = FONTS.find(([font]) => font === layer.font), part = { blend: () => slider("blendIn"), size: () => slider("wordSize"), font: () => row(FONTS.map(([font, name, sample, css]) => tile("wordsFont", font, /^font/.test(name) ? T(name) : name, `<span style='font:${css} "${font}",${font === "Georgia" ? "serif" : "sans-serif"}'>${sample}</span>`, font === layer.font)).join("")), colour: () => row(swatches("wordsColor", layer.color), "pad", "gap:12px;padding-bottom:4px") }[w.tab]();
     return `${input}${row([tile("wordsTab", "font", T("psLooksLike"), `<b style='font-family:"${now?.[0] || layer.font}",sans-serif'>${now?.[2] || "Aa"}</b>`, w.tab === "font"), tile("wordsTab", "size", T("psSizeShort"), icon("a-large-small", 21), w.tab === "size"), tile("wordsTab", "colour", T("psColor"), `<em style="width:22px;height:22px;border-radius:50%;background:${layer.color};display:block;border:2px solid #fff;box-shadow:0 0 0 1px var(--rule)"></em>`, w.tab === "colour"), tile("wordsInk", "", T("psFromPhoto"), icon("scan-text", 21), layer.color === layer.words.ink), tile("wordsBold", "", T("psBold"), icon("bold", 21), layer.bold), tile("wordsBack", "", T("psPutBack"), icon("rotate-ccw", 21))].join(""), "", "padding-top:12px")}<div style="padding-bottom:4px">${part}</div>`;
   },
   draw: () => `${state.opts ? `<div class="du">${slider("brushSize")}${slider("brushOpacity")}</div>${row(swatches("brushColor", state.brushColor), "pad", "gap:12px;padding-bottom:4px")}` : ""}${row(BRUSHES.map(([key, label, pic]) => sub("brush", key, T(label), pic, key === state.brush)).join(""), "ss", "padding-bottom:8px")}`,
