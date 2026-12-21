@@ -75,16 +75,22 @@
     if (f[0].tag === 0xa0) i = 1;
     const serial = f[i], issuer = f[i + 2], validity = f[i + 3], subject = f[i + 4], spki = f[i + 5];
     const [from, to] = kids(validity);
-    let keyUsageCa = false;
+    let isCa = false, certSign = null, ocspSign = false;
     const ext = f.find((k) => k.tag === 0xa3);
     if (ext) for (const e of kids(kids(ext)[0])) {
       const parts = kids(e);
-      if (oid(parts[0]) === '2.5.29.19') { const inner = node(body(parts[parts.length - 1]), 0); const flags = kids(inner); keyUsageCa = flags.length > 0 && flags[0].tag === 0x01 && body(flags[0])[0] !== 0; }
+const id = oid(parts[0]), inner = node(body(parts[parts.length - 1]), 0);
+      if (id === '2.5.29.19') { const flags = kids(inner); isCa = flags.length > 0 && flags[0].tag === 0x01 && body(flags[0])[0] !== 0; }
+      if (id === '2.5.29.15') certSign = (body(inner)[1] & 0x04) !== 0;
+      if (id === '2.5.29.37') ocspSign = kids(inner).some((use) => oid(use) === '1.3.6.1.5.5.7.3.9');
     }
     return {
       der: raw(top), tbs: raw(tbs), sigAlg: algorithm(alg), signature: body(sig).subarray(1),
       serial: intHex(serial), issuerDer: raw(issuer), subjectDer: raw(subject), issuer: name(issuer), subject: name(subject),
-      notBefore: time(from), notAfter: time(to), spki: raw(spki), keyAlg: algorithm(kids(spki)[0]), isCa: keyUsageCa,
+      notBefore: time(from), notAfter: time(to), spki: raw(spki), keyAlg: algorithm(kids(spki)[0]), isCa, ocspSign,
+      // Only a certificate marked as an authority may issue others: without this, anyone holding an ordinary signing
+      // certificate could make one in any name.
+      mayIssue: isCa && certSign !== false,
     };
   }
   function algorithm(n) {
@@ -152,9 +158,10 @@
       if (found.some((item) => item.range.join() === range.join())) continue;
       const hole = textAll.slice(b, c).replace(/[<>\s]/g, '');
       if (!/^[0-9a-fA-F]+$/.test(hole)) continue;
-      // The dictionary around it: from the nearest "<<" before the byte range to the end of the contents.
-      const from = Math.max(0, Math.min(m.index, b) - 4000), to = Math.min(textAll.length, Math.max(pattern.lastIndex, c) + 2000);
-      const near = textAll.slice(from, to);
+      // The object it is in, and only that one, so another signature's name or date is never read for this one.
+const first = Math.min(m.index, b), last = Math.max(pattern.lastIndex, c), close = textAll.indexOf('endobj', last);
+      const from = Math.max(0, textAll.lastIndexOf(' obj', first)), to = close < 0 ? textAll.length : close;
+      const near = `${textAll.slice(from, Math.min(b, to))} ${textAll.slice(c, to)}`;
       const pick = (key) => { const r = new RegExp(`/${key}\\s*\\(((?:\\\\.|[^\\\\)])*)\\)`).exec(near); return r ? pdfString(r[1]) : ''; };
       const sub = /\/SubFilter\s*\/([\w.]+)/.exec(near);
       found.push({ range, contents: hexBytes(hole), name: pick('Name'), reason: pick('Reason'), location: pick('Location'), pdfTime: pdfDate(pick('M')), subFilter: sub ? sub[1] : '' });
@@ -257,7 +264,7 @@
       const responders = [issuer, ...(certsTag ? kids(kids(certsTag)[0]).map((x) => cert(raw(x))) : []), ...pool].filter(Boolean);
       const sigBytes = body(sig).subarray(1);
       for (const r of responders) {
-        if (r !== issuer && !(same(r.issuerDer, issuer.subjectDer) && (await signedBy(r, issuer)))) continue;
+        if (r !== issuer && !(r.ocspSign && same(r.issuerDer, issuer.subjectDer) && (await signedBy(r, issuer)))) continue;
         if (await verifySig(r.spki, r.keyAlg, algorithm(alg), null, sigBytes, raw(tbs))) return status;
       }
       return null;
@@ -281,7 +288,7 @@
   }
 
   /* ---------- One signature ---------- */
-  async function checkOne(bytes, sig, all, roots) {
+  async function checkOne(bytes, sig, roots) {
     const out = { range: sig.range, name: sig.name, reason: sig.reason, location: sig.location, subFilter: sig.subFilter, time: sig.pdfTime, signer: null, chain: [], checks: {} };
     let c;
     try { c = cms(sig.contents); } catch { return { ...out, verdict: 'bad', reason_code: 'unreadable' }; }
@@ -323,7 +330,7 @@
       const current = chain[chain.length - 1];
       const root = roots.find((r) => same(r.subjectDer, current.subjectDer) && same(r.spki, current.spki));
       if (root) { trusted = 'yes'; break; }
-      const candidates = [...roots, ...pool].filter((x) => same(x.subjectDer, current.issuerDer) && x !== current);
+      const candidates = [...roots, ...pool].filter((x) => same(x.subjectDer, current.issuerDer) && x !== current && (x.mayIssue || roots.includes(x)));
       let next = null;
       for (const candidate of candidates) if (await signedBy(current, candidate)) { next = candidate; break; }
       if (!next) { trusted = same(current.subjectDer, current.issuerDer) ? 'no' : 'incomplete'; break; }
@@ -350,7 +357,7 @@
     while (rest > end && [0x0a, 0x0d, 0x20, 0x00].includes(bytes[rest - 1])) rest--;
     out.signedEnd = end;
     out.checks.wholeFile = rest <= end;
-    out.checks.laterSignature = !out.checks.wholeFile && all.some((other) => other !== sig && other.range[2] + other.range[3] > end);
+    out.checks.laterSignature = false;      // settled in checkPdf, once the later signatures are checked too
 
     // The verdict, as Adobe gives it: invalid beats unknown beats valid.
     let verdict = 'ok', code = 'valid';
@@ -358,7 +365,6 @@
     else if (out.checks.signature === false) [verdict, code] = ['bad', 'broken'];
     else if (revocation === 'revoked') [verdict, code] = ['bad', 'revoked'];
     else if (!out.checks.validAtSigning && trusted === 'yes') [verdict, code] = ['bad', 'expired'];
-    else if (!out.checks.wholeFile && !out.checks.laterSignature) [verdict, code] = ['bad', 'changedAfter'];
     else if (out.checks.signature === null) [verdict, code] = ['warn', 'unsupported'];
     else if (trusted !== 'yes') [verdict, code] = ['warn', trusted === 'no' ? 'untrusted' : 'incomplete'];
     out.verdict = verdict;
@@ -366,6 +372,18 @@
     return out;
   }
 
+  // Something added after a signature is fine only when a later signature that is itself valid covers the whole file.
+  // Records for long-term checking (a DSS, a timestamp) are often added by honest programs, but we cannot be sure that is
+  // all there is, so those files are amber, never green. Anything else is red.
+  function settleAdditions(bytes, results) {
+    const covering = results.find((r) => r.verdict === 'ok' && r.checks.wholeFile);
+    for (const r of results) {
+      if (r.checks.wholeFile !== false || r.verdict === 'bad') continue;
+      if (covering && covering !== r) { r.checks.laterSignature = true; r.laterBy = covering.signer; if (r.verdict === 'ok') r.reason_code = 'validThenSigned'; continue; }
+      const added = new TextDecoder('latin1').decode(bytes.subarray(r.signedEnd));
+      if (/\/DSS\b|\/ETSI\.RFC3161/.test(added)) { r.checks.records = true; r.verdict = 'warn'; r.reason_code = 'addedRecords'; } else { r.verdict = 'bad'; r.reason_code = 'changedAfter'; }
+    }
+  }
   /** Every signature in a PDF, in signing order, each checked. Empty when the PDF is not signed. */
   async function checkPdf(bytes, { roots = [] } = {}) {
     if (!subtle) throw new Error('Web Crypto is not available');
@@ -373,7 +391,9 @@
     const trusted = roots.map((r) => (r && r.spki ? r : cert(typeof r === 'string' ? fromBase64(r) : typeof r.der === 'string' ? fromBase64(r.der) : r)));
     const found = findSignatures(bytes);
     const results = [];
-    for (const sig of found) results.push(await checkOne(bytes, sig, found, trusted));
+    // A document timestamp (ETSI.RFC3161) says when, not who: it is not a signature by a person.
+    for (const sig of found) if (sig.subFilter !== 'ETSI.RFC3161') results.push(await checkOne(bytes, sig, trusted));
+    settleAdditions(bytes, results);
     return results;
   }
   function fromBase64(s) {

@@ -687,6 +687,9 @@ cca.gov.in, fingerprints checked by `sigcheck.test.js`) built in, so there is no
 - The answer, as Adobe gives it but in plain words: green "Signature is valid", amber "Can't confirm who signed",
   red "Changed after signing" or "Signature is not valid". The worst signature decides the file's answer.
 - "Show the signed version" cuts the file back to the end of the signed range: what the signer actually signed.
+- Forgeries it must refuse, each with its own test file: a certificate issued by someone who is not an authority
+  (`rogue.pdf`), and a signed file changed and then signed again with a self-made certificate (`resigned.pdf`). An
+  addition is only fine when a later, valid signature covers the whole file; added checking records (DSS, timestamp) are amber.
 - Not done: asking a CA's OCSP server online (pages may only talk to our own site), so when a file carries no
   record the result says "Not checked whether it was cancelled". Timestamp tokens are not checked separately.
 - Tests: `sigcheck.test.js` (a throwaway test PKI and signed PDFs in `e2e/fixtures/signed/`, remade with

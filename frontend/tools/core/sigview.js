@@ -26,6 +26,8 @@ function headline(result) {
   const name = who(result);
   switch (result.reason_code) {
     case "valid": return ["ok", T("sigValid"), T("sigValidLine", { who: name })];
+    case "validThenSigned": return ["ok", T("sigValid"), T("sigThenSignedLine", { who: name, later: displayName(result.laterBy) })];
+    case "addedRecords": return ["warn", T("sigAdded"), T("sigAddedLine", { who: name })];
     case "untrusted": return ["warn", T("sigUnsure"), T("sigUntrustedLine")];
     case "incomplete": return ["warn", T("sigUnsure"), T("sigIncompleteLine")];
     case "unsupported": return ["warn", T("sigUnsure"), T("sigUnsupportedLine")];
@@ -41,9 +43,9 @@ function headline(result) {
 function summary(results) {
   if (!results.length) return null;
   const order = { bad: 0, warn: 1, ok: 2 };
-  const worst = [...results].sort((a, b) => order[a.verdict] - order[b.verdict])[0];
+  const worst = [...results].reverse().sort((a, b) => order[a.verdict] - order[b.verdict])[0];
   const [verdict, title, line] = headline(worst);
-  if (verdict === "ok") return { verdict, title: results.length > 1 ? T("sigAllValid", { n: results.length }) : title, line: `${who(worst)} · ${T("sigNotChangedShort")}`, worst };
+  if (verdict === "ok") return { verdict, title: results.length > 1 ? T("sigAllValid", { n: results.length }) : title, line: results.some((r) => r.reason_code === "validThenSigned") ? line : `${who(worst)} · ${T("sigNotChangedShort")}`, worst };
   return { verdict, title, line, worst };
 }
 
@@ -52,8 +54,9 @@ function checks(result) {
   const rows = [];
   const row = (verdict, text, small) => { const item = make("div", { className: "sig-check" }, [tick(verdict), make("span", { textContent: text }, small ? [make("small", { textContent: small })] : [])]); rows.push(item); };
   if (c.intact === false) row("bad", T("sigCkChanged"), T("sigCkChangedSmall"));
-  else if (c.wholeFile === false && !c.laterSignature) { row("ok", T("sigCkRealBy", { who: who(result) }), when(result.time)); row("bad", T("sigCkAdded"), T("sigCkChangedSmall")); }
-  else row("ok", T("sigCkIntact"), c.laterSignature ? T("sigCkLaterSigned") : "");
+  else if (c.wholeFile === false && !c.laterSignature) { row("ok", T("sigCkRealBy", { who: who(result) }), when(result.time)); row(c.records ? "warn" : "bad", T("sigCkAdded"), T(c.records ? "sigCkRecords" : "sigCkChangedSmall")); }
+  else if (c.laterSignature) row("ok", T("sigCkLaterSigned"), T("sigCkSeeSigned"));
+  else row("ok", T("sigCkIntact"));
   if (c.signature === false) row("bad", T("sigCkBroken"));
   if (c.trusted === "yes") row("ok", T("sigCkCca"), T("sigCkCcaSmall"));
   else row("warn", T("sigCkNoCca"), T(c.trusted === "no" ? "sigCkSelfMade" : "sigCkMissing"));
@@ -87,7 +90,7 @@ function details(result, { onSigned } = {}) {
     if (result.checks.trusted === "yes") more.append(make("p", { className: "tool-note", textContent: T("sigNoImport") }));
     box.append(more);
   }
-  if (onSigned && result.checks && result.checks.wholeFile === false && !result.checks.laterSignature && result.checks.intact) {
+  if (onSigned && result.checks && result.checks.wholeFile === false && result.checks.intact) {
     const button = make("button", { type: "button", className: "tool-action sig-signed", textContent: T("sigShowSigned") });
     button.addEventListener("click", () => onSigned(result));
     box.append(button);

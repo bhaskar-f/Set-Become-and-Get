@@ -72,3 +72,32 @@ test('A self-made certificate gives "can\'t confirm who signed"', async () => {
 test('A PDF with no signature gives an empty list', async () => {
   assert.deepEqual(await check('unsigned.pdf'), []);
 });
+
+test('A certificate made by someone who may not issue certificates is not trusted, even under a real chain', async () => {
+  const [result] = await check('rogue.pdf');
+  assert.equal(result.checks.signature, true);
+  assert.notEqual(result.checks.trusted, 'yes');
+  assert.equal(result.verdict, 'warn');
+});
+
+test('Changing a signed file and signing it again with a self-made certificate does not keep the first signature valid', async () => {
+  const [first, second] = await check('resigned.pdf');
+  assert.equal(first.reason_code, 'changedAfter');
+  assert.equal(first.verdict, 'bad');
+  assert.equal(second.reason_code, 'untrusted');
+  assert.equal(second.name, 'Second');
+  assert.equal(first.name, 'Test Office');
+});
+
+test('An addition covered by a second valid signature is valid, and says who signed the addition', async () => {
+  const [first, second] = await check('countersigned.pdf');
+  assert.equal(first.reason_code, 'validThenSigned');
+  assert.equal(displayName(first.laterBy), 'District Officer Testpur');
+  assert.equal(second.reason_code, 'valid');
+});
+
+test('Added checking records are amber: never green, and not called a forgery', async () => {
+  const [result] = await check('records.pdf');
+  assert.equal(result.reason_code, 'addedRecords');
+  assert.equal(result.verdict, 'warn');
+});
