@@ -131,8 +131,37 @@ async function load(file, password) {
     say(T("pdfErrUnreadable"));
   }
 }
+/* A signed PDF shows its answer straight away, above the pages: green, amber or red. Tap it for the details. */
+async function showSignatures(bytes) {
+  const host = $("#vwSig");
+  host.replaceChildren();
+  host.hidden = true;
+  const view = window.SetBGetSigView;
+  if (!view) return;
+  const token = state.token;
+  let results;
+  try { results = await view.check(bytes); } catch (error) { console.error("Signatures could not be checked:", error); return; }
+  if (token !== state.token || state.bytes !== bytes || !results.length) return;
+  const bar = view.bar(results);
+  const details = make("div", { className: "vw-sig-details" }, [...results].reverse().map((result) => view.details(result, { onSigned: (one) => showSigned(bytes, one) })));
+  details.hidden = true;
+  bar.addEventListener("click", () => { details.hidden = !details.hidden; bar.setAttribute("aria-expanded", String(!details.hidden)); });
+  host.replaceChildren(bar, details);
+  host.hidden = false;
+}
+// "Show the signed version": the file as it was when it was signed, without what was added after.
+async function showSigned(bytes, result) {
+  const signed = bytes.slice(0, result.signedEnd);
+  state.bytes = signed;
+  state.file = new File([signed], state.file.name.replace(/(\.pdf)?$/i, " (as signed).pdf"), { type: "application/pdf" });
+  $("#vwInfo").textContent = `${state.file.name} · ${kb(signed.length)} KB · ${T("tapToChange")}`;
+  await load(state.file);
+  showSignatures(signed);
+  $("#vwSig").scrollIntoView({ block: "start", behavior: "smooth" });
+}
 dropTarget($("#vwFile").closest("label"), $("#vwFile"), async ([file]) => {
   state.file = file;
+  $("#vwSig").hidden = true;
   say(T("pdfOpening"));
   if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) { say(T("pdfErrNotPdf")); return; }
   state.bytes = new Uint8Array(await file.arrayBuffer());
@@ -142,6 +171,7 @@ dropTarget($("#vwFile").closest("label"), $("#vwFile"), async ([file]) => {
   info.hidden = false;
   $("#vwPassword").value = "";
   await load(file);
+  showSignatures(state.bytes);
 });
 $("#vwPasswordForm").addEventListener("submit", (event) => { event.preventDefault(); load(state.file, $("#vwPassword").value); });
 document.addEventListener("setbget:localechange", () => { if (state.doc) layout(); });
