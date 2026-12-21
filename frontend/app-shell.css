@@ -279,6 +279,9 @@ html.app-shell body:not(#_) .paper-loader-sheets > * { box-shadow: none; transfo
 /* A job takes a few seconds to arrive: show a placeholder card, not an empty page. */
 html.app-shell body:not(#_) #jobDetailRoot:not([hidden]):not(:has(.job-detail-header, .job-detail-error))::before { content: ""; display: block; height: 170px; margin: 8px 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); }
 
+/* The app's own screens, the same way, while their words are on the way. */
+.app-wait { height: 76px; margin: 0 0 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); }
+
 /* ---------- Selectors: no pills ---------- */
 :root { --underline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5Q30 2 60 4T99 3' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); }
 /* Underlined tabs: the app's own (Jobs, All tools, Alerts) and the website's (tool families, sel-tabs, Typing). */

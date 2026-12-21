@@ -564,7 +564,7 @@ function drawScreen() {
   } else if (name === "practice") screen.replaceChildren(...practiceRows());
   else if (name === "today" || name === "alerts" || name === "profile") {
     // These load their words from the network: show a quiet placeholder, and keep it until they arrive.
-    if (shownScreen !== name) screen.replaceChildren(note("…"));
+    if (shownScreen !== name) screen.replaceChildren(...[0, 1, 2].map(() => { const card = make("div", "app-wait"); card.setAttribute("aria-hidden", "true"); return card; }));
     shownScreen = name;
     const run = { today: drawToday, alerts: drawAlerts, profile: drawProfile }[name];
     const turn = ++screenTurn;
