@@ -58,7 +58,8 @@ dropTarget($("#viewerFile").closest("label"), $("#viewerFile"), async ([file]) =
     sheetPicker($("#viewerSheet"), $("#viewerSheetField"), sheets, (index) => { state.sheet = index; state.limit = PAGE; show(); });
     $("#viewerSearch").disabled = false;
     show();
-    $("#viewerSearch").focus();
+    // Not on a touch screen: the keyboard would cover the sheet that was just opened.
+    if (matchMedia("(pointer: fine)").matches) $("#viewerSearch").focus();
   } catch (error) {
     console.error("Excel viewer could not open the file:", error);
     $("#viewerTable").hidden = true;

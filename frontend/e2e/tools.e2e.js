@@ -1645,11 +1645,13 @@ test('Open a file: each file has a cross, another can be added, and removing all
 test('Open a file: the address the Android app uses is read from this page only, from the app itself', async () => {
   const { context, page } = await watchedPage();
   const token = 'a'.repeat(32);
+  let released = 0;
   // Stands in for the app, which answers these addresses itself.
   await page.route(`${base}/__opened/${token}/*`, (route) => {
     const last = route.request().url().split('/').pop();
     if (last === 'index.json') return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ files: [{ name: 'shared.pdf', type: 'application/pdf', size: 10 }] }) });
     if (last === '0') return route.fulfill({ contentType: 'application/pdf', body: canaryPdf().buffer });
+    if (last === 'done') released += 1;
     return route.fulfill({ status: 200, body: '' });
   });
   await page.goto(`${base}/tools/open/#t=${token}`);
@@ -1665,6 +1667,10 @@ test('Open a file: the address the Android app uses is read from this page only,
   assert.doesNotMatch(await page.textContent('#openFiles'), /shared\.pdf/);
   await Promise.all([page.waitForURL(/pdf-viewer/), page.click('#openCards .tool-card[data-slug="pdf-viewer"]')]);
   await page.waitForSelector('#vwPages canvas', { timeout: 20000 });
+  // Back from the tool: the file is still there, so the app's copy was not deleted.
+  await page.goBack();
+  await page.waitForFunction(() => /shared\.pdf|later\.pdf/.test(document.querySelector('#openFiles').textContent));
+  assert.equal(released, 0);
   assert.deepEqual(page.violations, []);
   // A bad address is ignored and says the file could not be read.
   await page.goto(`${base}/tools/open/#t=none`);
