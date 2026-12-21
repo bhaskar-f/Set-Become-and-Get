@@ -348,3 +348,6 @@ html.app-shell.ps-editing .studio:not(#_) .ms { height: calc(74px + env(safe-are
 html.app-shell.ps-editing .studio:not(#_) .sv { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
 html.app-shell.ps-editing .studio-after { display: none; }
 html.app-shell.ps-editing :is(main, .tool-page, .tool-panel) { transform: none !important; animation: none !important; filter: none !important; }
+
+/* "Works offline" under a tool is a line of small print in the app, not a pill. */
+html.app-shell body:not(#_) .tool-offline { padding: 0; border: 0; border-radius: 0; background: none; color: var(--pencil); }

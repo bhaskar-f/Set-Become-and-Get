@@ -53,14 +53,17 @@ public class MainActivity extends BridgeActivity {
             }
         });
         // The first page may have been asked for before the answers above were in place: ask again, from the phone.
-        getBridge().getWebView().loadUrl(getBridge().getAppUrl());
+        // Started with a file: go to the tools page while it is copied, not the home page. The home page sends people who
+        // chose "Work with files" on to the tools by itself, which could replace the file's page on a slow start.
+        boolean again = savedInstanceState != null || (getIntent() != null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0);
+        boolean withFile = !again && !OpenedFiles.urisIn(this, getIntent()).isEmpty();
+        getBridge().getWebView().loadUrl(withFile ? "https://www.setbget.in/tools/" : getBridge().getAppUrl());
         SiteFiles.updateLater(this);
         // Copies of files from an earlier visit are not kept.
         if (savedInstanceState == null) OpenedFiles.clear(this);
         ready = true;
         // When Android closed the app in the background it starts again with its first intent, which was already acted on
         // (a new one comes through onNewIntent). The same goes for a start from the list of recent apps.
-        boolean again = savedInstanceState != null || (getIntent() != null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0);
         if (!again) openIntent(getIntent());
     }
 
