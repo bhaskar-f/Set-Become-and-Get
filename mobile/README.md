@@ -1,6 +1,7 @@
 # Set Become Get app (Android and iPhone)
 
-A Capacitor shell around https://www.setbget.in, so a website release updates the app too.
+A Capacitor app for https://www.setbget.in. On Android the screens are inside the app, so it opens at once
+and works offline; a website release still updates them (see "Screens inside the app").
 App ID: `in.setbget.app`.
 
 - After changing `capacitor.config.json` or `www/`: `npm install` then `npx cap sync`
@@ -27,3 +28,15 @@ runs it as is. On iPhone a web view runs service workers only for "app-bound dom
 in `Info.plist` with `ios.limitsNavigationsToAppBoundDomains`. That list also limits which sites the
 web view may load at all, so every server the site talks to is on it (API, race server, fonts, YouTube);
 a new outside server must be added there too (at most 10).
+
+## Screens inside the app (Android)
+The app build carries the built site (`mobile/scripts/bundle-site.js` copies `frontend/public` into `www/site/`,
+which is not in git; the Android workflow builds the site first). `SiteFiles.java` answers every
+`https://www.setbget.in` request from those files, with the site's headers (the tools pages' Content-Security-Policy
+too). Every tool engine is included (background remover and text reader too: about 70 MB in all), so every tool
+works offline. Only the data server (api.setbget.in) and the reachability probe use the network.
+
+The list of files is `app-manifest.json`, written by `frontend/build.js`: each file with its SHA-256, the pages that
+show `/index.html` (the rewrites in `frontend/vercel.json`) and the headers. After each start the app reads the live
+list, downloads only the files that differ from its own copy, checks each against its SHA-256, and uses them from
+the next start. So an app release is needed only for changes to the Android code itself. iPhone still loads the site.

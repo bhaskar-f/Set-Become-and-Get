@@ -3,7 +3,7 @@ name: Android app
 on:
   workflow_dispatch:
   push:
-    paths: ["mobile/**", ".github/workflows/android-app.yml"]
+    paths: ["mobile/**", ".github/workflows/android-app.yml", "frontend/build.js", "frontend/vercel.json"]
 permissions:
   contents: write
 jobs:
@@ -21,6 +21,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      # The site's screens go inside the app (see mobile/scripts/bundle-site.js). The two addresses are the live
+      # site's public ones (www.setbget.in/api-config.js shows them); the app keeps its copy current by itself.
+      - run: npm ci && node build.js
+        working-directory: frontend
+        env:
+          VERCEL: "1"
+          PUBLIC_API_BASE_URL: https://api.setbget.in/api
+          RACE_SERVER_URL: wss://setbget-race.setbget.workers.dev
+      - run: node scripts/bundle-site.js
       - run: npm ci
       - run: npx cap sync android
       # With the permanent key (see scripts/create-android-signing-key.sh) the app is signed for

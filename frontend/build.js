@@ -245,4 +245,27 @@ function writeOfflineManifest() {
   fs.writeFileSync(path.join(toolsDir, 'offline-manifest.json'), `${JSON.stringify({ build, pages, groups })}\n`);
 }
 writeOfflineManifest();
-Promise.all([writeSitemap(), writeSiteLinks()]).then(() => console.info('Built static Set Become Get frontend with public API origin:', parsed.origin)).catch(error => { console.error(error); process.exitCode = 1; });
+// The list the Android app needs to carry the site inside it (see mobile/android/.../SiteFiles.java): every file with
+// its SHA-256, and the page addresses that are answered by another page (the rewrites in vercel.json). The app
+// compares this list on the live site with its own to download just the files that changed. Every tool engine is in
+// it, so all tools work offline in the app; only the reachability probe is left out (it must reach the network).
+function writeAppManifest() {
+  const crypto = require('node:crypto');
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]));
+  const files = {};
+  for (const file of walk(output).sort()) {
+    const url = `/${path.relative(output, file).split(path.sep).join('/')}`;
+    if (url === '/app-manifest.json' || url === '/connectivity-check.txt' || url.endsWith('.map')) continue;
+    files[url] = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+  }
+  const { rewrites = [], headers: rules = [] } = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
+  const pages = rewrites.filter((rule) => rule.destination === '/index.html').map((rule) => rule.source);
+  // Headers that hold for every request to a path (no "has" condition); the app sets its own Cache-Control.
+  const headers = rules.filter((rule) => !rule.has && !rule.source.includes(':')).map((rule) => ({
+    source: rule.source,
+    headers: Object.fromEntries(rule.headers.filter((header) => header.key.toLowerCase() !== 'cache-control').map((header) => [header.key, header.value])),
+  })).filter((rule) => Object.keys(rule.headers).length);
+  const build = crypto.createHash('sha256').update(JSON.stringify(files)).update(JSON.stringify(pages)).update(JSON.stringify(headers)).digest('hex').slice(0, 16);
+  fs.writeFileSync(path.join(output, 'app-manifest.json'), `${JSON.stringify({ build, pages, headers, files })}\n`);
+}
+Promise.all([writeSitemap(), writeSiteLinks()]).then(writeAppManifest).then(() => console.info('Built static Set Become Get frontend with public API origin:', parsed.origin)).catch(error => { console.error(error); process.exitCode = 1; });
