@@ -506,6 +506,58 @@ test('PDF viewer: pages, zoom and a word search that marks the word', async () =
   await context.close();
 });
 
+test('Check signature and the PDF viewer: a signed PDF shows its answer in plain words, a changed one is red with the signed version one tap away', async () => {
+  const { context, page } = await watchedPage();
+  const signed = (name) => ({ name: `${name}.pdf`, mimeType: 'application/pdf', buffer: fs.readFileSync(path.join(__dirname, 'fixtures', 'signed', `${name}.pdf`)) });
+  await page.goto(`${base}/tools/check-signature/`);
+  // The test signer's root is not one of India's, so its signature cannot be confirmed: amber, not green.
+  await upload(page, '#sigFile', [signed('good')]);
+  await page.waitForSelector('#sigList .sig-card');
+  assert.equal(await page.getAttribute('#sigList .sig-card', 'class'), 'sig-card is-warn');
+  assert.match(await page.textContent('#sigList .sig-verdict b'), /Can't confirm who signed/);
+  assert.match(await page.textContent('#sigList .sig-who'), /Block Development Officer Testpur 1/);
+  assert.match(await page.textContent('#sigList .sig-checks'), /Not changed since it was signed/);
+  assert.match(await page.textContent('#sigInfo'), /1 signature/);
+  // One changed byte: red.
+  await upload(page, '#sigFile', [signed('changed')]);
+  await page.waitForFunction(() => document.querySelector('#sigList .sig-card')?.classList.contains('is-bad'));
+  assert.match(await page.textContent('#sigList .sig-verdict b'), /Changed after signing/);
+  // Added to after signing: red, and the file as it was signed can be saved.
+  await upload(page, '#sigFile', [signed('added')]);
+  await page.waitForSelector('#sigList .sig-signed');
+  await page.click('#sigList .sig-signed');
+  const original = await downloaded(page, '#sigDownload');
+  assert.equal(original.name, 'added-as-signed.pdf');
+  assert.deepEqual([...original.bytes], [...fs.readFileSync(path.join(__dirname, 'fixtures', 'signed', 'good.pdf'))].slice(0, original.bytes.length));
+  // No signature.
+  await upload(page, '#sigFile', [signed('unsigned')]);
+  await page.waitForFunction(() => /no digital signature/.test(document.querySelector('#sigStatus').textContent));
+  assert.equal(await page.locator('#sigList .sig-card').count(), 0);
+  // In Hindi.
+  await page.evaluate(() => window.SetBGetPageI18n.setLocale('hi'));
+  await upload(page, '#sigFile', [signed('changed')]);
+  await page.waitForFunction(() => /साइन के बाद बदला गया/.test(document.querySelector('#sigList .sig-verdict b')?.textContent || ''));
+  await page.evaluate(() => window.SetBGetPageI18n.setLocale('en'));
+  // The viewer: the answer sits above the pages, and opens to the details.
+  await page.goto(`${base}/tools/pdf-viewer/`);
+  await upload(page, '#vwFile', [signed('added')]);
+  await page.waitForSelector('#vwSig .sig-bar.is-bad');
+  assert.match(await page.textContent('#vwSig .sig-bar'), /Changed after signing/);
+  assert.equal(await page.isVisible('#vwSig .vw-sig-details'), false);
+  await page.click('#vwSig .sig-bar');
+  await page.waitForSelector('#vwSig .vw-sig-details .sig-signed');
+  await page.click('#vwSig .sig-signed');
+  await page.waitForSelector('#vwSig .sig-bar.is-warn');
+  assert.match(await page.textContent('#vwInfo'), /added \(as signed\)\.pdf/);
+  // An unsigned PDF shows no bar.
+  await upload(page, '#vwFile', [signed('unsigned')]);
+  await page.waitForFunction(() => /^unsigned\.pdf/.test(document.querySelector('#vwInfo').textContent) && document.querySelector('#vwPages .vw-page canvas'));
+  await page.waitForTimeout(300);
+  assert.equal(await page.isVisible('#vwSig'), false);
+  clean(page);
+  await context.close();
+});
+
 test('unlock and protect PDF: a locked PDF opens with its password, and a protected one needs it', async () => {
   const { context, page } = await watchedPage();
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');

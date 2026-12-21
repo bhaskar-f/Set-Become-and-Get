@@ -11,7 +11,7 @@ const ACCEPT = {
   "sign-pdf": "application/pdf", "fill-pdf": "application/pdf", "split-pdf": "application/pdf", "organize-pdf": "application/pdf",
   "merge-pdf": "application/pdf,image/jpeg,image/png,image/webp", "pdf-to-jpg": "application/pdf", "pdf-to-word": "application/pdf", "pdf-to-excel": "application/pdf",
   "redact-pdf": "application/pdf", "protect-pdf": "application/pdf", "unlock-pdf": "application/pdf", "crop-pdf": "application/pdf",
-  "pdf-images": "application/pdf", "pdf-info": "application/pdf", "repair-pdf": "application/pdf,.pdf", "compare-pdf": "application/pdf",
+  "pdf-images": "application/pdf", "pdf-info": "application/pdf", "check-signature": "application/pdf", "repair-pdf": "application/pdf,.pdf", "compare-pdf": "application/pdf",
   "ocr": "application/pdf,image/*", "file-checker": "image/jpeg,image/png,image/webp,application/pdf",
   "word-viewer": ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "word-editor": ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -38,7 +38,7 @@ const ORDER = ["pdf-viewer", "edit-pdf-text", "edit-pdf", "word-viewer", "word-e
   "resize-image", "convert-image", "image-to-pdf", "sign-pdf", "fill-pdf", "split-pdf", "merge-pdf", "organize-pdf", "pdf-to-jpg", "pdf-to-word", "pdf-to-excel",
   "word-to-pdf", "word-to-text", "excel-to-pdf", "excel-csv", "ocr", "photo-background", "edit-image", "set-dpi", "photo-name-date", "passport-sheet",
   "image-watermark", "face-blur", "photo-upscale", "photo-details", "qr-code", "scan-document", "redact-pdf", "protect-pdf", "unlock-pdf", "crop-pdf",
-  "pdf-images", "pdf-info", "repair-pdf", "compare-pdf", "file-checker", "photo-collage", "merge-excel"];
+  "pdf-images", "pdf-info", "check-signature", "repair-pdf", "compare-pdf", "file-checker", "photo-collage", "merge-excel"];
 const SHOWN = 6;
 
 function toolsFor(files) {
