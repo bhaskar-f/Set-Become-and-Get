@@ -90,3 +90,11 @@ test('found words become units; on a tilted page a line keeps its tilt and is co
   const [a, b] = tilted.lines[0].quad, slope = (b[1] - a[1]) / (b[0] - a[0]);
   assert.ok(slope > 0.03 && slope < 0.07, `${slope}`);
 });
+
+test('a ruled line is not words, and two columns in one row are two things to change', () => {
+  const word = (text, x0, y0, x1, y1) => ({ text, x0, y0, x1, y1 });
+  const row = [word('Reading', 100, 100, 220, 130), word('practice', 235, 100, 360, 130), word('1', 700, 100, 712, 130), word('hour', 725, 100, 790, 130)];
+  const units = B.wordUnits({ lines: [word('Reading practice 1 hour', 100, 100, 790, 130), word('a —', 100, 200, 900, 212)], words: [...row, word('a', 100, 200, 900, 212)] }, 1000, 800);
+  assert.deepEqual(units.lines.map((unit) => unit.text), ['Reading practice', '1 hour']);
+  assert.deepEqual(units.words.map((unit) => unit.text), ['Reading', 'practice', '1', 'hour']);
+});

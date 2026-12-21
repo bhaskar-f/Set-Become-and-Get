@@ -206,7 +206,9 @@
       // On a tilted page a line is covered word by word, so its box does not reach into the lines around it.
       return groups.map((group) => unit(groups.length > 1 ? group.map((word) => word.text).join(" ") : line.text, group, tilt ? group.map(box) : [[Math.min(...group.map((p) => p.x0)), Math.min(...group.map((p) => p.y0)), Math.max(...group.map((p) => p.x1)), Math.max(...group.map((p) => p.y1))]]));
     });
-    return { lines: found, words: lines.flatMap(({ words }) => words.filter((word) => real(word.text)).map((word) => unit(word.text, [word], [box(word)]))) };
+    // A ruled line is sometimes read as a letter or two: a box far too wide for its letters is not writing.
+    const fits = ({ text, quad: [p, q, , t] }) => Math.hypot(q[0] - p[0], q[1] - p[1]) <= Math.hypot(t[0] - p[0], t[1] - p[1]) * Math.max(2, text.length) * 1.8;
+    return { lines: found.filter(fits), words: lines.flatMap(({ words }) => words.filter((word) => real(word.text)).map((word) => unit(word.text, [word], [box(word)]))).filter(fits) };
   }
 
   /* ---------- One retouching stroke, applied to the picture ---------- */
