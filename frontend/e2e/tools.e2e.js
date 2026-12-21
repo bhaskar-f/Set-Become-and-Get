@@ -1622,6 +1622,26 @@ test('Open a file: two pictures offer the tools that take several; a file no too
   await context.close();
 });
 
+test('Open a file: each file has a cross, another can be added, and removing all starts again', async () => {
+  const { context, page } = await watchedPage();
+  await page.goto(`${base}/tools/open/`);
+  const png = await canaryPng(page, 200, 200);
+  await upload(page, '#openFile', [png]);
+  await page.waitForSelector('#openCards .tool-card[data-slug="photo-resize"]');
+  await upload(page, '#openAddFile', [{ ...png, name: 'two.png' }]);
+  await page.waitForFunction(() => document.querySelectorAll('#openFiles li').length === 2);
+  assert.equal(await page.locator('#openCards .tool-card[data-slug="photo-resize"]').count(), 0);
+  await page.locator('#openFiles .open-remove').first().click();
+  assert.equal(await page.locator('#openFiles li').count(), 1);
+  assert.match(await page.textContent('#openFiles'), /two\.png/);
+  await page.waitForSelector('#openCards .tool-card[data-slug="photo-resize"]');
+  await page.locator('#openFiles .open-remove').click();
+  assert.equal(await page.isVisible('#openSuggest'), false);
+  assert.match(await page.textContent('#openStatus'), /No file chosen/);
+  assert.deepEqual(page.violations, []);
+  await context.close();
+});
+
 test('Open a file: the address the Android app uses is read from this page only, from the app itself', async () => {
   const { context, page } = await watchedPage();
   const token = 'a'.repeat(32);
