@@ -112,5 +112,7 @@ dropTarget($("#openDrop"), $("#openFile"), (files) => {
 });
 if (base) readNative();
 else if (token === "none") say("openFailed");
+// Another file opened with the app while this page is showing: only the part after # is new, so the page is loaded again for it.
+window.addEventListener("hashchange", () => { if (/^#t=/.test(location.hash)) location.reload(); });
 document.addEventListener("setbget:localechange", () => { if (chosen.length) show(chosen); });
 })();

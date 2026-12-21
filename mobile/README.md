@@ -39,4 +39,5 @@ works offline. Only the data server (api.setbget.in) and the reachability probe 
 The list of files is `app-manifest.json`, written by `frontend/build.js`: each file with its SHA-256, the pages that
 show `/index.html` (the rewrites in `frontend/vercel.json`) and the headers. After each start the app reads the live
 list, downloads only the files that differ from its own copy, checks each against its SHA-256, and uses them from
-the next start. So an app release is needed only for changes to the Android code itself. iPhone still loads the site.
+the next start. On a weak network it tries again a few times and keeps the files that arrived, so an update is finished
+in steps; an app left open looks again once an hour. So an app release is needed only for changes to the Android code itself. iPhone still loads the site.

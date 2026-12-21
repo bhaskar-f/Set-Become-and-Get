@@ -1624,6 +1624,14 @@ test('Open a file: the address the Android app uses is read from this page only,
   await page.goto(`${base}/tools/open/#t=${token}`);
   await page.waitForSelector('#openCards .tool-card');
   assert.match(await page.textContent('#openFiles'), /shared\.pdf/);
+  // A second file opened with the app while this one is showing takes its place.
+  const second = 'b'.repeat(32);
+  await page.route(`${base}/__opened/${second}/*`, (route) => (route.request().url().endsWith('index.json')
+    ? route.fulfill({ contentType: 'application/json', body: JSON.stringify({ files: [{ name: 'later.pdf', type: 'application/pdf', size: 10 }] }) })
+    : route.fulfill({ contentType: 'application/pdf', body: canaryPdf().buffer })));
+  await page.goto(`${base}/tools/open/#t=${second}`);
+  await page.waitForFunction(() => /later\.pdf/.test(document.querySelector('#openFiles').textContent));
+  assert.doesNotMatch(await page.textContent('#openFiles'), /shared\.pdf/);
   await Promise.all([page.waitForURL(/pdf-viewer/), page.click('#openCards .tool-card[data-slug="pdf-viewer"]')]);
   await page.waitForSelector('#vwPages canvas', { timeout: 20000 });
   assert.deepEqual(page.violations, []);
