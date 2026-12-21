@@ -114,7 +114,7 @@ for (const name of ['tesseract-core-lstm.wasm.js', 'tesseract-core-simd-lstm.was
   fs.copyFileSync(path.join(root, 'node_modules', 'tesseract.js-core', name), path.join(output, 'tools', 'lib', 'ocr', name));
 fs.copyFileSync(path.join(root, 'node_modules', 'tesseract.js-core', 'LICENSE'), path.join(output, 'tools', 'lib', 'ocr', 'LICENSE-tesseract-core.txt'));
 for (const lang of ['eng', 'hin', 'ben'])
-  fs.copyFileSync(path.join(root, 'node_modules', '@tesseract.js-data', lang, '4.0.0_best_int', `${lang}.traineddata.gz`), path.join(output, 'tools', 'lib', 'ocr', 'lang', `${lang}.traineddata.gz`));
+  fs.copyFileSync(path.join(root, 'node_modules', '@tesseract.js-data', lang, '4.0.0_best_int', `${lang}.traineddata.gz`), path.join(output, 'tools', 'lib', 'ocr', 'lang', `${lang}.traineddata`));
 // Background removal for "Photo background": MODNet portrait matting (Apache-2.0, unmodified ONNX export of
 // https://huggingface.co/Xenova/modnet, via @dloizides/background-removal) run with onnxruntime-web (MIT). Fetched only on that page.
 fs.mkdirSync(path.join(output, 'tools', 'lib', 'bg'), { recursive: true });
@@ -229,7 +229,7 @@ function writeOfflineManifest() {
   const toolsDir = path.join(output, 'tools');
   const all = walk(toolsDir);
   const under = (file, folder) => toUrl(file).startsWith(`/tools/${folder}/`);
-  const ocrLang = (file, lang) => toUrl(file).endsWith(`/lang/${lang}.traineddata.gz`);
+  const ocrLang = (file, lang) => toUrl(file).endsWith(`/lang/${lang}.traineddata`);
   const pages = all.filter((file) => path.basename(file) === 'index.html').map((file) => toUrl(file).replace(/index\.html$/, ''));
   const core = [...all.filter((file) => !under(file, 'lib/ocr') && !under(file, 'lib/bg') && path.basename(file) !== 'index.html' && path.basename(file) !== 'offline-manifest.json'), ...walk(path.join(output, 'fonts'))].map(entry);
   const ocr = all.filter((file) => under(file, 'lib/ocr') && !toUrl(file).includes('/lang/')).concat(all.filter((file) => ocrLang(file, 'eng'))).map(entry);

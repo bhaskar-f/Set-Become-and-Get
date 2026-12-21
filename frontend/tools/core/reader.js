@@ -33,9 +33,14 @@ function shape(data) {
 async function open(lang, { onProgress = () => {}, guard = (promise) => promise } = {}) {
   const Tesseract = await guard(load());
   let progress = onProgress;
-  const worker = await guard(Tesseract.createWorker(lang, 1, {
-    workerPath: "/tools/lib/ocr/worker.min.js", corePath: "/tools/lib/ocr", langPath: "/tools/lib/ocr/lang", workerBlobURL: false,
-    logger: (message) => { if (message.status === "recognizing text") progress(Math.round(message.progress * 100)); },
+  // createWorker never settles when a language file is missing; it only tells errorHandler. The files are gzipped but
+  // not named .gz (the reader looks at the bytes): Android unpacks and renames .gz files when an app is built.
+  const worker = await guard(new Promise((resolve, reject) => {
+    Tesseract.createWorker(lang, 1, {
+      workerPath: "/tools/lib/ocr/worker.min.js", corePath: "/tools/lib/ocr", langPath: "/tools/lib/ocr/lang", gzip: false, workerBlobURL: false,
+      logger: (message) => { if (message.status === "recognizing text") progress(Math.round(message.progress * 100)); },
+      errorHandler: (error) => { console.error("The scan reader failed:", error); reject(Object.assign(new Error("load"), { code: "ocrLoad" })); },
+    }).then(resolve, reject);
   }));
   return {
     setProgress(fn) { progress = fn; },

@@ -930,6 +930,17 @@ test('Excel to PDF: the sheet becomes a printable PDF', async () => {
   await context.close();
 });
 
+test('OCR: when a language file is missing it says so, and does not wait for ever', async () => {
+  const { context, page } = await watchedPage();
+  await context.route('**/lang/*.traineddata*', (route) => route.fulfill({ status: 404, body: '' }));
+  await page.goto(`${base}/tools/ocr/`);
+  await upload(page, '#ocFile', [await canaryPng(page, 200, 200)]);
+  await page.waitForFunction(() => !document.querySelector('#ocRun').disabled);
+  await page.click('#ocRun');
+  await page.waitForFunction(() => /could not be loaded/.test(document.body.textContent), null, { timeout: 20000 });
+  await context.close();
+});
+
 test('OCR: a photo of printed words becomes text and a searchable PDF, all on this device', async () => {
   const { context, page } = await watchedPage();
   await page.goto(`${base}/tools/ocr/`);
@@ -1099,7 +1110,7 @@ test('use offline: saving every tool once lets a tool never opened before work w
   await page.fill('#qrText', 'https://example.org/offline');
   await page.waitForSelector('#qrPng:not([hidden])', { timeout: 15000 });
   // The reading engines were not chosen, so their files were not saved.
-  assert.equal(await page.evaluate(async () => !!(await caches.match('/tools/lib/ocr/lang/eng.traineddata.gz'))), false);
+  assert.equal(await page.evaluate(async () => !!(await caches.match('/tools/lib/ocr/lang/eng.traineddata'))), false);
   assert.equal(await page.evaluate(async () => !!(await caches.match('/tools/workers/pdf.worker.js'))), true);
   await context.close();
 });
