@@ -4,6 +4,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.WebResourceRequest;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import androidx.activity.OnBackPressedCallback;
@@ -12,9 +14,15 @@ import com.getcapacitor.BridgeWebViewClient;
 import java.util.List;
 
 public class MainActivity extends BridgeActivity {
+    // Capacitor hands over the starting intent while it starts up; it is acted on at the end of onCreate instead,
+    // after the first page is asked for, so a link or file is not replaced by the home page.
+    private boolean ready;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SaveFilePlugin.class);
+        // The site's screens are inside the app (SiteFiles); read their list before the first page asks for one.
+        SiteFiles.init(getApplicationContext());
         super.onCreate(savedInstanceState);
         // The phone's Back button goes to the previous page, and leaves the app only from the first one.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -28,23 +36,40 @@ public class MainActivity extends BridgeActivity {
         getBridge().setWebViewClient(new BridgeWebViewClient(getBridge()) {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                Uri url = request.getUrl();
-                if ("GET".equals(request.getMethod()) && "https".equals(url.getScheme()) && OpenedFiles.HOST.equals(url.getHost())) {
-                    WebResourceResponse mine = OpenedFiles.answer(getApplicationContext(), url.getPath());
-                    if (mine != null) return mine;
-                }
-                return super.shouldInterceptRequest(view, request);
+                WebResourceResponse mine = fromPhone(request);
+                return mine != null ? mine : super.shouldInterceptRequest(view, request);
             }
         });
+        // The site's offline helper (service worker) asks for files too: it gets the same answers.
+        ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) {
+                WebResourceResponse mine = fromPhone(request);
+                return mine != null ? mine : getBridge().getLocalServer().shouldInterceptRequest(request);
+            }
+        });
+        // The first page may have been asked for before the answers above were in place: ask again, from the phone.
+        getBridge().getWebView().loadUrl(getBridge().getAppUrl());
+        SiteFiles.updateLater(this);
         // Copies of files from an earlier visit are not kept.
         if (savedInstanceState == null) OpenedFiles.clear(this);
+        ready = true;
         openIntent(getIntent());
+    }
+
+    // Opened files, and the site's own screens, are answered on the phone; anything else goes to the network.
+    private WebResourceResponse fromPhone(WebResourceRequest request) {
+        Uri url = request.getUrl();
+        if (!"GET".equals(request.getMethod()) || !"https".equals(url.getScheme()) || !SiteFiles.HOST.equals(url.getHost())) return null;
+        String path = url.getPath();
+        if (path != null && path.startsWith(OpenedFiles.PREFIX)) return OpenedFiles.answer(getApplicationContext(), path);
+        return SiteFiles.answer(getApplicationContext(), path);
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        openIntent(intent);
+        if (ready) openIntent(intent);
     }
 
     private void openIntent(Intent intent) {

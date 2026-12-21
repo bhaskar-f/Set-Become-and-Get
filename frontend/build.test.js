@@ -126,3 +126,22 @@ test('the race engine revs with typing speed and falls when it stops', () => {
   assert.equal(rev(every(50), 10000), 1);
   assert.equal(rev(every(100), 13000), 0, 'quiet again after a pause');
 });
+
+test('The app gets a list of the site files with their SHA-256, its pages and headers, without the large engines', () => {
+  const built = build({ ...process.env, VERCEL: '', PUBLIC_API_BASE_URL: 'http://localhost:3000/api' });
+  assert.equal(built.status, 0, built.stderr);
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public', 'app-manifest.json'), 'utf8'));
+  assert.match(manifest.build, /^[a-f0-9]{16}$/);
+  const crypto = require('node:crypto');
+  for (const url of ['/index.html', '/app-shell.js', '/tools/index.html', '/tools/compress-pdf/index.html', '/tools/open/index.html', '/fonts/anek-latin.woff2'].filter((url) => fs.existsSync(path.join(root, 'public', url))))
+    assert.equal(manifest.files[url], crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'public', url))).digest('hex'), url);
+  assert.ok(manifest.files['/index.html'] && manifest.files['/tools/open/index.html']);
+  for (const url of Object.keys(manifest.files)) {
+    assert.ok(fs.existsSync(path.join(root, 'public', url)), `${url} is listed but not built`);
+    assert.doesNotMatch(url, /^\/tools\/lib\/(bg|ocr)\/|^\/connectivity-check\.txt$|^\/app-manifest\.json$/);
+  }
+  assert.ok(manifest.pages.includes('/jobs/:id') && manifest.pages.includes('/services/:path*'));
+  const tools = manifest.headers.find((rule) => rule.source === '/tools(.*)');
+  assert.match(tools.headers['Content-Security-Policy'], /default-src 'self'/);
+  assert.ok(manifest.headers.every((rule) => !Object.keys(rule.headers).some((key) => key.toLowerCase() === 'cache-control')));
+});
