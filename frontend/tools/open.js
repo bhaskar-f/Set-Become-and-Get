@@ -76,6 +76,7 @@ function row(file, index) {
 }
 // The last file was removed: the page is as before one was chosen.
 function empty() {
+  releaseNative();
   document.body.classList.remove("has-file");
   $("#openResult").hidden = startsHidden;
   $("#openFiles").hidden = addLabel.hidden = $("#openSuggest").hidden = true;
@@ -107,7 +108,8 @@ document.addEventListener("click", async (event) => {
   if (!card || !chosen.length || !card.closest("#openSuggest")) return;
   event.preventDefault();
   try { await handOffFiles(chosen); } catch (error) { console.error("Could not keep the file for the next page:", error); }
-  releaseNative();
+  // The app's copy is kept: Back from the tool shows this page with the file again. It is deleted at the next
+  // hand-over or start of the app.
   location.href = `${card.getAttribute("href")}?opened=1`;
 });
 
