@@ -657,6 +657,59 @@ test('Photo editor: text, its font, size, colour, spacing and outline; moving, s
   assert.equal(await page.locator('#psStudio').getAttribute('data-tool'), 'text');
   await done(page);
 });
+test('Photo editor: the words on a photo are read, changed in place in the look of the photo, removed and put back', async () => {
+  const page = await openStudio('plain');
+  // A photo of a study plan on slightly shaded, slightly turned paper.
+  const base64 = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 1000, height: 700 }), c = canvas.getContext('2d'), g = c.createLinearGradient(0, 0, 1000, 700);
+    g.addColorStop(0, '#f6f1e4'); g.addColorStop(1, '#d8cfbc'); c.fillStyle = g; c.fillRect(0, 0, 1000, 700);
+    c.translate(500, 350); c.rotate(-0.025); c.translate(-500, -350);
+    c.fillStyle = '#26304a'; c.font = '40px Georgia, serif';
+    ['Weekend study plan', 'Morning: Percentages', 'Evening: Mock test three', 'Night: Revise English'].forEach((line, i) => c.fillText(line, 90, 150 + i * 120));
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await page.setInputFiles('#psFile', { name: 'plan.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64') });
+  await page.waitForFunction(() => window.SetBGetStudioState.W === 1000); await settle(page);
+  await tool(page, 'words');
+  await page.waitForFunction(() => window.SetBGetStudioState.words.found, null, { timeout: 60000 }); await settle(page);
+  const units = await studio(page, s => s.words.found.lines.map(u => ({ text: u.text, at: [(u.quad[0][0] + u.quad[2][0]) / 2 / s.W, (u.quad[0][1] + u.quad[2][1]) / 2 / s.H], slope: (u.quad[1][1] - u.quad[0][1]) / (u.quad[1][0] - u.quad[0][0]) })));
+  assert.equal(units.length, 4, JSON.stringify(units));
+  const evening = units.find(u => /Mock test/.test(u.text));
+  assert.ok(Math.abs(evening.slope + 0.025) < 0.012, `the tilt of the page: ${evening.slope}`);
+  await tapAt(page, evening.at);
+  assert.equal(await page.inputValue('#psWordsInput'), evening.text);
+  await page.locator('#psWordsInput').fill(''); await page.locator('#psWordsInput').pressSequentially('Evening: Mock test four'); await settle(page);
+  assert.equal(await page.inputValue('#psWordsInput'), 'Evening: Mock test four', 'typing goes on while the panel changes');
+  const layer = () => studio(page, s => { const l = s.doc.layers.find(i => i.words); return l && { ...l, W: s.W, patches: s.doc.retouch.length }; });
+  const made = await layer();
+  assert.equal(made.text, 'Evening: Mock test four'); assert.equal(made.patches, 1);
+  assert.ok(made.size * made.W > 32 && made.size * made.W < 48, `about 40 px: ${made.size * made.W}`);
+  const ink = [1, 3, 5].map(i => parseInt(made.color.slice(i, i + 2), 16)); assert.ok(like(ink, [0x26, 0x30, 0x4a], 14), made.color);
+  // Every look, and Undo steps inside the tool.
+  await act(page, 'wordsTab', 'size'); await slide(page, 'wordSize', 50); assert.equal((await layer()).size, 0.05);
+  await act(page, 'wordsTab', 'colour'); await act(page, 'wordsColor', '#bd3a20'); await act(page, 'wordsInk'); assert.equal((await layer()).color, made.color);
+  await act(page, 'wordsTab', 'font'); await act(page, 'wordsFont', 'Courier New'); await page.waitForFunction(() => window.SetBGetStudioState.doc.layers.find(l => l.words).font === 'Courier New');
+  await act(page, 'wordsBold'); assert.equal((await layer()).bold, true);
+  await act(page, 'wordsTab', 'font'); await slide(page, 'blendIn', 50); assert.equal((await layer()).opacity, 0.8);
+  // Put back: the photo's own words again, and they can be tapped again. Then remove them: only paper is left.
+  await act(page, 'wordsBack'); assert.equal(await layer(), undefined); assert.equal(await studio(page, s => s.doc.retouch.length), 0);
+  await tapAt(page, evening.at); await page.locator('#psWordsInput').fill(''); await settle(page);
+  const dark = () => page.evaluate(([x, y]) => { const c = document.querySelector('#psView'), w = Math.round(c.width * 0.3), h = Math.round(c.height * 0.05), d = c.getContext('2d').getImageData(Math.round(c.width * x - w / 2), Math.round(c.height * y - h / 2), w, h).data; let low = 255; for (let i = 0; i < d.length; i += 4) low = Math.min(low, d[i]); return low; }, evening.at);
+  assert.ok(await dark() > 190, `paper only: ${await dark()}`);
+  await apply(page);
+  assert.equal(await layer(), undefined, 'no empty text is left behind');
+  assert.equal(await studio(page, s => s.doc.retouch.length), 1);
+  await page.locator('#psUndo').click(); await settle(page);
+  assert.ok(await dark() < 110, 'one Undo brings the words back');
+  // Single words.
+  await tool(page, 'words'); await act(page, 'wordsMode', 'words');
+  const word = await studio(page, s => { const u = s.words.found.words.find(i => /English/.test(i.text)); return [(u.quad[0][0] + u.quad[2][0]) / 2 / s.W, (u.quad[0][1] + u.quad[2][1]) / 2 / s.H]; });
+  await tapAt(page, word); assert.match(await page.inputValue('#psWordsInput'), /English/);
+  await page.locator('#psWordsInput').fill('Maths'); await settle(page); await apply(page);
+  assert.equal((await layer()).text, 'Maths');
+  await done(page);
+});
+
 test('Photo editor: drawing with each brush, the eraser, shapes, a signature, a photo and a colour fill', async () => {
   const page = await openStudio('plain');
   await tool(page, 'draw');

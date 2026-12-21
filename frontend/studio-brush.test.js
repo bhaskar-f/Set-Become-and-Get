@@ -73,3 +73,20 @@ test('covering words fills the box from the paper above and below, keeps the lig
   B.retouch(again, W, H, { kind: 'patch', points: [[18, 18], [32, 22]], r: 1 });
   assert.ok(again[(20 * W + 25) * 4] > 200);
 });
+
+test('light words on a dark picture: the ink is the light part', () => {
+  assert.equal(B.inkOf(picture((x, y) => ((x + y) % 5 === 0 ? [250, 250, 240] : [20, 30, 40])), W, H, [5, 5, 50, 30]), '#fafaf0');
+});
+
+test('found words become units; on a tilted page a line keeps its tilt and is covered word by word', () => {
+  const word = (text, x0, y0, x1, y1) => ({ text, x0, y0, x1, y1 });
+  const flat = B.wordUnits({ lines: [word('Goal: 90 marks', 100, 50, 400, 80)], words: [word('Goal:', 100, 50, 180, 80), word('90', 200, 50, 240, 80), word('marks', 260, 50, 400, 80)] }, 1000, 800);
+  assert.deepEqual(flat.lines[0].boxes, [[100, 50, 400, 80]]);
+  assert.deepEqual(flat.lines[0].quad, [[100, 50], [400, 50], [400, 80], [100, 80]]);
+  assert.deepEqual(flat.words.map((unit) => unit.text), ['Goal:', '90', 'marks']);
+  // 5 in 100 downwards to the right.
+  const tilted = B.wordUnits({ lines: [word('Goal: 90 marks', 100, 50, 400, 95)], words: [word('Goal:', 100, 50, 180, 84), word('90', 200, 55, 240, 87), word('marks', 260, 58, 400, 95)] }, 1000, 800);
+  assert.equal(tilted.lines[0].boxes.length, 3);
+  const [a, b] = tilted.lines[0].quad, slope = (b[1] - a[1]) / (b[0] - a[0]);
+  assert.ok(slope > 0.03 && slope < 0.07, `${slope}`);
+});

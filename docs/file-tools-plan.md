@@ -694,3 +694,16 @@ cca.gov.in, fingerprints checked by `sigcheck.test.js`) built in, so there is no
   record the result says "Not checked whether it was cancelled". Timestamp tokens are not checked separately.
 - Tests: `sigcheck.test.js` (a throwaway test PKI and signed PDFs in `e2e/fixtures/signed/`, remade with
   `node make-signed.js`) and a browser test for the tool and the viewer bar.
+
+## Words in the photo editor (built, tool `words` in `photo-studio`; `patch`, `inkOf` and `wordUnits` in `tools/core/studio-brush.js`)
+
+Tap Words and the photo is read on the device (the same reader as OCR: English, Hindi, Bengali). Every line, or every
+single word, gets a box. Tap one, type, and the new words stand in its place in the look of the photo.
+
+- The old words are covered by a retouch step of kind `patch`: each column goes smoothly from the paper above to the paper
+  below, with a little of the paper's grain. On a tilted page a line is covered word by word.
+- The new words are a normal text layer with `words: { cover, ink }`. Size, tilt, letter spacing and font (Noto Sans,
+  Georgia or Courier New by measured width) come from the found words; the colour is the ink's. "Put back" removes both.
+- An empty line removes the words and keeps the paper. All of one visit to the tool is one Undo step.
+- The picture is read as it is turned and mirrored now, so a sideways photo is turned first and then read.
+- Limits: a busy background (a pattern or a picture behind the words) is smoothed over, not rebuilt; handwriting is not read.
