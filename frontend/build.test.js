@@ -127,7 +127,7 @@ test('the race engine revs with typing speed and falls when it stops', () => {
   assert.equal(rev(every(100), 13000), 0, 'quiet again after a pause');
 });
 
-test('The app gets a list of the site files with their SHA-256, its pages and headers, without the large engines', () => {
+test('The app gets a list of the site files with their SHA-256, its pages and headers, engines included', () => {
   const built = build({ ...process.env, VERCEL: '', PUBLIC_API_BASE_URL: 'http://localhost:3000/api' });
   assert.equal(built.status, 0, built.stderr);
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public', 'app-manifest.json'), 'utf8'));
@@ -138,8 +138,10 @@ test('The app gets a list of the site files with their SHA-256, its pages and he
   assert.ok(manifest.files['/index.html'] && manifest.files['/tools/open/index.html']);
   for (const url of Object.keys(manifest.files)) {
     assert.ok(fs.existsSync(path.join(root, 'public', url)), `${url} is listed but not built`);
-    assert.doesNotMatch(url, /^\/tools\/lib\/(bg|ocr)\/|^\/connectivity-check\.txt$|^\/app-manifest\.json$/);
+    assert.doesNotMatch(url, /^\/connectivity-check\.txt$|^\/app-manifest\.json$/);
   }
+  for (const engine of ['/tools/lib/bg/modnet.onnx', '/tools/lib/ocr/tesseract.min.js', '/tools/lib/ocr/lang/hin.traineddata.gz'])
+    assert.ok(manifest.files[engine], `${engine} must be inside the app`);
   assert.ok(manifest.pages.includes('/jobs/:id') && manifest.pages.includes('/services/:path*'));
   const tools = manifest.headers.find((rule) => rule.source === '/tools(.*)');
   assert.match(tools.headers['Content-Security-Policy'], /default-src 'self'/);

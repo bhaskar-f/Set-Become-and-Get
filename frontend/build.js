@@ -247,15 +247,15 @@ function writeOfflineManifest() {
 writeOfflineManifest();
 // The list the Android app needs to carry the site inside it (see mobile/android/.../SiteFiles.java): every file with
 // its SHA-256, and the page addresses that are answered by another page (the rewrites in vercel.json). The app
-// compares this list on the live site with its own to download just the files that changed. The large optional
-// engines (reading scans, photo background) and the reachability probe are left out: they always come from the network.
+// compares this list on the live site with its own to download just the files that changed. Every tool engine is in
+// it, so all tools work offline in the app; only the reachability probe is left out (it must reach the network).
 function writeAppManifest() {
   const crypto = require('node:crypto');
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]));
   const files = {};
   for (const file of walk(output).sort()) {
     const url = `/${path.relative(output, file).split(path.sep).join('/')}`;
-    if (url === '/app-manifest.json' || url === '/connectivity-check.txt' || url.startsWith('/tools/lib/bg/') || url.startsWith('/tools/lib/ocr/') || url.endsWith('.map')) continue;
+    if (url === '/app-manifest.json' || url === '/connectivity-check.txt' || url.endsWith('.map')) continue;
     files[url] = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
   }
   const { rewrites = [], headers: rules = [] } = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));

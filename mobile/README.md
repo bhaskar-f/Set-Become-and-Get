@@ -33,8 +33,8 @@ a new outside server must be added there too (at most 10).
 The app build carries the built site (`mobile/scripts/bundle-site.js` copies `frontend/public` into `www/site/`,
 which is not in git; the Android workflow builds the site first). `SiteFiles.java` answers every
 `https://www.setbget.in` request from those files, with the site's headers (the tools pages' Content-Security-Policy
-too). The data server (api.setbget.in), the large optional tool engines (reading scans, photo background) and the
-reachability probe still come from the network.
+too). Every tool engine is included (background remover and text reader too: about 70 MB in all), so every tool
+works offline. Only the data server (api.setbget.in) and the reachability probe use the network.
 
 The list of files is `app-manifest.json`, written by `frontend/build.js`: each file with its SHA-256, the pages that
 show `/index.html` (the rewrites in `frontend/vercel.json`) and the headers. After each start the app reads the live
