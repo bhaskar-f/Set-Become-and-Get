@@ -54,3 +54,47 @@ test('effects: the vignette darkens only the edges, grain is the same every time
   const p = picture((x) => [x * 4, 0, 0]); B.pixelate(p, W, H, 100); assert.deepEqual(at(p, 0, 0), at(p, 4, 4));
   const c = picture((x) => [x * 4, 0, 0]), same = c.slice(); B.clarity(c, W, H, 0); assert.deepEqual(c, same); B.clarity(c, W, H, 80); assert.notDeepEqual(c, same);
 });
+
+test('covering words fills the box from the paper above and below, keeps the light across the page, and finds the ink colour', () => {
+  // Paper that gets darker downwards, with dark-blue writing in a box.
+  const paper = (x, y) => [240 - y, 236 - y, 225 - y];
+  const d = picture((x, y) => (x >= 10 && x < 50 && y >= 15 && y < 25 && (x + y) % 3 === 0 ? [30, 40, 90] : paper(x, y)));
+  assert.equal(B.inkOf(d, W, H, [10, 15, 49, 24]), '#1e285a');
+  const box = B.patch(d, W, H, [10, 15, 49, 24]);
+  assert.deepEqual(box, { x: 10, y: 15, w: 40, h: 10 });
+  for (const [x, y] of [[12, 15], [30, 20], [48, 24]]) {
+    const at = (y * W + x) * 4, [r, g, b] = paper(x, y);
+    assert.ok(Math.abs(d[at] - r) <= 4 && Math.abs(d[at + 1] - g) <= 4 && Math.abs(d[at + 2] - b) <= 4, `${x},${y}: ${d[at]},${d[at + 1]},${d[at + 2]}`);
+  }
+  // Outside the box nothing changes.
+  assert.deepEqual([...d.slice((14 * W + 30) * 4, (14 * W + 30) * 4 + 3)], paper(30, 14));
+  // As a retouch step, too.
+  const again = picture((x, y) => (y === 20 && x > 20 && x < 30 ? [0, 0, 0] : paper(x, y)));
+  B.retouch(again, W, H, { kind: 'patch', points: [[18, 18], [32, 22]], r: 1 });
+  assert.ok(again[(20 * W + 25) * 4] > 200);
+});
+
+test('light words on a dark picture: the ink is the light part', () => {
+  assert.equal(B.inkOf(picture((x, y) => ((x + y) % 5 === 0 ? [250, 250, 240] : [20, 30, 40])), W, H, [5, 5, 50, 30]), '#fafaf0');
+});
+
+test('found words become units; on a tilted page a line keeps its tilt and is covered word by word', () => {
+  const word = (text, x0, y0, x1, y1) => ({ text, x0, y0, x1, y1 });
+  const flat = B.wordUnits({ lines: [word('Goal: 90 marks', 100, 50, 400, 80)], words: [word('Goal:', 100, 50, 180, 80), word('90', 200, 50, 240, 80), word('marks', 260, 50, 400, 80)] }, 1000, 800);
+  assert.deepEqual(flat.lines[0].boxes, [[100, 50, 400, 80]]);
+  assert.deepEqual(flat.lines[0].quad, [[100, 50], [400, 50], [400, 80], [100, 80]]);
+  assert.deepEqual(flat.words.map((unit) => unit.text), ['Goal:', '90', 'marks']);
+  // 5 in 100 downwards to the right.
+  const tilted = B.wordUnits({ lines: [word('Goal: 90 marks', 100, 50, 400, 95)], words: [word('Goal:', 100, 50, 180, 84), word('90', 200, 55, 240, 87), word('marks', 260, 58, 400, 95)] }, 1000, 800);
+  assert.equal(tilted.lines[0].boxes.length, 3);
+  const [a, b] = tilted.lines[0].quad, slope = (b[1] - a[1]) / (b[0] - a[0]);
+  assert.ok(slope > 0.03 && slope < 0.07, `${slope}`);
+});
+
+test('a ruled line is not words, and two columns in one row are two things to change', () => {
+  const word = (text, x0, y0, x1, y1) => ({ text, x0, y0, x1, y1 });
+  const row = [word('Reading', 100, 100, 220, 130), word('practice', 235, 100, 360, 130), word('1', 700, 100, 712, 130), word('hour', 725, 100, 790, 130)];
+  const units = B.wordUnits({ lines: [word('Reading practice 1 hour', 100, 100, 790, 130), word('a —', 100, 200, 900, 212)], words: [...row, word('a', 100, 200, 900, 212)] }, 1000, 800);
+  assert.deepEqual(units.lines.map((unit) => unit.text), ['Reading practice', '1 hour']);
+  assert.deepEqual(units.words.map((unit) => unit.text), ['Reading', 'practice', '1', 'hour']);
+});

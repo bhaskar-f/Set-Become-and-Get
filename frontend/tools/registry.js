@@ -55,7 +55,7 @@
       icon: '<path d="M14 6v28h28M6 14h28v28"></path>',
     },
     {
-      slug: "photo-studio", category: "image", uses: ["studio", "studio-brush", "studio-icons", "matting"],
+      slug: "photo-studio", category: "image", uses: ["studio", "studio-brush", "studio-icons", "matting", "reader"],
       nameKey: "toolPhotoStudio", blurbKey: "toolPhotoStudioBlurb",
       title: "Photo editor with layers, curves, filters and text",
       description: "Crop, turn, adjust colours with curves, add filters, text and drawings, and save at the size and KB you need. Free, and nothing is uploaded.",

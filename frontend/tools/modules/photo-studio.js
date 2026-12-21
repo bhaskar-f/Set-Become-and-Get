@@ -30,6 +30,7 @@ const state = {
   retouch: "heal", retouchSize: 28, hard: 60, from: null, offset: null, aim: null, opts: true,
   fltTab: "all", textTab: "font", textColor: "#ffffff", brush: "brush", brushSize: 18, brushOpacity: 100, brushColor: "#bd3a20",
   fxKey: "vignette", picKey: "opacity", fileName: "", backTab: "colour", shape: "box", maskMode: "erase", maskSize: 30, pad: [], padColor: "#171512", form: 0, formKb: 0,
+  words: { lang: "", mode: "lines", found: null, key: "", busy: false, pick: null, tab: "blend" },
   compare: false, split: 0.5, lock: true, unit: "px", type: "image/jpeg", made: null,
 };
 const clone = (doc) => JSON.parse(JSON.stringify(doc));
@@ -471,6 +472,7 @@ function overlayDraw() {
   if (state.tool === "select" && state.live?.kind === "area") drawArea(state.live.op);
   if (state.tool === "layers" && selLayer().mask && selLayer().visible) { octx.save(); octx.translate(rect.x, rect.y); octx.lineWidth = 2; octx.strokeStyle = "#fff"; octx.stroke(outlineOf(selLayer().mask).path); octx.restore(); }
   if (state.tool === "mask" && selLayer().mask) { const line = outlineOf(selLayer().mask); octx.save(); octx.translate(rect.x, rect.y); octx.lineWidth = 1.5; octx.strokeStyle = "#171512"; octx.stroke(line.path); octx.setLineDash([5, 5]); octx.strokeStyle = "#fff"; octx.stroke(line.path); octx.restore(); }
+  if (state.tool === "words") drawWords();
   if (["home", "text", "shape", "layers", "sign", "picture"].includes(state.tool) && FLOAT[selLayer().type] && selLayer().visible) {
     const box = boxOf(selLayer());
     octx.strokeStyle = "#fff"; octx.lineWidth = 1.5; octx.beginPath(); box.corners.forEach((p, i) => (i ? octx.lineTo(p.x, p.y) : octx.moveTo(p.x, p.y))); octx.closePath(); octx.stroke();
@@ -656,6 +658,7 @@ function down(event) {
   }
   if (tool === "select") return selectDown(p);
   if (tool === "retouch") return retouchDown(p);
+  if (tool === "words") return wordsDown(p);
   if (tool === "draw") {
     let layer = selLayer();
     if (layer.type !== "paint" && state.brush === "erase") layer = layers().findLast((item) => item.type === "paint") || null;
@@ -865,6 +868,120 @@ $("#psAddFile").addEventListener("change", async (event) => {
 });
 const pickFile = (use) => { state.pick = use; $("#psAddFile").click(); };
 
+/* ---------- Words: read the words on the photo, then write others in their place, in the photo's own look ---------- */
+// The picture as it stands (turned and mirrored, not cropped) is read; what is found is kept in the original's pixels.
+const wordsGeo = () => { const { rotate, flipH, flipV } = state.doc; return { rotate, flipH, flipV, straighten: 0, crop: null }; };
+const wordsKey = () => JSON.stringify([state.opened, state.words.lang, wordsGeo()]);
+const LANGS = [["eng", "English"], ["hin", "हिन्दी"], ["ben", "বাংলা"]];
+const wordsLang = () => (state.words.lang ||= { hi: "hin", bn: "ben" }[document.documentElement.lang] || "eng");
+async function readWords() {
+  const w = state.words;
+  wordsLang();
+  const key = wordsKey();
+  if (w.busy || w.key === key) return;
+  Object.assign(w, { busy: true, found: null, pick: null });
+  drawPanel(); overlayDraw();
+  const here = () => state.tool === "words" && key === wordsKey();
+  let reader = null;
+  try {
+    if (here()) hint(T("psWordsLoading"), 0);
+    const geo = wordsGeo(), size = S.turnedSize(state.W, state.H, geo), sheet = canvasOf(size.w, size.h), c = sheet.getContext("2d", { willReadFrequently: true });
+    S.drawTransformed(c, state.src, state.W, state.H, geo, sheet.width, sheet.height);
+    const pixels = c.getImageData(0, 0, sheet.width, sheet.height);
+    reader = await window.SetBGetReader.open(w.lang, { onProgress: (n) => { if (here()) hint(T("psWordsReading", { percent: n }), 0); } });
+    const read = await reader.recognize(sheet);
+    if (key !== wordsKey()) return;
+    w.found = B.wordUnits(read, sheet.width, sheet.height);
+    for (const unit of [...w.found.lines, ...w.found.words]) {
+      unit.ink = B.inkOf(pixels.data, sheet.width, sheet.height, unit.boxes[0]);
+      // From the turned picture back to the original.
+      const back = (x, y) => { const s = S.toSource(x, y, state.W, state.H, geo, sheet.width, sheet.height); return [s.x, s.y]; };
+      unit.boxes = unit.boxes.map(([x0, y0, x1, y1]) => { const a = back(x0, y0), b = back(x1, y1); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; });
+      unit.quad = unit.quad.map(([x, y]) => back(x, y));
+    }
+    w.key = key;
+    if (here()) hint(T(w.found.lines.length ? "psWordsFound" : "psWordsNone", { n: w.found.lines.length }), 5000);
+  } catch (error) { console.error("Photo studio could not read the words:", error); if (here()) hint(T("psWordsFail"), 6000); }
+  finally {
+    reader?.close();
+    w.busy = false;
+    if (state.tool === "words") { drawPanel(); overlayDraw(); if (state.src && key !== wordsKey()) readWords(); }
+  }
+}
+const inBox = ([x, y], [x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+const middle = (quad) => [(quad[0][0] + quad[2][0]) / 2, (quad[0][1] + quad[2][1]) / 2];
+const coverOf = (layer) => state.doc.retouch.find((stroke) => stroke.u === layer.words?.cover);
+// What can still be tapped: words that were changed already are layers now, not found words.
+function openUnits() {
+  const covers = state.doc.retouch.filter((stroke) => stroke.kind === "patch");
+  const taken = (unit) => covers.some(({ points }) => points.some((p, i) => i % 2 === 0 && unit.boxes.some((box) => inBox([(p[0] + points[i + 1][0]) / 2, (p[1] + points[i + 1][1]) / 2], box) || inBox(middle(unit.quad), [...p, ...points[i + 1]]))));
+  return (state.words.found?.[state.words.mode] || []).filter((unit) => !taken(unit));
+}
+const wordLayers = () => layers().filter((layer) => layer.words && layer.visible);
+const pickedLayer = () => layers().find((layer) => layer.id === state.words.pick?.layer);
+function quadPath(points) { octx.beginPath(); points.forEach((p, i) => (i ? octx.lineTo(p.x, p.y) : octx.moveTo(p.x, p.y))); octx.closePath(); }
+function drawWords() {
+  const m = toScreen(), { pick } = state.words;
+  octx.save(); octx.strokeStyle = "#2264a6"; octx.lineJoin = "round";
+  const show = (points, on) => { quadPath(points); if (on) { octx.fillStyle = "rgba(34,100,166,.14)"; octx.fill(); octx.setLineDash([]); octx.lineWidth = 2; } else { octx.setLineDash([4, 3]); octx.lineWidth = 1.2; } octx.stroke(); };
+  // A little air around the letters, so the line does not run through them.
+  const air = 3 / perPixel(), roomy = ([p, q, r, t]) => { const n = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, h = Math.hypot(t[0] - p[0], t[1] - p[1]) || 1, u = [(q[0] - p[0]) / n * air, (q[1] - p[1]) / n * air], v = [(t[0] - p[0]) / h * air, (t[1] - p[1]) / h * air]; return [[p, -1, -1], [q, 1, -1], [r, 1, 1], [t, -1, 1]].map(([c, i, j]) => [c[0] + i * u[0] + j * v[0], c[1] + i * u[1] + j * v[1]]); };
+  for (const unit of openUnits()) show(roomy(unit.quad).map(([x, y]) => through(m, x, y)), pick?.unit === unit);
+  for (const layer of wordLayers()) show(boxOf(layer).corners, pick?.layer === layer.id);
+  octx.restore();
+}
+function wordsDown(p) {
+  const w = state.words;
+  if (!w.found) return;
+  const layer = wordLayers().findLast((item) => inPoly(p, boxOf(item).corners));
+  const m = toScreen(), gap = (unit) => { const pts = unit.quad.map(([x, y]) => through(m, x, y)), c = { x: (pts[0].x + pts[2].x) / 2, y: (pts[0].y + pts[2].y) / 2 }; return inPoly(p, pts) ? 0 : Math.hypot(Math.max(0, Math.abs(p.x - c.x) - Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) / 2), p.y - c.y); };
+  const unit = layer ? null : openUnits().map((item) => [gap(item), item]).filter(([far]) => far < 16).sort((a, b) => a[0] - b[0])[0]?.[1];
+  if (!layer && !unit) { if (state.zoom.k > 1) state.drag = { pan: true, from: p, was: { ...state.zoom } }; return; }
+  w.pick = layer ? { layer: layer.id } : { unit };
+  if (layer) state.sel = layer.id;
+  w.tab = "blend"; hint(""); drawPanel(); overlayDraw();
+}
+// How the found words were written: the size, the spacing and the font whose own width comes nearest.
+function lookOf(unit) {
+  const [a, b, , d] = unit.quad, long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tall = Math.hypot(d[0] - a[0], d[1] - a[1]) || 1;
+  const u = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], v = [(d[0] - a[0]) / tall, (d[1] - a[1]) / tall];
+  const fonts = { hin: ["Noto Sans Devanagari"], ben: ["Noto Sans Bengali"] }[state.words.lang] || ["Noto Sans", "Georgia", "Courier New"];
+  const looks = fonts.map((font) => {
+    if (SPACING) probe.letterSpacing = "0px";
+    probe.font = fontOf({ font }, 100);
+    // Every word says how large the writing is (its own letters are measured); the middle answer is taken.
+    const mid = (list) => list.sort((x, y) => x - y)[list.length >> 1];
+    const seen = unit.parts.map((part) => { const m = probe.measureText(part.text); return { ...part, up: m.actualBoundingBoxAscent, all: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent || 100 }; });
+    const px = mid(seen.map((part) => (part.high / part.all) * 100)), up = mid(seen.map((part) => part.down + (part.up * px) / 100));
+    return { font, px, up, wide: (probe.measureText(unit.text).width * px) / 100 };
+  });
+  const best = looks.sort((x, y) => Math.abs(Math.log(x.wide / long)) - Math.abs(Math.log(y.wide / long)))[0];
+  const spacing = Math.max(-8, Math.min(15, Math.round(((long - best.wide) / Math.max(1, unit.text.length) / best.px) * 100)));
+  // Where the first letter stands, which way the words run (u) and which way is down (v).
+  return { ...best, spacing, start: [a[0] + v[0] * best.up, a[1] + v[1] * best.up], u, v };
+}
+// Longer, larger or bolder words keep their first letter in place, wherever they stand now.
+function keepStart(layer, change) {
+  const r = layer.rot || 0, f = layer.mirror ? -1 : 1, u = [f * Math.cos(r), f * Math.sin(r)], v = [-Math.sin(r), Math.cos(r)];
+  const was = textSize(layer), start = [0, 1].map((i) => [layer.x, layer.y][i] - (u[i] * was.w) / 2 + v[i] * was.px * 0.325);
+  change();
+  const now = textSize(layer);
+  [layer.x, layer.y] = [0, 1].map((i) => start[i] + (u[i] * now.w) / 2 - v[i] * now.px * 0.325);
+}
+function writeWords(text) {
+  let layer = pickedLayer();
+  if (!layer) {
+    const { unit } = state.words.pick, look = lookOf(unit), cover = uid(), pad = look.px * 0.1;
+    state.doc.retouch.push({ u: cover, kind: "patch", r: 1, points: unit.boxes.flatMap(([x0, y0, x1, y1]) => [[x0 - pad, y0 - pad], [x1 + pad, y1 + pad]]) });
+    const mirror = look.u[0] * look.v[1] - look.u[1] * look.v[0] < 0;
+    layer = addLayer({ type: "text", nameKey: "lyText", text, font: look.font, bold: false, size: look.px / state.W, color: unit.ink, align: "left", spacing: look.spacing, outline: 0, outlineColor: "#171512", opacity: 0.92, x: look.start[0], y: look.start[1], rot: Math.atan2(-look.v[0], look.v[1]), mirror, words: { cover, ink: unit.ink } });
+    const { w, px } = textSize(layer);
+    layer.x += (look.u[0] * w) / 2 - look.v[0] * px * 0.325; layer.y += (look.u[1] * w) / 2 - look.v[1] * px * 0.325;
+    state.words.pick = { layer: layer.id };
+  }
+  keepStart(layer, () => { layer.text = text; });
+}
+
 /* ---------- Sliders: one look, one way of working ---------- */
 const pct = (v) => `${v}%`, plainNumber = (v) => `${v}`;
 const SLIDES = {
@@ -886,6 +1003,8 @@ const SLIDES = {
   maskFeather: { label: () => T("psSoftEdge"), min: 0, max: 40, get: () => selLayer().mask?.feather || 0, set: (v) => { if (selLayer().mask) selLayer().mask.feather = v; }, show: (v) => `${v} px` },
   thick: { label: () => T("psThickness"), min: 1, max: 60, get: () => selLayer().thick || 12, set: (v) => { selLayer().thick = v; }, show: plainNumber },
   pic: { label: () => T(state.picKey === "opacity" ? "psOpacity" : ADJ_NAME(state.picKey)), min: () => (state.picKey === "opacity" ? 0 : -100), max: 100, get: () => (state.picKey === "opacity" ? Math.round(selLayer().opacity * 100) : selLayer().adjust?.[state.picKey] || 0), set: (v) => { const layer = selLayer(); if (state.picKey === "opacity") layer.opacity = v / 100; else layer.adjust = { ...(layer.adjust || {}), [state.picKey]: v }; }, show: (v) => (state.picKey === "opacity" ? `${v}%` : signed(v)) },
+  blendIn: { label: () => T("psBlendPaper"), min: 0, max: 100, get: () => Math.round((1 - (selLayer().opacity ?? 1)) * 250), set: (v) => { selLayer().opacity = 1 - v / 250; }, show: pct },
+  wordSize: { label: () => T("psSizeShort"), min: 2, max: 200, get: () => Math.max(2, Math.round((selLayer().size || 0.1) * 1000)), set: (v) => { const layer = selLayer(); keepStart(layer, () => { layer.size = v / 1000; }); }, show: plainNumber },
   opacity: { label: () => T("psOpacity"), min: 0, max: 100, get: () => Math.round(selLayer().opacity * 100), set: (v) => { selLayer().opacity = v / 100; }, show: pct },
 };
 const val = (x) => (typeof x === "function" ? x() : x);
@@ -917,7 +1036,7 @@ const swatches = (act, now) => `${COLORS.map((c) => `<button type="button" class
 const size = (w, h) => `<label class="fd"><span data-size-label>${esc(T("psWidth"))}</span><input id="${w}" type="text" inputmode="decimal" autocomplete="off" aria-label="${esc(T("psWidth"))}"></label>`.concat("\u0000", `<label class="fd"><span>${esc(T("psHeight"))}</span><input id="${h}" type="text" inputmode="decimal" autocomplete="off" aria-label="${esc(T("psHeight"))}"></label>`).split("\u0000");
 const unitButton = () => `<button type="button" class="fd" data-act="unit" aria-label="${esc(T("psUnit"))}" style="flex:none;font-weight:600">${state.unit} ${icon("chevron-down", 16)}</button>`;
 
-const TOOLS = [["crop", "psCrop", "crop", "green"], ["adjust", "psAdjust", "sliders-horizontal", "amber"], ["select", "psSelect", "lasso-select", "blue"], ["retouch", "psRetouch", "bandage", "red"], ["filters", "psFilters", "blend", "purple"], ["text", "psText", "type", "blue"], ["draw", "psDraw", "brush", "red"], ["backg", "psBackground", "paint-bucket", "green"], ["effects", "psEffects", "sparkles", "purple"], ["add", "psAdd", "image-plus", "amber"], ["form", "psFormSize", "id-card", "green"]];
+const TOOLS = [["crop", "psCrop", "crop", "green"], ["adjust", "psAdjust", "sliders-horizontal", "amber"], ["select", "psSelect", "lasso-select", "blue"], ["retouch", "psRetouch", "bandage", "red"], ["filters", "psFilters", "blend", "purple"], ["text", "psText", "type", "blue"], ["words", "psWords", "scan-text", "blue"], ["draw", "psDraw", "brush", "red"], ["backg", "psBackground", "paint-bucket", "green"], ["effects", "psEffects", "sparkles", "purple"], ["add", "psAdd", "image-plus", "amber"], ["form", "psFormSize", "id-card", "green"]];
 const MORE = { picture: ["psPictureTool", "amber"], layers: ["psLayers", "blue"], mask: ["psMask", "blue"], shape: ["psShapeTool", "amber"], sign: ["psSignature", "amber"], fill: ["lyFill", "amber"] };
 const RATIOS = [["free", "shapeFree", 0], ["original", "flt_none", -2], ["11", "1 : 1", 1], ["34", "3 : 4", 3 / 4], ["45", "4 : 5", 4 / 5], ["169", "16 : 9", 16 / 9], ["custom", "shapeCustom", -1]];
 const ADJ = { light: [["exposure", "sun"], ["contrast", "contrast"], ["highlights", "sun-medium"], ["shadows", "moon"], ["whites", "circle-dot"], ["blacks", "circle-dashed"]], colour: [["saturation", "droplet"], ["vibrance", "droplets"], ["warmth", "thermometer"], ["tint", "palette"]], detail: [["sharpen", "triangle"], ["clarity", "focus"], ["vignette", "aperture"]] };
@@ -983,6 +1102,14 @@ const PANELS = {
     const next = { left: "center", center: "right", right: "left" }[item.align];
     const mid = { font: () => row(FONTS.map(([font, name, sample, css]) => tile("font", font, /^font/.test(name) ? T(name) : name, `<span style='font:${css} "${font}",sans-serif'>${sample}</span>`, font === item.font)).join("")), size: () => slider("textSize"), colour: () => row(swatches("textColor", item.color), "pad", "gap:12px;padding-bottom:4px"), spacing: () => slider("spacing"), outline: () => `${slider("outline")}${row(swatches("outColor", item.outlineColor), "pad", "gap:12px;padding-bottom:4px")}` }[state.textTab]();
     return `<div class="ln px"><label class="fd"><input id="psTextInput" type="text" maxlength="120" autocomplete="off" value="${esc(item.text)}" style="text-align:left" aria-label="${esc(T("psWords"))}"></label><button type="button" class="b ${item.bold ? "on" : ""}" data-act="bold" aria-pressed="${item.bold}" aria-label="${esc(T("psBold"))}">${icon("bold", 20)}</button><button type="button" class="b" data-act="align" data-v="${next}" aria-label="${esc(T({ left: "alLeft", center: "alCentre", right: "alRight" }[item.align]))}">${icon(`align-${item.align}`, 20)}</button></div>${mid}${row([["font", "psFont", "type"], ["size", "psSizeShort", "a-large-small"], ["colour", "psColor", "palette"], ...(SPACING ? [["spacing", "psSpacing", "move-horizontal"]] : []), ["outline", "psOutline", "pen-tool"]].map(([key, label, pic]) => sub("textTab", key, T(label), pic, key === state.textTab, false)).join(""), "ss", "padding-bottom:8px")}`;
+  },
+  words: () => {
+    const w = state.words, layer = pickedLayer(), langs = `<div class="px" style="padding-top:12px"><div class="sg">${LANGS.map(([key, name]) => `<button type="button" data-act="wordsLang" data-v="${key}" aria-pressed="${key === wordsLang()}"${w.busy ? " disabled" : ""}>${name}</button>`).join("")}</div></div>`;
+    if (!w.pick || (w.pick.layer && !layer)) return `${langs}${w.found?.lines.length ? tabs("wordsMode", [["lines", T("psLines")], ["words", T("psSingleWords")]], w.mode) : ""}<p class="note px" style="padding-bottom:10px">${esc(T(w.found?.lines.length ? "psWordsTap" : w.found ? "psWordsNone" : "psWordsLocal"))}</p>`;
+    const input = `<div class="ln px" style="padding-top:12px"><label class="fd"><span>${esc(T("psWords"))}</span><input id="psWordsInput" type="text" maxlength="160" autocomplete="off" value="${esc(layer ? layer.text : w.pick.unit.text)}" style="text-align:left"></label></div>`;
+    if (!layer) return `${input}${tabs("wordsMode", [["lines", T("psLines")], ["words", T("psSingleWords")]], w.mode)}<p class="note px" style="padding-bottom:10px">${esc(T("psWordsType"))}</p>`;
+    const now = FONTS.find(([font]) => font === layer.font), part = { blend: () => slider("blendIn"), size: () => slider("wordSize"), font: () => row(FONTS.map(([font, name, sample, css]) => tile("wordsFont", font, /^font/.test(name) ? T(name) : name, `<span style='font:${css} "${font}",sans-serif'>${sample}</span>`, font === layer.font)).join("")), colour: () => row(swatches("wordsColor", layer.color), "pad", "gap:12px;padding-bottom:4px") }[w.tab]();
+    return `${input}${row([tile("wordsTab", "font", T("psLooksLike"), `<b style='font-family:"${now?.[0] || layer.font}",sans-serif'>${now?.[2] || "Aa"}</b>`, w.tab === "font"), tile("wordsTab", "size", T("psSizeShort"), icon("a-large-small", 21), w.tab === "size"), tile("wordsTab", "colour", T("psColor"), `<em style="width:22px;height:22px;border-radius:50%;background:${layer.color};display:block;border:2px solid #fff;box-shadow:0 0 0 1px var(--rule)"></em>`, w.tab === "colour"), tile("wordsInk", "", T("psFromPhoto"), icon("scan-text", 21), layer.color === layer.words.ink), tile("wordsBold", "", T("psBold"), icon("bold", 21), layer.bold), tile("wordsBack", "", T("psPutBack"), icon("rotate-ccw", 21))].join(""), "", "padding-top:12px")}<div style="padding-bottom:4px">${part}</div>`;
   },
   draw: () => `${state.opts ? `<div class="du">${slider("brushSize")}${slider("brushOpacity")}</div>${row(swatches("brushColor", state.brushColor), "pad", "gap:12px;padding-bottom:4px")}` : ""}${row(BRUSHES.map(([key, label, pic]) => sub("brush", key, T(label), pic, key === state.brush)).join(""), "ss", "padding-bottom:8px")}`,
   backg: () => {
@@ -1106,6 +1233,7 @@ const START = {
   picture: () => { if (selLayer().type !== "image") { const last = layers().findLast((layer) => layer.type === "image"); if (last) state.sel = last.id; } },
   fill: () => { remember(); addLayer({ type: "fill", nameKey: "lyFill", fill: { color: "#e0a12b" } }); },
   sign: () => { state.pad = []; },
+  words: () => { state.words.pick = null; },
   mask: () => { const layer = selLayer(); if (!layer.mask) { remember(); selLayer().mask = state.doc.select ? { ...clone(state.doc.select), kind: "" } : newMask("all"); } },
   form: () => { const i = FORMS.findIndex(([, w, h, , max]) => state.doc.out?.w === w && state.doc.out?.h === h && state.doc.limit?.max === max); if (i >= 0) state.form = i; remember(); useForm(); },
   effects: () => { state.fxKey = FX.find(([key]) => state.doc.fx[key])?.[0] || "vignette"; },
@@ -1118,6 +1246,7 @@ const AFTER = {
   select: () => { if (!state.doc.select) ready().then((yes) => { if (yes && state.tool === "select" && !state.doc.select && state.selTool === "tap") selectKind("person"); else if (state.tool === "select" && !state.store.person) hint(T("psSelectHint"), 5000); }); },
   backg: () => { if (!cutLayer() && !state.store.person) ready().then(async (yes) => { if (yes && state.tool === "backg" && (await findPerson())) drawPanel(); else if (state.tool === "backg" && !state.store.person) hint(T("psBackHint"), 5000); }); },
   retouch: () => { state.from = state.offset = null; hint(T(state.retouch === "clone" ? "psCloneFrom" : "psHealHint")); },
+  words: () => readWords(),
   form: () => measure(),
   export: () => measure(),
   mask: () => hint(T("psMaskHint")),
@@ -1126,6 +1255,8 @@ async function ready() { if (state.store.person) return true; try { return !!(aw
 // Everything done inside a tool becomes one step of Undo.
 function commit() {
   if (state.tool === "sign" && state.pad.length) { remember(); addSignature(); }
+  // Words that were emptied are gone from the photo: the paper stays, the empty text does not.
+  if (state.tool === "words") { state.doc.layers = layers().filter((layer) => !layer.words || String(layer.text).trim()); state.sel = "L1"; state.words.pick = null; }
   if (state.tool === "text" && selLayer().type === "text" && !String(selLayer().text).trim()) removeLayer();
   const { entry } = state;
   if (entry && state.past.length > entry.past) { state.past.length = entry.past; if (JSON.stringify(entry.doc) !== JSON.stringify(state.doc)) { state.past.push(entry.doc); } }
@@ -1193,6 +1324,14 @@ const ACT = {
   fltTab: (v) => { state.fltTab = v; drawPanel(); render(); },
   filter: (v) => edit(() => { const same = state.doc.filter.id === v; state.doc.filter = { id: v, strength: same ? state.doc.filter.strength : 100 }; }),
   fx: async (v) => { const again = v === state.fxKey; state.fxKey = v; if (v === "back" && !(await findPerson())) { drawPanel(); return; } if (!state.doc.fx[v] || (again && !state.doc.fx[v])) edit(() => { state.doc.fx[v] = 50; }); else drawPanel(); },
+  wordsLang: (v) => { state.words.lang = v; state.words.pick = null; drawPanel(); readWords(); },
+  wordsMode: (v) => { state.words.mode = v; state.words.pick = null; drawPanel(); overlayDraw(); },
+  wordsTab: (v) => { state.words.tab = state.words.tab === v ? "blend" : v; drawPanel(); },
+  wordsFont: async (v) => { const layer = pickedLayer(); try { await document.fonts.load(`700 16px "${v}"`, layer.text || "A"); } catch { /* the page's own fallback font is used */ } edit(() => { const now = pickedLayer(); if (now) keepStart(now, () => { now.font = v; }); }); },
+  wordsColor: (v) => edit(() => { pickedLayer().color = v; }),
+  wordsInk: () => edit(() => { const layer = pickedLayer(); layer.color = layer.words.ink; }),
+  wordsBold: () => edit(() => { const layer = pickedLayer(); keepStart(layer, () => { layer.bold = !layer.bold; }); }),
+  wordsBack: () => edit(() => { const layer = pickedLayer(); state.doc.retouch = state.doc.retouch.filter((stroke) => stroke !== coverOf(layer)); state.doc.layers = layers().filter((item) => item.id !== layer.id); state.sel = "L1"; state.words.pick = null; }),
   bold: () => edit(() => { selLayer().bold = !selLayer().bold; }),
   align: (v) => edit(() => { selLayer().align = v; }),
   font: async (v) => { try { await document.fonts.load(`700 16px "${v}"`, selLayer().text || "A"); } catch { /* the page's own fallback font is used */ } if (selLayer().type === "text") edit(() => { selLayer().font = v; }); },
@@ -1316,6 +1455,14 @@ const fromUnit = (text) => { const v = parseFloat(String(text).replace(",", ".")
 function syncSize() { const now = finalSize(); for (const [id, v] of [["#psOutW", now.w], ["#psOutH", now.h], ["#psExpW", now.w], ["#psExpH", now.h]]) { const input = $(id); if (input && input !== document.activeElement) input.value = toUnit(v); } }
 panel.addEventListener("input", (event) => {
   const { id } = event.target;
+  if (id === "psWordsInput") {
+    const first = !pickedLayer();
+    if (!event.target.dataset.dirty) { event.target.dataset.dirty = "1"; remember(); }
+    const caret = event.target.selectionStart;
+    writeWords(event.target.value);
+    if (first) { drawPanel(); const input = $("#psWordsInput"); input.dataset.dirty = "1"; input.focus(); input.setSelectionRange(caret, caret); }
+    render(); return;
+  }
   if (id === "psTextInput") { if (!event.target.dataset.dirty) { event.target.dataset.dirty = "1"; remember(); } selLayer().text = event.target.value; render(); return; }
   if (id === "psName") { state.fileName = event.target.value; return; }
   if (id === "psKeep") { const v = Math.round(Number(event.target.value)); state.doc.limit = v > 0 ? { min: 0, max: v } : null; measure(); return; }

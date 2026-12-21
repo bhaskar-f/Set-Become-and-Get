@@ -120,9 +120,101 @@
     });
   }
 
+  /* ---------- Covering words: the paper is filled in from just above and below them ---------- */
+  // box: [x0, y0, x1, y1] in this picture's pixels. Each column goes smoothly from the paper above to the paper below, so
+  // light and shadow across the page carry on; a little of the paper's own grain is added back so it does not look painted.
+  function patch(data, width, height, box) {
+    const x0 = clamp(Math.floor(Math.min(box[0], box[2])), 0, width - 1), x1 = clamp(Math.ceil(Math.max(box[0], box[2])), 0, width - 1);
+    const y0 = clamp(Math.floor(Math.min(box[1], box[3])), 0, height - 1), y1 = clamp(Math.ceil(Math.max(box[1], box[3])), 0, height - 1);
+    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    if (w < 1 || h < 1) return null;
+    const band = Math.max(1, Math.min(4, Math.round(h / 6)));
+    const median = (values) => { values.sort((a, b) => a - b); return values[values.length >> 1]; };
+    // The paper's colour along the top and the bottom edge (the middle of a few rows, so a stray mark does not count).
+    const edge = (from, step) => [0, 1, 2].map((c) => {
+      const line = new Float32Array(w);
+      for (let x = 0; x < w; x++) {
+        const values = [];
+        for (let k = 1; k <= band; k++) { const y = clamp(from + step * k, 0, height - 1); values.push(data[(y * width + x0 + x) * 4 + c]); }
+        line[x] = median(values);
+      }
+      // Smoothed along the line, so the fill has no stripes.
+      const r = Math.max(2, Math.round(h / 3)), out = new Float32Array(w);
+      for (let x = 0; x < w; x++) { let sum = 0, n = 0; for (let i = Math.max(0, x - r); i <= Math.min(w - 1, x + r); i++) { sum += line[i]; n++; } out[x] = sum / n; }
+      return out;
+    });
+    const top = edge(y0, -1), low = edge(y1, 1);
+    // How grainy the paper is just outside the box.
+    let spread = 0, count = 0;
+    for (let x = 0; x < w; x += 2) for (const y of [y0 - 1, y1 + 1]) {
+      if (y < 0 || y >= height) continue;
+      const at = (y * width + x0 + x) * 4, v = (data[at] + data[at + 1] + data[at + 2]) / 3, m = (top[0][x] + top[1][x] + top[2][x]) / 3;
+      spread += (v - m) ** 2; count++;
+    }
+    const grainSize = Math.min(6, Math.sqrt(spread / Math.max(1, count)));
+    for (let y = 0; y < h; y++) {
+      const t = h > 1 ? y / (h - 1) : 0.5;
+      for (let x = 0; x < w; x++) {
+        const at = ((y0 + y) * width + x0 + x) * 4, n = (chance((y0 + y) * 7919 + x0 + x) - 0.5) * 2 * grainSize;
+        for (let c = 0; c < 3; c++) data[at + c] = clamp(Math.round(top[c][x] + (low[c][x] - top[c][x]) * t + n), 0, 255);
+      }
+    }
+    return { x: x0, y: y0, w, h };
+  }
+  // The colour of the ink in a box: the part that differs most from the paper (dark on light, or light on dark).
+  function inkOf(data, width, height, box) {
+    const x0 = clamp(Math.floor(box[0]), 0, width - 1), x1 = clamp(Math.ceil(box[2]), 0, width - 1), y0 = clamp(Math.floor(box[1]), 0, height - 1), y1 = clamp(Math.ceil(box[3]), 0, height - 1);
+    const all = [];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const at = (y * width + x) * 4; all.push([data[at] + data[at + 1] + data[at + 2], at]); }
+    if (!all.length) return "#171512";
+    all.sort((a, b) => a[0] - b[0]);
+    // Most of the box is paper, so the middle value is the paper.
+    const paper = all[all.length >> 1][0];
+    if (all.at(-1)[0] - paper > paper - all[0][0]) all.reverse();
+    const dark = all.slice(0, Math.max(1, Math.round(all.length * 0.08)));
+    const mean = [0, 1, 2].map((c) => Math.round(dark.reduce((sum, [, at]) => sum + data[at + c], 0) / dark.length));
+    return `#${mean.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+  }
+
+  // The reader's lines and words as units: { text, boxes to cover, quad: the four corners along the tilt of the page }.
+  // The tilt is the middle value over all lines, from the first word of each line to its last.
+  function wordUnits(read, width, height) {
+    const cx = (b) => (b.x0 + b.x1) / 2, cy = (b) => (b.y0 + b.y1) / 2;
+    const lines = read.lines.filter((line) => line.y1 - line.y0 >= 5 && line.x1 - line.x0 >= 5).map((line) => ({ line, words: read.words.filter((word) => cx(word) >= line.x0 && cx(word) <= line.x1 && cy(word) >= line.y0 && cy(word) <= line.y1) }));
+    const slopes = lines.filter(({ words }) => words.length > 1).map(({ words }) => { const a = words.reduce((x, y) => (cx(y) < cx(x) ? y : x)), b = words.reduce((x, y) => (cx(y) > cx(x) ? y : x)); return [(cy(b) - cy(a)) / Math.max(1, cx(b) - cx(a)), cx(b) - cx(a)]; }).filter(([, run]) => run > width * 0.12).map(([slope]) => slope).sort((a, b) => a - b);
+    let tilt = slopes.length ? slopes[slopes.length >> 1] : 0;
+    if (Math.abs(tilt) < 0.006 || Math.abs(tilt) > 0.25) tilt = 0;
+    const k = Math.hypot(1, tilt), u = [1 / k, tilt / k], v = [-tilt / k, 1 / k];
+    const box = (p) => [Math.max(0, p.x0), Math.max(0, p.y0), Math.min(width, p.x1), Math.min(height, p.y1)];
+    // One word without the tilt: how far along and how far down it starts, and its own width and height.
+    const flat = (p) => {
+      const w = p.x1 - p.x0, rise = Math.abs(tilt) * w, high = Math.max((p.y1 - p.y0) * 0.5, p.y1 - p.y0 - rise), x = p.x0, y = tilt < 0 ? p.y0 + rise : p.y0;
+      return { text: p.text, along: x * u[0] + y * u[1], down: x * v[0] + y * v[1], wide: w, high };
+    };
+    const unit = (text, parts, boxes) => {
+      const all = parts.map(flat), a0 = Math.min(...all.map((p) => p.along)), a1 = Math.max(...all.map((p) => p.along + p.wide)), d0 = Math.min(...all.map((p) => p.down)), d1 = Math.max(...all.map((p) => p.down + p.high));
+      const at = (a, d) => [a * u[0] + d * v[0], a * u[1] + d * v[1]];
+      return { text, boxes, quad: [at(a0, d0), at(a1, d0), at(a1, d1), at(a0, d1)], parts: all.map((p) => ({ text: p.text, down: p.down - d0, high: p.high })) };
+    };
+    const real = (text) => /[\p{L}\p{N}]/u.test(text);
+    const found = lines.flatMap(({ line, words }) => {
+      const list = words.filter((word) => real(word.text)).length ? [...words].sort((a, b) => a.x0 - b.x0) : [];
+      if (!list.length) return real(line.text) && line.y1 - line.y0 >= 8 ? [unit(line.text, [line], [box(line)])] : [];
+      // A wide gap means another column: "Percentages" and "2 hours" in one row are two things to change.
+      const tall = list.map((word) => word.y1 - word.y0).sort((a, b) => a - b)[list.length >> 1], groups = [[list[0]]];
+      for (const word of list.slice(1)) { const last = groups.at(-1); if (word.x0 - last.at(-1).x1 > tall * 2.2) groups.push([word]); else last.push(word); }
+      // On a tilted page a line is covered word by word, so its box does not reach into the lines around it.
+      return groups.map((group) => unit(groups.length > 1 ? group.map((word) => word.text).join(" ") : line.text, group, tilt ? group.map(box) : [[Math.min(...group.map((p) => p.x0)), Math.min(...group.map((p) => p.y0)), Math.max(...group.map((p) => p.x1)), Math.max(...group.map((p) => p.y1))]]));
+    });
+    // A ruled line is sometimes read as a letter or two: a box far too wide for its letters is not writing.
+    const fits = ({ text, quad: [p, q, , t] }) => Math.hypot(q[0] - p[0], q[1] - p[1]) <= Math.hypot(t[0] - p[0], t[1] - p[1]) * Math.max(2, text.length) * 1.8;
+    return { lines: found.filter(fits), words: lines.flatMap(({ words }) => words.filter((word) => real(word.text)).map((word) => unit(word.text, [word], [box(word)]))).filter(fits) };
+  }
+
   /* ---------- One retouching stroke, applied to the picture ---------- */
   // stroke: { kind, points, r, hard, dx, dy } in this picture's pixels. Returns the touched box, or null.
   function retouch(data, width, height, stroke) {
+    if (stroke.kind === "patch") { let box = null; for (let i = 0; i + 1 < stroke.points.length; i += 2) box = patch(data, width, height, [...stroke.points[i], ...stroke.points[i + 1]]); return box; }
     const mark = strokeAlpha(stroke.points, stroke.r, stroke.hard, width, height);
     if (!mark) return null;
     if (stroke.kind === "heal") { heal(data, width, height, mark, stroke.r); return mark; }
@@ -256,7 +348,7 @@
     }
   }
 
-  const api = { strokeAlpha, blurBox, heal, retouch, wand, outline, chance, grain, vignette, pixelate, clarity };
+  const api = { strokeAlpha, blurBox, heal, patch, inkOf, wordUnits, retouch, wand, outline, chance, grain, vignette, pixelate, clarity };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.SetBGetStudioBrush = api;
 })(typeof window !== "undefined" ? window : globalThis);
