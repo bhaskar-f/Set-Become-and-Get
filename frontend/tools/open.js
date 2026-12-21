@@ -56,12 +56,41 @@ const say = (key, values) => {
   status.textContent = T(key, values);
 };
 let chosen = [];
+// Before a file is chosen the page shows the waiting card, the tools home shows none.
+const startsHidden = $("#openResult").hidden;
+const addMore = make("input", { type: "file", multiple: true, className: "visually-hidden", id: "openAddFile" });
+const addLabel = make("label", { className: "open-add", hidden: true }, [make("span", { textContent: T("openAddMore") }), addMore]);
+addLabel.firstChild.dataset.t = "openAddMore";
+$("#openFiles").after(addLabel);
+addMore.addEventListener("change", () => {
+  const more = [...addMore.files].filter((file) => !chosen.some((have) => have.name === file.name && have.size === file.size && have.lastModified === file.lastModified));
+  addMore.value = "";
+  if (more.length) show([...chosen, ...more]);
+});
+function row(file, index) {
+  const remove = make("button", { type: "button", className: "open-remove" });
+  remove.setAttribute("aria-label", `${T("clearFile")}: ${file.name}`);
+  remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  remove.addEventListener("click", () => show(chosen.filter((_, i) => i !== index)));
+  return make("li", {}, [make("span", {}, [make("strong", { textContent: file.name }), make("small", { textContent: ` · ${kb(file.size)} KB` })]), remove]);
+}
+// The last file was removed: the page is as before one was chosen.
+function empty() {
+  document.body.classList.remove("has-file");
+  $("#openResult").hidden = startsHidden;
+  $("#openFiles").hidden = addLabel.hidden = $("#openSuggest").hidden = true;
+  $("#openFiles").replaceChildren();
+  say("openWaiting");
+  if (location.hash) history.replaceState(null, "", location.pathname);
+}
 function show(files) {
   chosen = files;
+  if (!files.length) return empty();
+  addLabel.hidden = false;
   $("#openResult").hidden = false;
   document.body.classList.add("has-file");
   const names = $("#openFiles");
-  names.replaceChildren(...files.map((file) => make("li", {}, [make("strong", { textContent: file.name }), make("small", { textContent: ` · ${kb(file.size)} KB` })])));
+  names.replaceChildren(...files.map(row));
   names.hidden = false;
   const slugs = toolsFor(files).filter((slug) => list.find(slug));
   say(slugs.length ? "openChosen" : "openNone", { n: files.length });
@@ -112,5 +141,7 @@ dropTarget($("#openDrop"), $("#openFile"), (files) => {
 });
 if (base) readNative();
 else if (token === "none") say("openFailed");
+// Another file opened with the app while this page is showing: only the part after # is new, so the page is loaded again for it.
+window.addEventListener("hashchange", () => { if (/^#t=/.test(location.hash)) location.reload(); });
 document.addEventListener("setbget:localechange", () => { if (chosen.length) show(chosen); });
 })();

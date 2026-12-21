@@ -13,6 +13,8 @@ fs.rmSync(to, { recursive: true, force: true });
 let bytes = 0;
 for (const [url, sha] of Object.entries(manifest.files)) {
   if (!/^\/[\w.\-\/@+]+$/.test(url) || url.includes('..')) throw new Error(`Unexpected file name in the manifest: ${url}`);
+  // Android's packager unpacks .gz files and drops the ending, so the app would not find them.
+  if (url.endsWith('.gz')) throw new Error(`Rename ${url}: a .gz file does not survive in an Android app`);
   const data = fs.readFileSync(path.join(from, url));
   if (crypto.createHash('sha256').update(data).digest('hex') !== sha) throw new Error(`${url} does not match the manifest`);
   fs.mkdirSync(path.dirname(path.join(to, url)), { recursive: true });

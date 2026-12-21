@@ -2365,7 +2365,7 @@
   });
   Object.assign(D.en, {
     openTitle: "Open a file", openLede: "Choose a file and we show the tools that fit it. When another app on your phone opens a file with Set Become Get, it lands here too.",
-    openPick: "Choose a file", openPickHint: "Pictures, PDF, Word (.docx), Excel (.xlsx) and CSV files.", openLabel: "YOUR FILE", openWaiting: "No file chosen yet.",
+    openAddMore: "Add another file", openPick: "Choose a file", openPickHint: "Pictures, PDF, Word (.docx), Excel (.xlsx) and CSV files.", openLabel: "YOUR FILE", openWaiting: "No file chosen yet.",
     openSuggest: "What would you like to do?", openChosen: "Pick a tool for these {n} files.", openChosenOne: "Pick a tool for this file.",
     openNone: "We have no tool for this kind of file yet. Pictures, PDF, Word (.docx), Excel (.xlsx) and CSV files work.",
     openMore: "{n} more tools for this file", openMoreOne: "1 more tool for this file", openReading: "Getting your file…",
@@ -2373,7 +2373,7 @@
   });
   Object.assign(D.hi, {
     openTitle: "फ़ाइल खोलें", openLede: "फ़ाइल चुनें, हम उसके लिए सही टूल दिखाएँगे। फ़ोन के किसी दूसरे ऐप से Set Become Get में फ़ाइल खोलने पर भी आप यहीं पहुँचेंगे।",
-    openPick: "फ़ाइल चुनें", openPickHint: "फ़ोटो, PDF, Word (.docx), Excel (.xlsx) और CSV फ़ाइलें।", openLabel: "आपकी फ़ाइल", openWaiting: "अभी कोई फ़ाइल नहीं चुनी गई।",
+    openAddMore: "एक और फ़ाइल जोड़ें", openPick: "फ़ाइल चुनें", openPickHint: "फ़ोटो, PDF, Word (.docx), Excel (.xlsx) और CSV फ़ाइलें।", openLabel: "आपकी फ़ाइल", openWaiting: "अभी कोई फ़ाइल नहीं चुनी गई।",
     openSuggest: "आप क्या करना चाहेंगे?", openChosen: "इन {n} फ़ाइलों के लिए टूल चुनें।", openChosenOne: "इस फ़ाइल के लिए टूल चुनें।",
     openNone: "इस तरह की फ़ाइल के लिए अभी हमारे पास कोई टूल नहीं है। फ़ोटो, PDF, Word (.docx), Excel (.xlsx) और CSV फ़ाइलें चलती हैं।",
     openMore: "इस फ़ाइल के {n} और टूल", openMoreOne: "इस फ़ाइल का 1 और टूल", openReading: "आपकी फ़ाइल ली जा रही है…",
@@ -2381,7 +2381,7 @@
   });
   Object.assign(D.bn, {
     openTitle: "ফাইল খুলুন", openLede: "একটি ফাইল বেছে নিন, আমরা তার জন্য মানানসই টুল দেখাব। ফোনের অন্য কোনো অ্যাপ থেকে Set Become Get-এ ফাইল খুললেও আপনি এখানেই আসবেন।",
-    openPick: "ফাইল বেছে নিন", openPickHint: "ছবি, PDF, Word (.docx), Excel (.xlsx) ও CSV ফাইল।", openLabel: "আপনার ফাইল", openWaiting: "এখনও কোনো ফাইল বাছা হয়নি।",
+    openAddMore: "আরেকটি ফাইল যোগ করুন", openPick: "ফাইল বেছে নিন", openPickHint: "ছবি, PDF, Word (.docx), Excel (.xlsx) ও CSV ফাইল।", openLabel: "আপনার ফাইল", openWaiting: "এখনও কোনো ফাইল বাছা হয়নি।",
     openSuggest: "আপনি কী করতে চান?", openChosen: "এই {n}টি ফাইলের জন্য একটি টুল বেছে নিন।", openChosenOne: "এই ফাইলের জন্য একটি টুল বেছে নিন।",
     openNone: "এই ধরনের ফাইলের জন্য আমাদের এখনও কোনো টুল নেই। ছবি, PDF, Word (.docx), Excel (.xlsx) ও CSV ফাইল চলে।",
     openMore: "এই ফাইলের আরও {n}টি টুল", openMoreOne: "এই ফাইলের আরও ১টি টুল", openReading: "আপনার ফাইল নেওয়া হচ্ছে…",

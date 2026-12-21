@@ -2,6 +2,7 @@ package in.setbget.app;
 
 import android.content.Context;
 import android.content.res.AssetManager;
+import android.os.SystemClock;
 import android.util.Log;
 import android.webkit.WebResourceResponse;
 
@@ -39,7 +40,8 @@ import java.util.regex.Pattern;
  *
  * Keeping it current: after each start the app reads the live app-manifest.json and downloads just the files whose
  * SHA-256 differs from the copy built into the app, checking each one. They are kept in files/site/BUILD/, and the
- * next start uses them. A download that fails or does not match is thrown away, and the app keeps what it has.
+ * next start uses them. A file that fails or does not match is asked for again; until all have arrived, the app keeps
+ * the screens it has.
  */
 final class SiteFiles {
     private static final String TAG = "SiteFiles";
@@ -71,6 +73,9 @@ final class SiteFiles {
     private static volatile Site bundled;
     private static volatile Site current;
     private static volatile boolean updating;
+    private static volatile long checkedAt;
+    private static final long CHECK_EVERY = 60L * 60 * 1000;
+    private static final long[] RETRY_AFTER = { 5000, 20000, 60000 };
 
     private SiteFiles() {}
 
@@ -134,15 +139,31 @@ final class SiteFiles {
         return null;
     }
 
-    /** Checks the live site for newer files and downloads them for the next start. Runs on its own thread. */
-    static void updateLater(Context context) {
+    /**
+     * Checks the live site for newer files and downloads them for the next start. Runs on its own thread, at most once
+     * an hour after it worked. On a weak network it tries again a few times; files that arrived are kept, so each try
+     * (and the next start) goes on from there.
+     */
+    static synchronized void updateLater(Context context) {
         if (bundled == null || updating) return;
+        if (checkedAt != 0 && SystemClock.elapsedRealtime() - checkedAt < CHECK_EVERY) return;
         updating = true;
+        Context app = context.getApplicationContext();
         Thread worker = new Thread(() -> {
             try {
-                update(context.getApplicationContext());
-            } catch (Exception error) {
-                Log.i(TAG, "The site was not updated this time: " + error.getMessage());
+                for (int attempt = 0; ; attempt++) {
+                    try {
+                        update(app);
+                        checkedAt = SystemClock.elapsedRealtime();
+                        return;
+                    } catch (Exception error) {
+                        Log.i(TAG, "The site was not updated this time: " + error);
+                        if (attempt >= RETRY_AFTER.length) return;
+                        Thread.sleep(RETRY_AFTER[attempt]);
+                    }
+                }
+            } catch (InterruptedException stopped) {
+                Thread.currentThread().interrupt();
             } finally {
                 updating = false;
             }
@@ -158,14 +179,20 @@ final class SiteFiles {
         if (now == null || live.build.equals(now.build)) return;
         File root = root(context);
         File folder = new File(root, live.build);
+        File pointer = new File(root, "current");
+        // Already here, waiting for the next start.
+        if (folder.isDirectory() && pointer.isFile() && live.build.equals(new String(readAll(new FileInputStream(pointer), 200), StandardCharsets.UTF_8).trim())) return;
         File partial = new File(root, live.build + ".part");
-        deleteTree(partial);
-        if (!partial.mkdirs()) throw new IOException("no space");
+        // An unfinished download of this same build is continued; one of an older build is not needed.
+        File[] unfinished = root.listFiles();
+        if (unfinished != null) for (File item : unfinished) if (item.isDirectory() && item.getName().endsWith(".part") && !item.equals(partial)) deleteTree(item);
+        if (!partial.isDirectory() && !partial.mkdirs()) throw new IOException("no space");
         for (Map.Entry<String, String> file : live.files.entrySet()) {
             String path = file.getKey();
             String sha = file.getValue();
             if (sha.equals(bundled.files.get(path))) continue;
             File target = new File(partial, name(path));
+            if (target.isFile() && sha.equals(sha256(readAll(new FileInputStream(target), MAX_FILE)))) continue;
             byte[] data;
             if (now.folder != null && sha.equals(now.files.get(path)) && !sha.equals(bundled.files.get(path)))
                 data = readAll(new FileInputStream(new File(now.folder, name(path))), MAX_FILE);
@@ -177,9 +204,9 @@ final class SiteFiles {
         try (OutputStream out = new FileOutputStream(new File(partial, "app-manifest.json"))) { out.write(text.getBytes(StandardCharsets.UTF_8)); }
         deleteTree(folder);
         if (!partial.renameTo(folder)) throw new IOException("could not keep the files");
-        File pointer = new File(root, "current.part");
-        try (OutputStream out = new FileOutputStream(pointer)) { out.write(live.build.getBytes(StandardCharsets.UTF_8)); }
-        if (!pointer.renameTo(new File(root, "current"))) throw new IOException("could not switch");
+        File next = new File(root, "current.part");
+        try (OutputStream out = new FileOutputStream(next)) { out.write(live.build.getBytes(StandardCharsets.UTF_8)); }
+        if (!next.renameTo(pointer)) throw new IOException("could not switch");
         // Older downloads are not needed; the one in use stays until the next start.
         File[] old = root.listFiles();
         if (old != null) for (File item : old)

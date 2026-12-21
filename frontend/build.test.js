@@ -140,7 +140,7 @@ test('The app gets a list of the site files with their SHA-256, its pages and he
     assert.ok(fs.existsSync(path.join(root, 'public', url)), `${url} is listed but not built`);
     assert.doesNotMatch(url, /^\/connectivity-check\.txt$|^\/app-manifest\.json$/);
   }
-  for (const engine of ['/tools/lib/bg/modnet.onnx', '/tools/lib/ocr/tesseract.min.js', '/tools/lib/ocr/lang/hin.traineddata.gz'])
+  for (const engine of ['/tools/lib/bg/modnet.onnx', '/tools/lib/ocr/tesseract.min.js', '/tools/lib/ocr/lang/hin.traineddata'])
     assert.ok(manifest.files[engine], `${engine} must be inside the app`);
   assert.ok(manifest.pages.includes('/jobs/:id') && manifest.pages.includes('/services/:path*'));
   const tools = manifest.headers.find((rule) => rule.source === '/tools(.*)');

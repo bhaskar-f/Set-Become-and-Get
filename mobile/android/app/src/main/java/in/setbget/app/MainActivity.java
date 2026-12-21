@@ -12,11 +12,15 @@ import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends BridgeActivity {
     // Capacitor hands over the starting intent while it starts up; it is acted on at the end of onCreate instead,
     // after the first page is asked for, so a link or file is not replaced by the home page.
     private boolean ready;
+    // One file hand-over at a time, in order: two at once would delete each other's copies.
+    private final ExecutorService reader = Executors.newSingleThreadExecutor();
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -54,7 +58,23 @@ public class MainActivity extends BridgeActivity {
         // Copies of files from an earlier visit are not kept.
         if (savedInstanceState == null) OpenedFiles.clear(this);
         ready = true;
-        openIntent(getIntent());
+        // When Android closed the app in the background it starts again with its first intent, which was already acted on
+        // (a new one comes through onNewIntent). The same goes for a start from the list of recent apps.
+        boolean again = savedInstanceState != null || (getIntent() != null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0);
+        if (!again) openIntent(getIntent());
+    }
+
+    // An app left open for days looks for newer screens too, not only when it starts.
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (ready) SiteFiles.updateLater(this);
+    }
+
+    @Override
+    public void onDestroy() {
+        reader.shutdown();
+        super.onDestroy();
     }
 
     // Opened files, and the site's own screens, are answered on the phone; anything else goes to the network.
@@ -85,10 +105,10 @@ public class MainActivity extends BridgeActivity {
         intent.setData(null);
         intent.setClipData(null);
         final android.content.Context app = getApplicationContext();
-        new Thread(() -> {
+        reader.execute(() -> {
             String token = OpenedFiles.receive(app, uris);
             runOnUiThread(() -> getBridge().getWebView().loadUrl("https://www.setbget.in/tools/open/#t=" + (token == null ? "none" : token)));
-        }).start();
+        });
     }
 
     // A www.setbget.in link opened from another app (a typing room shared on WhatsApp): show that page here.

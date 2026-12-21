@@ -657,6 +657,22 @@ test('Photo editor: text, its font, size, colour, spacing and outline; moving, s
   assert.equal(await page.locator('#psStudio').getAttribute('data-tool'), 'text');
   await done(page);
 });
+test('Photo editor: Words tells a book, a plain and a typewriter font apart by the shape of the letters', async () => {
+  const page = await openStudio('plain');
+  const base64 = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 1000, height: 700 }), c = canvas.getContext('2d');
+    c.fillStyle = '#efe8d8'; c.fillRect(0, 0, 1000, 700); c.translate(500, 350); c.rotate(0.02); c.translate(-500, -350); c.fillStyle = '#26304a';
+    [['Times New Roman', 'Saturday morning at noon'], ['Arial', 'Station Road entrance'], ['Courier New', 'Monthly reading list']].forEach(([font, line], i) => { c.font = `44px "${font}"`; c.fillText(line, 90, 170 + i * 160); });
+    return canvas.toDataURL('image/jpeg', 0.8).split(',')[1];
+  });
+  await page.setInputFiles('#psFile', { name: 'fonts.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(base64, 'base64') });
+  await page.waitForFunction(() => window.SetBGetStudioState.W === 1000); await settle(page);
+  await tool(page, 'words');
+  await page.waitForFunction(() => window.SetBGetStudioState.words.found, null, { timeout: 60000 });
+  assert.deepEqual(await studio(page, s => s.words.found.lines.map(u => u.font)), ['Georgia', 'Noto Sans', 'Courier New']);
+  await page.context().close();
+});
+
 test('Photo editor: the words on a photo are read, changed in place in the look of the photo, removed and put back', async () => {
   const page = await openStudio('plain');
   // A photo of a study plan on slightly shaded, slightly turned paper.

@@ -2651,6 +2651,13 @@ html.in-app body:not(#_) .mobile-bottom-nav { padding-left: 14px; padding-right:
 
 /* Open a file: the chosen files and the tools that fit them */
 .open-files { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.25rem; overflow-wrap: anywhere; }
+.open-files li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.open-files li span { min-width: 0; }
+.open-remove { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1.5px solid var(--rule); border-radius: 50%; background: var(--sheet); color: var(--ink); cursor: pointer; }
+.open-remove svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.open-add { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 10px; border: 1.5px dashed var(--ink); border-radius: 10px; font-weight: 700; cursor: pointer; }
+.open-add[hidden] { display: none; }
+.open-add:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
 .open-more { margin-top: 1rem; }
 .open-more > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0; }
 .open-more > .tool-cards { margin-top: 0.6rem; }

@@ -176,6 +176,25 @@
     return `#${mean.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
   }
 
+  // How light each part of a word is, as rows of small squares along its four corners (quad), so a word on a photo and
+  // the same word drawn in a font can be laid over each other whatever their size and tilt.
+  function inkGrid(data, width, height, [a, b, , d], cols, rows) {
+    const grid = new Float32Array(cols * rows), fine = 3;
+    for (let row = 0; row < rows * fine; row++) for (let col = 0; col < cols * fine; col++) {
+      const s = (col + 0.5) / (cols * fine), t = (row + 0.5) / (rows * fine);
+      const x = clamp(Math.floor(a[0] + (b[0] - a[0]) * s + (d[0] - a[0]) * t), 0, width - 1), y = clamp(Math.floor(a[1] + (b[1] - a[1]) * s + (d[1] - a[1]) * t), 0, height - 1), at = (y * width + x) * 4;
+      grid[Math.floor(row / fine) * cols + Math.floor(col / fine)] += data[at] + data[at + 1] + data[at + 2];
+    }
+    return grid;
+  }
+  // 1: the same shapes, 0: nothing in common. Light words on dark count the same as dark words on light.
+  function alike(one, two) {
+    const mean = (list) => list.reduce((sum, value) => sum + value, 0) / list.length, m1 = mean(one), m2 = mean(two);
+    let both = 0, own1 = 0, own2 = 0;
+    for (let i = 0; i < one.length; i++) { const p = one[i] - m1, q = two[i] - m2; both += p * q; own1 += p * p; own2 += q * q; }
+    return own1 && own2 ? Math.abs(both) / Math.sqrt(own1 * own2) : 0;
+  }
+
   // The reader's lines and words as units: { text, boxes to cover, quad: the four corners along the tilt of the page }.
   // The tilt is the middle value over all lines, from the first word of each line to its last.
   function wordUnits(read, width, height) {
@@ -348,7 +367,7 @@
     }
   }
 
-  const api = { strokeAlpha, blurBox, heal, patch, inkOf, wordUnits, retouch, wand, outline, chance, grain, vignette, pixelate, clarity };
+  const api = { strokeAlpha, blurBox, heal, patch, inkOf, inkGrid, alike, wordUnits, retouch, wand, outline, chance, grain, vignette, pixelate, clarity };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.SetBGetStudioBrush = api;
 })(typeof window !== "undefined" ? window : globalThis);
