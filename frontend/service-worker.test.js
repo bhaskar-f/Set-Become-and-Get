@@ -32,7 +32,12 @@ function loadWorker() {
     });
     return answer.then(async response => response.text());
   };
-  return { navigate, store };
+  const keep = urls => {
+    let done;
+    handlers.message({ data: { type: 'keep-tools', urls }, waitUntil: value => { done = value; } });
+    return done;
+  };
+  return { navigate, keep, store, context };
 }
 const after = (ms, body) => () => new Promise(resolve => setTimeout(() => resolve(page(body)), ms));
 
@@ -83,4 +88,22 @@ test('a tools page shows the new release when the network answers, and the kept 
 test('a tools page never opened before falls back to the offline page', async () => {
   const { navigate } = loadWorker();
   assert.equal(await navigate('/tools/age-calculator/', () => Promise.reject(new TypeError('offline'))), 'offline');
+});
+
+test('the files of a first visit, sent by the page, are kept for offline use', async () => {
+  const { keep, store, context } = loadWorker();
+  context.fetch = async url => page(url);
+  await keep([
+    'https://site.example/tools/photo-resize/?w=200#top',
+    'https://site.example/tools/modules/photo-resize.js?v=1',
+    'https://site.example/paper.css?v=2',
+    'https://site.example/_vercel/insights/script.js',
+    'https://site.example/api/jobs',
+    'https://elsewhere.example/tools/x.js',
+  ]);
+  assert.deepEqual([...store.keys()].filter(key => key !== '/offline.html').sort(), [
+    'https://site.example/paper.css?v=2',
+    'https://site.example/tools/modules/photo-resize.js?v=1',
+    'https://site.example/tools/photo-resize/',
+  ]);
 });
