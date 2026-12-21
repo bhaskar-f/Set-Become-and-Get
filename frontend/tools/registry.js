@@ -167,7 +167,15 @@
       icon: '<path d="M10 6h20l8 8v28H10z"></path><circle cx="20" cy="22" r="3"></circle><path d="M14 36l8-8 5 5 4-4 5 7"></path>',
     },
     {
-      slug: "pdf-viewer", category: "pdf",
+      slug: "check-signature", category: "pdf", uses: ["sigcheck", "cca-roots", "sigview"],
+      nameKey: "toolCheckSig", blurbKey: "toolCheckSigBlurb",
+      title: "Check a PDF's digital signature: is the certificate real?",
+      description: "See if a signed PDF, such as an e-Aadhaar or income certificate, is real and unchanged. India's root certificates are built in. Free, and nothing is uploaded.",
+      keywords: "verify digital signature pdf check signature validity unknown signature valid pdf e-aadhaar verify certificate cca india verify e-district certificate",
+      icon: '<path d="M24 6c4 3 9 5 14 5v11c0 10-6 16-14 20-8-4-14-10-14-20V11c5 0 10-2 14-5z"></path><path d="M17 24l5 5 9-10"></path>',
+    },
+    {
+      slug: "pdf-viewer", category: "pdf", uses: ["sigcheck", "cca-roots", "sigview"],
       nameKey: "toolPdfViewer", blurbKey: "toolPdfViewerBlurb",
       title: "PDF viewer: read, zoom and search a PDF online",
       description: "Open a PDF in your browser, scroll its pages, zoom, search for a word and open locked PDFs with their password. Free, and the file never leaves your device.",

@@ -672,3 +672,22 @@ Undo and Redo are exact and saving works from the original, not from the screen.
   functions tested in `studio.test.js` and `studio-brush.test.js`. Icons: `tools/core/studio-icons.js` (Lucide, ISC). Tool: `tools/modules/photo-studio.js`.
   Browser tests of every tool in `e2e/app.e2e.js`.
 - The old Photo editor, Crop and rotate, Watermark and Blur faces stay until the studio does what they do.
+
+## Check signature (built, `check-signature`, and a bar in `pdf-viewer`; `tools/core/sigcheck.js`, `cca-roots.js`, `sigview.js`)
+
+Indian certificates (e-Aadhaar, e-District income, caste and birth certificates) are signed PDFs. Adobe Reader shows them
+with a yellow "Validity unknown" until India's root certificates are imported by hand. We do the same checks as Adobe, on
+the device and offline, with India's six CCA root certificates (2007, 2011, 2014, 2015 SPL, 2022, 2022 SPL, from
+cca.gov.in, fingerprints checked by `sigcheck.test.js`) built in, so there is nothing to set up.
+
+- Checks, per signature: the signed bytes are unchanged (hash of the byte range = the signed `messageDigest`, or the
+  SHA-1 inside `adbe.pkcs7.sha1`); the CMS signature is the signer's (Web Crypto: RSA PKCS#1, RSA-PSS, ECDSA); the
+  chain leads to a built-in root, each certificate verified and valid at signing time; not cancelled, from the OCSP
+  answers or CRLs the file carries (Adobe's revocation attribute); nothing added after signing except later signatures.
+- The answer, as Adobe gives it but in plain words: green "Signature is valid", amber "Can't confirm who signed",
+  red "Changed after signing" or "Signature is not valid". The worst signature decides the file's answer.
+- "Show the signed version" cuts the file back to the end of the signed range: what the signer actually signed.
+- Not done: asking a CA's OCSP server online (pages may only talk to our own site), so when a file carries no
+  record the result says "Not checked whether it was cancelled". Timestamp tokens are not checked separately.
+- Tests: `sigcheck.test.js` (a throwaway test PKI and signed PDFs in `e2e/fixtures/signed/`, remade with
+  `node make-signed.js`) and a browser test for the tool and the viewer bar.
