@@ -54,3 +54,22 @@ test('effects: the vignette darkens only the edges, grain is the same every time
   const p = picture((x) => [x * 4, 0, 0]); B.pixelate(p, W, H, 100); assert.deepEqual(at(p, 0, 0), at(p, 4, 4));
   const c = picture((x) => [x * 4, 0, 0]), same = c.slice(); B.clarity(c, W, H, 0); assert.deepEqual(c, same); B.clarity(c, W, H, 80); assert.notDeepEqual(c, same);
 });
+
+test('covering words fills the box from the paper above and below, keeps the light across the page, and finds the ink colour', () => {
+  // Paper that gets darker downwards, with dark-blue writing in a box.
+  const paper = (x, y) => [240 - y, 236 - y, 225 - y];
+  const d = picture((x, y) => (x >= 10 && x < 50 && y >= 15 && y < 25 && (x + y) % 3 === 0 ? [30, 40, 90] : paper(x, y)));
+  assert.equal(B.inkOf(d, W, H, [10, 15, 49, 24]), '#1e285a');
+  const box = B.patch(d, W, H, [10, 15, 49, 24]);
+  assert.deepEqual(box, { x: 10, y: 15, w: 40, h: 10 });
+  for (const [x, y] of [[12, 15], [30, 20], [48, 24]]) {
+    const at = (y * W + x) * 4, [r, g, b] = paper(x, y);
+    assert.ok(Math.abs(d[at] - r) <= 4 && Math.abs(d[at + 1] - g) <= 4 && Math.abs(d[at + 2] - b) <= 4, `${x},${y}: ${d[at]},${d[at + 1]},${d[at + 2]}`);
+  }
+  // Outside the box nothing changes.
+  assert.deepEqual([...d.slice((14 * W + 30) * 4, (14 * W + 30) * 4 + 3)], paper(30, 14));
+  // As a retouch step, too.
+  const again = picture((x, y) => (y === 20 && x > 20 && x < 30 ? [0, 0, 0] : paper(x, y)));
+  B.retouch(again, W, H, { kind: 'patch', points: [[18, 18], [32, 22]], r: 1 });
+  assert.ok(again[(20 * W + 25) * 4] > 200);
+});

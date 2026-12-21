@@ -120,9 +120,63 @@
     });
   }
 
+  /* ---------- Covering words: the paper is filled in from just above and below them ---------- */
+  // box: [x0, y0, x1, y1] in this picture's pixels. Each column goes smoothly from the paper above to the paper below, so
+  // light and shadow across the page carry on; a little of the paper's own grain is added back so it does not look painted.
+  function patch(data, width, height, box) {
+    const x0 = clamp(Math.floor(Math.min(box[0], box[2])), 0, width - 1), x1 = clamp(Math.ceil(Math.max(box[0], box[2])), 0, width - 1);
+    const y0 = clamp(Math.floor(Math.min(box[1], box[3])), 0, height - 1), y1 = clamp(Math.ceil(Math.max(box[1], box[3])), 0, height - 1);
+    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    if (w < 1 || h < 1) return null;
+    const band = Math.max(1, Math.min(4, Math.round(h / 6)));
+    const median = (values) => { values.sort((a, b) => a - b); return values[values.length >> 1]; };
+    // The paper's colour along the top and the bottom edge (the middle of a few rows, so a stray mark does not count).
+    const edge = (from, step) => [0, 1, 2].map((c) => {
+      const line = new Float32Array(w);
+      for (let x = 0; x < w; x++) {
+        const values = [];
+        for (let k = 1; k <= band; k++) { const y = clamp(from + step * k, 0, height - 1); values.push(data[(y * width + x0 + x) * 4 + c]); }
+        line[x] = median(values);
+      }
+      // Smoothed along the line, so the fill has no stripes.
+      const r = Math.max(2, Math.round(h / 3)), out = new Float32Array(w);
+      for (let x = 0; x < w; x++) { let sum = 0, n = 0; for (let i = Math.max(0, x - r); i <= Math.min(w - 1, x + r); i++) { sum += line[i]; n++; } out[x] = sum / n; }
+      return out;
+    });
+    const top = edge(y0, -1), low = edge(y1, 1);
+    // How grainy the paper is just outside the box.
+    let spread = 0, count = 0;
+    for (let x = 0; x < w; x += 2) for (const y of [y0 - 1, y1 + 1]) {
+      if (y < 0 || y >= height) continue;
+      const at = (y * width + x0 + x) * 4, v = (data[at] + data[at + 1] + data[at + 2]) / 3, m = (top[0][x] + top[1][x] + top[2][x]) / 3;
+      spread += (v - m) ** 2; count++;
+    }
+    const grainSize = Math.min(6, Math.sqrt(spread / Math.max(1, count)));
+    for (let y = 0; y < h; y++) {
+      const t = h > 1 ? y / (h - 1) : 0.5;
+      for (let x = 0; x < w; x++) {
+        const at = ((y0 + y) * width + x0 + x) * 4, n = (chance((y0 + y) * 7919 + x0 + x) - 0.5) * 2 * grainSize;
+        for (let c = 0; c < 3; c++) data[at + c] = clamp(Math.round(top[c][x] + (low[c][x] - top[c][x]) * t + n), 0, 255);
+      }
+    }
+    return { x: x0, y: y0, w, h };
+  }
+  // The colour of the ink in a box: the darkest part of it, against the lighter paper.
+  function inkOf(data, width, height, box) {
+    const x0 = clamp(Math.floor(box[0]), 0, width - 1), x1 = clamp(Math.ceil(box[2]), 0, width - 1), y0 = clamp(Math.floor(box[1]), 0, height - 1), y1 = clamp(Math.ceil(box[3]), 0, height - 1);
+    const all = [];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const at = (y * width + x) * 4; all.push([data[at] + data[at + 1] + data[at + 2], at]); }
+    if (!all.length) return "#171512";
+    all.sort((a, b) => a[0] - b[0]);
+    const dark = all.slice(0, Math.max(1, Math.round(all.length * 0.08)));
+    const mean = [0, 1, 2].map((c) => Math.round(dark.reduce((sum, [, at]) => sum + data[at + c], 0) / dark.length));
+    return `#${mean.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+  }
+
   /* ---------- One retouching stroke, applied to the picture ---------- */
   // stroke: { kind, points, r, hard, dx, dy } in this picture's pixels. Returns the touched box, or null.
   function retouch(data, width, height, stroke) {
+    if (stroke.kind === "patch") return patch(data, width, height, [...stroke.points[0], ...stroke.points[1]]);
     const mark = strokeAlpha(stroke.points, stroke.r, stroke.hard, width, height);
     if (!mark) return null;
     if (stroke.kind === "heal") { heal(data, width, height, mark, stroke.r); return mark; }
@@ -256,7 +310,7 @@
     }
   }
 
-  const api = { strokeAlpha, blurBox, heal, retouch, wand, outline, chance, grain, vignette, pixelate, clarity };
+  const api = { strokeAlpha, blurBox, heal, patch, inkOf, retouch, wand, outline, chance, grain, vignette, pixelate, clarity };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.SetBGetStudioBrush = api;
 })(typeof window !== "undefined" ? window : globalThis);
