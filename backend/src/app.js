@@ -19,6 +19,7 @@ const resourceRoutes = require("./routes/resource.routes");
 const adminRoutes = require("./routes/admin.routes");
 const contentRoutes = require("./routes/content.routes");
 const cronRoutes = require("./routes/cron.routes");
+const eventRoutes = require("./routes/event.routes");
 const { notFound, errorHandler } = require("./middleware/error.middleware");
 const { asyncHandler, success } = require("./utils/http");
 const { requireAuth } = require("./middleware/auth.middleware");
@@ -44,6 +45,8 @@ app.use(express.urlencoded({ extended: false, limit: "1mb" }));
 app.use(mongoSanitize());
 app.use(cookieParser());
 app.use(passport.initialize());
+// Get Set Type has its own limits, for each account: a whole hostel can share one address.
+app.use("/api/event", eventRoutes);
 app.use(
   "/api",
   rateLimit({
