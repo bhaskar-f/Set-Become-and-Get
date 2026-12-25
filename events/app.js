@@ -93,7 +93,10 @@ async function race() {
   $("#begin")?.addEventListener("click", () => go("/type/qualify"));
   $("#edit")?.addEventListener("click", () => form(data));
   const make = (kind) => async () => {
-    const canvas = await picture({ kind, ...entry, ...entry.best, place: config.resultsPublished ? entry.place : null, round: "Best qualifying attempt" });
+    // A certificate with a place on it is for the final, so it shows the final's speed.
+    const final = kind === "certificate" && config.resultsPublished && entry.place && data.attempts.find((a) => a.round === "final" && a.finishedAt);
+    const { wpm, accuracy } = final || entry.best;
+    const canvas = await picture({ kind, ...entry, wpm, accuracy, place: config.resultsPublished ? entry.place : null, round: "Best qualifying attempt" });
     const button = Object.assign(document.createElement("button"), { textContent: "Save or share picture" });
     button.onclick = () => savePicture(canvas, `get-set-type-${kind}.png`);
     const row = Object.assign(document.createElement("div"), { className: "row" }); row.append(button);

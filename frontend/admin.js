@@ -131,6 +131,7 @@
     ["Published", "/admin/jobs/published", "published"],
     ["Resources", "/admin/resources", "resources"],
     ["Profile", "/admin/profile", "profile"],
+    ["My account", "/admin/account", "account"],
   ];
   function shell(active) {
     const layout = el("div", "admin-layout");
@@ -150,6 +151,7 @@
                   ["Audit Log", "/admin/audit-log", "audit"],
                 ]
               : []),
+            ["My account", "/admin/account", "account"],
           ];
     for (const [label, href, key] of visibleNav) {
       const a = el("a", active === key ? "is-active" : "", label);
@@ -2260,6 +2262,90 @@
       content.append(notice(error.message, "is-error"));
     }
   }
+  // Staff cannot open the visitors' settings page, so they change their own sign-in email and password here.
+  async function renderAccount() {
+    const content = shell("account"),
+      heading = el("div", "admin-page-heading");
+    heading.append(el("h1", "", "My account"));
+    content.append(heading);
+    let user;
+    try {
+      user = (await api("/users/me")).data.user;
+    } catch (error) {
+      content.append(notice(error.message, "is-error"));
+      return;
+    }
+    const section = (title, text, submitLabel, onSubmit) => {
+      const form = el("form", "admin-job-form"),
+        feedback = el("div", "admin-form-feedback"),
+        save = el("button", "admin-button is-primary", submitLabel);
+      save.type = "submit";
+      save.style.alignSelf = "end";
+      feedback.setAttribute("role", "status");
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        save.disabled = true;
+        feedback.replaceChildren();
+        try {
+          feedback.replaceChildren(notice(await onSubmit(form), "is-success"));
+        } catch (error) {
+          feedback.replaceChildren(notice(error.message, "is-error"));
+        }
+        save.disabled = false;
+      });
+      content.append(el("h2", "", title), el("p", "", text), form);
+      return { form, end: () => form.append(save, feedback) };
+    };
+
+    const email = section(
+      "Email",
+      `You sign in with ${user.email || "no email yet"}. We send a link to the new address, and the change happens when you open it.`,
+      "Send confirmation link",
+      async (form) => {
+        const address = form.elements.email.value.trim();
+        const { data } = await api("/users/me/email", {
+          method: "PATCH",
+          body: JSON.stringify({ email: address }),
+        });
+        if (!data.verificationEmailSent)
+          throw new Error("The email could not be sent. Please try again.");
+        form.reset();
+        return `Link sent to ${address}. Keep signing in with your current email until you open it.`;
+      },
+    );
+    const address = field(email.form, "New email", "email", "email", "", { required: true });
+    address.maxLength = 254;
+    address.autocomplete = "email";
+    email.end();
+
+    const password = section(
+      "Password",
+      "Use at least 10 characters. You will be signed out everywhere and need to sign in again.",
+      "Change password",
+      async (form) => {
+        const { currentPassword, newPassword, confirmPassword } = Object.fromEntries(new FormData(form));
+        if (newPassword !== confirmPassword) throw new Error("The new passwords do not match.");
+        await api("/users/me/password", {
+          method: "PATCH",
+          body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
+        });
+        form.reset();
+        window.setTimeout(() => window.location.assign("/?auth=login"), 2500);
+        return "Password changed. Taking you to sign in.";
+      },
+    );
+    for (const [label, name, autocomplete] of [
+      ["Current password", "currentPassword", "current-password"],
+      ["New password", "newPassword", "new-password"],
+      ["New password again", "confirmPassword", "new-password"],
+    ]) {
+      const input = field(password.form, label, name, "password", "", { required: true });
+      input.autocomplete = autocomplete;
+      input.maxLength = 128;
+      if (name !== "currentPassword") input.minLength = 10;
+    }
+    password.end();
+  }
   async function renderPeople(kind, page = 1, filters = {}) {
     const title =
       kind === "authors"
@@ -3550,6 +3636,7 @@
     const authorWorkspace = [
       "/admin/resources",
       "/admin/profile",
+      "/admin/account",
     ].includes(p);
     if (!admin && !(author && (authorHome || authorJobs || authorWorkspace))) {
       gate(
@@ -3578,6 +3665,7 @@
     else if (p === "/admin/resources" && author) await renderAuthorResources();
     else if (p === "/admin/resources" && admin) await renderResources();
     else if (p === "/admin/profile" && author) await renderAuthorProfile();
+    else if (p === "/admin/account") await renderAccount();
     else if (p === "/admin/job-discovery") await renderDiscoveries();
     else if (p === "/admin/recruitment-sources") await renderSources();
     else if (p === "/admin/boards") await renderBoards();
