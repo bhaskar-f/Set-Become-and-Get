@@ -38,6 +38,8 @@ const env = {
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean),
+  // The event site signs people in here too (see auth.routes.js).
+  eventOrigin: (process.env.EVENT_ORIGIN || ((process.env.NODE_ENV || "development") === "production" ? "https://events.setbget.in" : "http://localhost:5600")).trim(),
   cookieSameSite: (
     process.env.COOKIE_SAME_SITE ||
     ((process.env.NODE_ENV || "development") === "production" ? "none" : "lax")
@@ -70,6 +72,7 @@ const env = {
   recruitmentCron: process.env.RECRUITMENT_CRON || "0 3 * * *",
   cronSecret: process.env.CRON_SECRET || "",
 };
+if (!env.clientOrigins.includes(env.eventOrigin)) env.clientOrigins.push(env.eventOrigin);
 function isPlaceholder(value) {
   return /(?:YOUR[_ -]|REPLACE|EXAMPLE|CHANGE[_ -]?ME|PLACEHOLDER|^<[^>]+>$)/i.test(
     value,
