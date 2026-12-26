@@ -11,12 +11,20 @@ const { AppError, success } = require('../utils/http');
 const KEY = 'get-set-type';
 const SEND_WINDOW_MS = 20 * 1000; // time for the last words to arrive after the clock stops
 const LEAD_MS = 4000; // a live round's text is handed out this long before it starts
+const JOIN_MS = 5 * 60 * 1000; // people can take their place in a live round this early, without its text
 const ISSUER = 'get-set-type';
 
 async function config() { return rules.settings((await SiteSetting.findOne({ key: KEY }).lean())?.value); }
+// Racers and visitors may see settings a few seconds old, so a crowd does not read them from the database again and again.
+let recent = { value: null, until: 0 };
+async function quickConfig() {
+  if (Date.now() >= recent.until) recent = { value: await config(), until: Date.now() + 3000 };
+  return recent.value;
+}
 async function saveConfig(changes, userId) {
   const set = Object.fromEntries(Object.entries(changes).map(([key, value]) => [`value.${key}`, value]));
   const item = await SiteSetting.findOneAndUpdate({ key: KEY }, { $set: { ...set, updatedBy: userId } }, { new: true, upsert: true, setDefaultsOnInsert: true }).lean();
+  recent = { value: null, until: 0 };
   return rules.settings(item.value);
 }
 const publicConfig = ({ limits, markers, ...rest }) => ({ ...rest, markers: rest.finalistsLocked ? { phone: markers.phone, keyboard: markers.keyboard } : null });
@@ -29,7 +37,7 @@ const boardFilter = (device) => ({ status: 'active', device, 'best.wpm': { $gt: 
 const boardSort = { 'best.wpm': -1, 'best.accuracy': -1, 'best.at': 1 };
 
 const home = async (req, res) => {
-  const cfg = await config();
+  const cfg = await quickConfig();
   const [phone, keyboard, phones, keyboards, finalists] = await Promise.all([
     ...['phone', 'keyboard'].map((device) => EventEntry.find(boardFilter(device)).sort(boardSort).limit(50).lean()),
     ...['phone', 'keyboard'].map((device) => EventEntry.countDocuments({ status: 'active', device })),
@@ -49,12 +57,29 @@ async function liveRows(round, cfg) {
   }).sort((a, b) => b.eligible - a.eligible || b.score - a.score || b.accuracy - a.accuracy);
 }
 const live = async (req, res) => {
-  const cfg = await config();
+  const cfg = await quickConfig();
   const round = req.params.round;
   const start = roundStart(cfg, round), end = start + minutesOf(cfg, round) * 60000;
   const rows = Date.now() >= start ? (await liveRows(round, cfg)).slice(0, 20).map(({ entry, ...rest }) => rest) : [];
   res.set('Cache-Control', 'public, max-age=0, s-maxage=2, stale-while-revalidate=3');
   success(res, { round, start, end, rows, published: cfg.resultsPublished, now: Date.now() });
+};
+
+// Waiting pages ask for this often, so it needs no account and almost never the database.
+const clock = async (req, res) => {
+  const { practiceStart, finalStart } = await quickConfig();
+  res.set('Cache-Control', 'no-store');
+  success(res, { practiceStart, finalStart, now: Date.now() });
+};
+// One shared copy of a live round's text, so a whole crowd can start in the same second.
+const liveText = async (req, res) => {
+  const cfg = await quickConfig(), round = req.params.round;
+  const startsAt = roundStart(cfg, round), minutes = minutesOf(cfg, round);
+  res.set('Cache-Control', 'no-store');
+  if (Date.now() < startsAt - LEAD_MS) throw new AppError(425, 'TOO_EARLY', 'This round has not started yet.');
+  const text = await textFor(round, minutes);
+  res.set('Cache-Control', 'public, max-age=0, s-maxage=5');
+  success(res, { text, startsAt, endsAt: startsAt + minutes * 60000 });
 };
 
 /* ---- The person signed in ---- */
@@ -66,12 +91,17 @@ const findEntry = (req) => EventEntry.findOne({ user: req.user._id });
 const mine = ({ _id, name, device, avatar, status, removedReason, best, finalist, place, createdAt }) => ({ id: _id, name, device, avatar, status, removedReason, best: best && { wpm: best.wpm, accuracy: best.accuracy, at: best.at }, finalist, place, createdAt });
 const summary = ({ _id, round, number, startsAt, endsAt, finishedAt, wpm, accuracy, voided }) => ({ id: _id, round, number, startsAt, endsAt, finishedAt, wpm, accuracy, voided });
 
+const attemptsOf = (entryId) => EventAttempt.find({ entry: entryId }).select('-text -typed -samples').sort({ startsAt: 1 }).lean();
+const isLate = (attempt) => !attempt.finishedAt && attempt.endsAt < Date.now() - SEND_WINDOW_MS;
+
 const me = async (req, res) => {
-  const cfg = await config();
-  const entry = await findEntry(req);
-  if (entry) await settle({ entry: entry._id }, cfg);
-  const fresh = entry && await EventEntry.findById(entry._id).lean();
-  const attempts = entry ? await EventAttempt.find({ entry: entry._id }).select('-text -typed -samples').sort({ startsAt: 1 }).lean() : [];
+  const cfg = await quickConfig();
+  let fresh = await EventEntry.findOne({ user: req.user._id }).lean();
+  let attempts = fresh ? await attemptsOf(fresh._id) : [];
+  if (attempts.some(isLate)) {
+    await settle({ entry: fresh._id }, cfg);
+    [fresh, attempts] = await Promise.all([EventEntry.findById(fresh._id).lean(), attemptsOf(fresh._id)]);
+  }
   let rank = null;
   if (fresh?.best?.wpm && fresh.status === 'active') {
     const { wpm, accuracy, at } = fresh.best;
@@ -100,44 +130,64 @@ const register = async (req, res) => {
 };
 
 /* ---- Racing ---- */
-const attemptToken = (attempt) => jwt.sign({ sub: String(attempt._id), round: attempt.round }, env.jwtSecret, { issuer: ISSUER, expiresIn: '30m' });
-const running = (attempt) => ({ id: attempt._id, round: attempt.round, number: attempt.number, text: attempt.text, typed: attempt.typed, startsAt: attempt.startsAt.getTime(), endsAt: attempt.endsAt.getTime(), now: Date.now(), token: attemptToken(attempt) });
+const attemptToken = (attempt) => jwt.sign({ sub: String(attempt._id), round: attempt.round, start: attempt.startsAt.getTime() }, env.jwtSecret, { issuer: ISSUER, expiresIn: '30m' });
+const hidden = (attempt) => attempt.round !== 'qualify' && Date.now() < attempt.startsAt.getTime() - LEAD_MS;
+const running = (attempt) => ({ id: attempt._id, round: attempt.round, number: attempt.number, text: hidden(attempt) ? null : attempt.text, typed: attempt.typed, startsAt: attempt.startsAt.getTime(), endsAt: attempt.endsAt.getTime(), now: Date.now(), token: attemptToken(attempt) });
 
+const pools = new Map();
+async function paragraphs(pool) {
+  const kept = pools.get(pool);
+  if (kept && Date.now() < kept.until) return kept.bodies;
+  const bodies = (await EventText.find({ pool }).sort({ _id: 1 }).lean()).map((item) => item.body);
+  if (bodies.length) pools.set(pool, { bodies, until: Date.now() + 10000 });
+  return bodies;
+}
 async function textFor(round, minutes) {
-  // Everyone in a live round types the same text, so it is made once and kept.
-  const bodies = (await EventText.find({ pool: round }).sort({ _id: 1 }).lean()).map((item) => item.body);
+  // Everyone in a live round types the same text: the paragraphs always come in the same order.
+  const bodies = await paragraphs(round);
   if (!bodies.length) throw new AppError(503, 'NO_TEXTS', 'This round is not ready yet. Please tell the organiser.');
   if (round === 'qualify') return rules.buildText(bodies, minutes, () => crypto.randomInt(2 ** 32) / 2 ** 32);
   return rules.buildText(bodies, minutes, () => 0.999999);
 }
 
 const start = async (req, res) => {
+  const asked = Date.now();
   const round = req.params.round;
-  const cfg = await config();
+  const cfg = await quickConfig();
   const entry = await findEntry(req);
   if (!entry) throw new AppError(403, 'NOT_REGISTERED', 'Register first.');
   if (entry.status !== 'active') throw new AppError(403, 'REMOVED', 'This entry was removed by the organiser.');
-  await settle({ entry: entry._id }, cfg);
+  const all = await attemptsOf(entry._id);
+  if (all.some(isLate)) await settle({ entry: entry._id }, cfg);
   const now = Date.now();
-  const open = await EventAttempt.findOne({ entry: entry._id, round, finishedAt: null, endsAt: { $gt: new Date(now) } });
-  if (open) return success(res, running(open));
+  const before = all.filter((item) => item.round === round);
+  const open = before.find((item) => !item.finishedAt && item.endsAt > now);
+  if (open) return success(res, running(await EventAttempt.findById(open._id)));
   const minutes = minutesOf(cfg, round);
-  let number = 1, startsAt;
+  const number = before.length + 1;
+  let startsAt;
   if (round === 'qualify') {
     const state = rules.phase(cfg, now).qualify;
     if (state !== 'open') throw new AppError(403, 'ROUND_CLOSED', state === 'before' ? 'Qualifying has not started yet.' : 'Qualifying is over.');
-    number += await EventAttempt.countDocuments({ entry: entry._id, round });
     if (number > cfg.attempts) throw new AppError(403, 'NO_ATTEMPTS', 'You have used all your attempts.');
-    startsAt = now + 6000; // time to open the phone keyboard
+    // Time to open the phone keyboard. When the database is slow, saving is slow too, so that wait is added.
+    startsAt = now + 6000 + Math.min(now - asked, 20000);
   } else {
     if (round === 'final' && !entry.finalist) throw new AppError(403, 'NOT_FINALIST', 'Only the finalists race in this round.');
     startsAt = roundStart(cfg, round);
-    if (now < startsAt - LEAD_MS) throw new AppError(425, 'TOO_EARLY', 'This round has not started yet.');
+    if (now < startsAt - JOIN_MS) throw new AppError(425, 'TOO_EARLY', 'This round has not started yet.');
     if (now >= startsAt + minutes * 60000) throw new AppError(403, 'ROUND_CLOSED', 'This round is over.');
-    if (await EventAttempt.exists({ entry: entry._id, round })) throw new AppError(403, 'NO_ATTEMPTS', 'You have already raced in this round.');
+    if (before.length) throw new AppError(403, 'NO_ATTEMPTS', 'You have already raced in this round.');
   }
-  const attempt = await EventAttempt.create({ entry: entry._id, round, number, device: entry.device, text: await textFor(round, minutes), startsAt: new Date(startsAt), endsAt: new Date(startsAt + minutes * 60000) });
-  success(res, running(attempt), 201);
+  const text = await textFor(round, minutes);
+  try {
+    success(res, running(await EventAttempt.create({ entry: entry._id, round, number, device: entry.device, text, startsAt: new Date(startsAt), endsAt: new Date(startsAt + minutes * 60000) })), 201);
+  } catch (error) {
+    // Two taps at once: both get the one attempt that was made.
+    const same = error.code === 11000 && await EventAttempt.findOne({ entry: entry._id, round, number });
+    if (!same) throw error;
+    success(res, running(same));
+  }
 };
 
 const signalsSchema = z.object({ paste: z.number(), blocked: z.number(), left: z.number(), script: z.number(), keys: z.number(), gaps: z.number(), gapSpread: z.number(), touch: z.boolean() }).partial().strict();
@@ -145,30 +195,32 @@ const progressSchema = z.object({ token: z.string().max(600), typed: z.string().
 function attemptId(token) {
   try { return jwt.verify(token, env.jwtSecret, { issuer: ISSUER }); } catch { throw new AppError(401, 'ATTEMPT', 'This attempt has ended.'); }
 }
-// Saves what has been typed so far. No account lookup: the attempt's own signed token is enough.
-async function store(req) {
-  const { sub, round } = attemptId(req.body.token);
-  const now = Date.now();
-  const filter = { _id: sub, finishedAt: null, startsAt: { $lte: new Date(now + 500) }, endsAt: { $gt: new Date(now - SEND_WINDOW_MS) } };
-  const set = { typed: req.body.typed, ...(req.body.signals ? { signals: req.body.signals } : {}) };
-  const known = await EventAttempt.findOne(filter).select(round === 'qualify' ? 'startsAt' : 'startsAt endsAt text').lean();
-  if (!known) return null;
-  if (round !== 'qualify') {
-    const elapsed = Math.min(now, known.endsAt.getTime()) - known.startsAt.getTime();
-    set.live = rules.score(known.text, req.body.typed, Math.max(elapsed, 5000) / 60000);
-  }
-  return EventAttempt.findOneAndUpdate(filter, { $set: set, $push: { samples: { $each: [{ t: now - known.startsAt.getTime(), n: req.body.typed.length }], $slice: -300 } } }, { new: true });
-}
+const sample = (startsAt, typed, now) => ({ t: now - startsAt, n: typed.length });
+// Saves what has been typed so far, in one database step. No account lookup: the attempt's own signed token is enough.
 const progress = async (req, res) => {
-  if (!await store(req)) throw new AppError(409, 'ATTEMPT_OVER', 'This attempt has ended.');
+  const now = Date.now();
+  const { sub, round, start: began } = attemptId(req.body.token);
+  const { typed, signals } = req.body;
+  const set = { typed, ...(signals ? { signals } : {}) };
+  let startsAt = began;
+  if (round !== 'qualify') {
+    const cfg = await quickConfig(), minutes = minutesOf(cfg, round);
+    startsAt = roundStart(cfg, round);
+    set.live = rules.score(await textFor(round, minutes), typed, Math.min(minutes, Math.max(now - startsAt, 5000) / 60000));
+  }
+  const saved = await EventAttempt.updateOne(
+    { _id: sub, finishedAt: null, startsAt: { $lte: new Date(now + 500) }, endsAt: { $gt: new Date(now - SEND_WINDOW_MS) } },
+    { $set: set, $push: { samples: { $each: [sample(startsAt, typed, now)], $slice: -300 } } },
+  );
+  if (!saved.matchedCount) throw new AppError(409, 'ATTEMPT_OVER', 'This attempt has ended.');
   success(res, { saved: true });
 };
 
-async function close(attempt, cfg) {
+async function close(attempt, cfg, last = {}) {
   const minutes = (attempt.endsAt - attempt.startsAt) / 60000;
   const result = rules.score(attempt.text, attempt.typed, minutes);
   const flags = rules.review({ device: attempt.device, typed: attempt.typed, samples: attempt.samples, signals: attempt.signals || {}, wpm: result.wpm, minutes }, cfg.limits);
-  const closed = await EventAttempt.findOneAndUpdate({ _id: attempt._id, finishedAt: null }, { $set: { finishedAt: new Date(), wpm: result.wpm, accuracy: result.accuracy, flags } }, { new: true });
+  const closed = await EventAttempt.findOneAndUpdate({ _id: attempt._id, finishedAt: null }, { $set: { ...last, finishedAt: new Date(), wpm: result.wpm, accuracy: result.accuracy, flags } }, { new: true });
   if (closed && closed.round === 'qualify') await refreshBest(closed.entry, cfg);
   return closed || EventAttempt.findById(attempt._id);
 }
@@ -184,13 +236,21 @@ async function settle(filter, cfg) {
   return late.length;
 }
 const finish = async (req, res) => {
-  const cfg = await config();
+  const now = Date.now();
   const { sub } = attemptId(req.body.token);
-  let attempt = await store(req) || await EventAttempt.findById(sub);
+  const cfg = await quickConfig();
+  let attempt = await EventAttempt.findById(sub).lean();
   if (!attempt) throw new AppError(404, 'ATTEMPT', 'This attempt was not found.');
   // The clock decides when an attempt ends, never the browser.
-  if (!attempt.finishedAt && Date.now() < attempt.endsAt.getTime() - 500) throw new AppError(425, 'STILL_RUNNING', 'The clock is still running.');
-  if (!attempt.finishedAt) attempt = await close(attempt, cfg);
+  if (!attempt.finishedAt && now < attempt.endsAt.getTime() - 500) throw new AppError(425, 'STILL_RUNNING', 'The clock is still running.');
+  if (!attempt.finishedAt) {
+    let last = {};
+    if (now < attempt.endsAt.getTime() + SEND_WINDOW_MS) {
+      const { typed, signals = attempt.signals } = req.body;
+      last = { typed, samples: [...attempt.samples, sample(attempt.startsAt.getTime(), typed, now)].slice(-300), ...(signals ? { signals } : {}) };
+    }
+    attempt = await close({ ...attempt, ...last }, cfg, last);
+  }
   success(res, { ...summary(attempt), counted: attempt.accuracy >= cfg.minAccuracy, minAccuracy: cfg.minAccuracy });
 };
 
@@ -216,7 +276,13 @@ const overview = async (req, res) => {
 const updateSettings = async (req, res) => {
   const changes = { ...req.body };
   if (changes.markers) changes.markers = { ...changes.markers, source: 'organiser' };
-  success(res, await saveConfig(changes, req.user._id));
+  const cfg = await saveConfig(changes, req.user._id);
+  // People who already took their place move with the new time.
+  for (const round of ['practice', 'final']) {
+    const startsAt = roundStart(cfg, round);
+    if (changes[`${round}Start`]) await EventAttempt.updateMany({ round, finishedAt: null, startsAt: { $gt: new Date() } }, { $set: { startsAt: new Date(startsAt), endsAt: new Date(startsAt + minutesOf(cfg, round) * 60000) } });
+  }
+  success(res, cfg);
 };
 const textsSchema = z.object({ pool: z.enum(['qualify', 'practice', 'final']), text: z.string().min(20).max(200000) }).strict();
 const replaceTexts = async (req, res) => {
@@ -228,6 +294,7 @@ const replaceTexts = async (req, res) => {
   const old = await EventText.find({ pool }).select('_id').lean();
   await EventText.insertMany(bodies.map((body) => ({ pool, body, addedBy: req.user._id })));
   await EventText.deleteMany({ _id: { $in: old.map((item) => item._id) } });
+  pools.delete(pool);
   success(res, { pool, paragraphs: bodies.length });
 };
 const people = async (req, res) => {
@@ -278,11 +345,12 @@ const lockFinalists = async (req, res) => {
   }
   await EventEntry.updateMany({ finalist: true, _id: { $nin: chosen } }, { $set: { finalist: false } });
   await EventEntry.updateMany({ _id: { $in: chosen } }, { $set: { finalist: true } });
+  await EventAttempt.deleteMany({ round: 'final', entry: { $nin: chosen } }); // places taken before the list changed
   await saveConfig({ finalistsLocked: true, markers }, req.user._id);
   success(res, { finalists: chosen.length, markers, fallback });
 };
 const unlockFinalists = async (req, res) => {
-  if (await EventAttempt.exists({ round: 'final' })) throw new AppError(409, 'TOO_LATE', 'The final has already started.');
+  if (await EventAttempt.exists({ round: 'final', startsAt: { $lte: new Date() } })) throw new AppError(409, 'TOO_LATE', 'The final has already started.');
   await EventEntry.updateMany({ finalist: true }, { $set: { finalist: false } });
   await saveConfig({ finalistsLocked: false }, req.user._id);
   success(res, { finalists: 0 });
@@ -299,4 +367,4 @@ const publish = async (req, res) => {
   success(res, publicConfig(await saveConfig({ resultsPublished: req.body.published }, req.user._id)));
 };
 
-module.exports = { home, live, me, register, registerSchema, start, progress, progressSchema, finish, overview, updateSettings, settingsSchema, replaceTexts, textsSchema, people, updatePerson, personSchema, voidAttempt, lockFinalists, unlockFinalists, publish };
+module.exports = { home, live, clock, liveText, me, register, registerSchema, start, progress, progressSchema, finish, overview, updateSettings, settingsSchema, replaceTexts, textsSchema, people, updatePerson, personSchema, voidAttempt, lockFinalists, unlockFinalists, publish };

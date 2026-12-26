@@ -16,6 +16,8 @@ const id = validate(z.object({ id: z.string().regex(/^[a-f\d]{24}$/i) }), 'param
 
 router.use(jsonOnly);
 router.get('/', asyncHandler(c.home));
+router.get('/clock', asyncHandler(c.clock));
+router.get('/live/:round/text', oneOf('practice', 'final'), asyncHandler(c.liveText));
 router.get('/live/:round', oneOf('practice', 'final'), asyncHandler(c.live));
 router.post('/progress', validate(c.progressSchema), asyncHandler(c.progress));
 router.post('/finish', validate(c.progressSchema), asyncHandler(c.finish));
