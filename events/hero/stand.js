@@ -147,8 +147,8 @@ export async function stand(canvas, { still = false } = {}) {
       p.hold = Math.max(0, p.hold - dt);
       const goal = p.hold > 0 ? 1 : Math.max(0, 1 - Math.abs(p.x - wave + p.y * 0.4) / 1.3);
       p.raise += (goal - p.raise) * Math.min(1, dt * 9);
-      p.uniforms.uRaise.value = p.raise;
-      p.arm.visible = p.raise > 0.04;
+      p.uniforms.uRaise.value = 0; // everyone keeps their own two arms
+      p.arm.visible = false;
       if (p.arm.visible) {
         const k = Math.min(1, p.raise * 3) * 1.25;
         p.arm.scale.set(p.side * k, k, k);
