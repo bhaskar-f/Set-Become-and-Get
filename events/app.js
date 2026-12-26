@@ -53,6 +53,7 @@ function moving() {
 /* ---- My race ---- */
 async function race() {
   const failed = new URLSearchParams(location.search).get("auth") === "failed";
+  event().catch(() => {}); // asked for early, so someone signed out does not wait twice
   const data = await mine();
   if (!data) {
     const { config } = await event();

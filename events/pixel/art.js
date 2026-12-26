@@ -213,7 +213,7 @@ const DRAW = {
 };
 export function icon(canvas) {
   const id = canvas.dataset.icon, x = canvas.getContext("2d"), n = id === "home" ? 26 : N; canvas.width = canvas.height = n;
-  if (id === "home") { const i = new Image(); i.onload = () => { x.imageSmoothingQuality = "high"; x.drawImage(i, 0, 0, n, n); }; i.src = "favicon.png"; return; }
+  if (id === "home") { const i = new Image(); i.onload = () => { x.imageSmoothingQuality = "high"; x.drawImage(i, 0, 0, n, n); }; i.src = "/favicon.png"; return; }
   const k = 8, [, y] = pad(N * k, N * k); y.scale(k, k); DRAW[id](y); const d = y.getImageData(0, 0, N * k, N * k).data; for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) { const i = ((b * k + 4) * N * k + a * k + 4) * 4; if (d[i + 3] > 127) { x.fillStyle = `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`; x.fillRect(a, b, 1, 1); } }
 }
 
