@@ -4,7 +4,10 @@ const { z } = require('zod');
 const { env } = require('../config/env');
 const SiteSetting = require('../models/site-setting.model');
 const { User } = require('../models');
-const { EventEntry, EventAttempt, EventText } = require('../models/event.model');
+const { EventEntry, EventAttempt, EventText, EventWord } = require('../models/event.model');
+const reminders = require('../services/event-reminders.service');
+const email = require('../services/email.service');
+const words = require('../services/event-words');
 const rules = require('../services/event-rules');
 const { AppError, success } = require('../utils/http');
 
@@ -27,7 +30,7 @@ async function saveConfig(changes, userId) {
   recent = { value: null, until: 0 };
   return rules.settings(item.value);
 }
-const publicConfig = ({ limits, markers, ...rest }) => ({ ...rest, markers: rest.finalistsLocked ? { phone: markers.phone, keyboard: markers.keyboard } : null });
+const publicConfig = ({ limits, markers, words: message, ...rest }) => ({ ...rest, markers: rest.finalistsLocked ? { phone: markers.phone, keyboard: markers.keyboard } : null });
 const minutesOf = (cfg, round) => cfg[`${round}Minutes`];
 const roundStart = (cfg, round) => Date.parse(cfg[`${round}Start`]);
 
@@ -83,12 +86,12 @@ const liveText = async (req, res) => {
 };
 
 /* ---- The person signed in ---- */
-const registerSchema = z.object({
+const registerSchema = z.object({ reminders: z.boolean().optional(),
   name: z.string().max(60), device: z.enum(['phone', 'keyboard']), avatar: z.number().int().min(0).max(9),
   ageOk: z.literal(true, { errorMap: () => ({ message: 'Confirm your age to enter.' }) }), rulesOk: z.literal(true, { errorMap: () => ({ message: 'Agree to the rules to enter.' }) }),
 }).strict();
 const findEntry = (req) => EventEntry.findOne({ user: req.user._id });
-const mine = ({ _id, name, device, avatar, status, removedReason, best, finalist, place, createdAt }) => ({ id: _id, name, device, avatar, status, removedReason, best: best && { wpm: best.wpm, accuracy: best.accuracy, at: best.at }, finalist, place, createdAt });
+const mine = ({ _id, name, device, avatar, status, removedReason, best, finalist, place, createdAt, reminders: wantsMail }) => ({ reminders: wantsMail !== false, id: _id, name, device, avatar, status, removedReason, best: best && { wpm: best.wpm, accuracy: best.accuracy, at: best.at }, finalist, place, createdAt });
 const summary = ({ _id, round, number, startsAt, endsAt, finishedAt, wpm, accuracy, voided }) => ({ id: _id, round, number, startsAt, endsAt, finishedAt, wpm, accuracy, voided });
 
 const attemptsOf = (entryId) => EventAttempt.find({ entry: entryId }).select('-text -typed -samples').sort({ startsAt: 1 }).lean();
@@ -120,12 +123,13 @@ const register = async (req, res) => {
     if (existing.finalist || cfg.finalistsLocked) throw new AppError(409, 'LOCKED', 'Entries can no longer be changed.');
     if (existing.device !== req.body.device && await EventAttempt.exists({ entry: existing._id, round: 'qualify' })) throw new AppError(409, 'DEVICE_LOCKED', 'You have already raced, so phone or keyboard can no longer be changed.');
     Object.assign(existing, { name, device: req.body.device, avatar: req.body.avatar });
+    if (req.body.reminders !== undefined) existing.reminders = req.body.reminders;
     await existing.save();
     return success(res, { entry: mine(existing) });
   }
   const open = rules.phase(cfg, Date.now()).registration;
   if (open !== 'open') throw new AppError(403, 'REGISTRATION_CLOSED', open === 'before' ? 'Registration has not opened yet.' : 'Registration is closed.');
-  const entry = await EventEntry.create({ user: req.user._id, name, device: req.body.device, avatar: req.body.avatar, agreedAt: new Date() });
+  const entry = await EventEntry.create({ user: req.user._id, name, device: req.body.device, avatar: req.body.avatar, reminders: req.body.reminders !== false, agreedAt: new Date() });
   success(res, { entry: mine(entry) }, 201);
 };
 
@@ -260,6 +264,7 @@ const wpm = z.number().min(1).max(400);
 const marker = z.object({ mid: wpm, fast: wpm }).strict().refine((m) => m.fast > m.mid, 'The fast speed must be above the middle speed.');
 const settingsSchema = z.object({
   registrationOpen: time, registrationClose: time, practiceStart: time, qualifyStart: time, qualifyEnd: time, finalStart: time,
+  wordsOpen: time, words: z.string().trim().min(20).max(1200).regex(/^[\x20-\x7e\s]+$/, 'Use plain English keys only.'),
   whatsapp: z.string().max(200).refine((v) => v === '' || /^https:\/\/(www\.)?(whatsapp\.com|chat\.whatsapp\.com|wa\.me)\//.test(v), 'Use a WhatsApp link.'),
   markers: z.object({ phone: marker, keyboard: marker }).strict(),
   limits: z.object({ phoneWpm: wpm, keyboardWpm: wpm, burstWpm: wpm, leftPage: z.number().min(0), blocked: z.number().min(0), steadiness: z.number().min(0).max(1) }).strict(),
@@ -271,7 +276,7 @@ const overview = async (req, res) => {
     EventText.aggregate([{ $group: { _id: '$pool', paragraphs: { $sum: 1 }, letters: { $sum: { $strLenCP: '$body' } } } }]),
     EventEntry.countDocuments(), EventAttempt.countDocuments({ round: 'qualify' }), EventAttempt.countDocuments({ finishedAt: null }),
   ]);
-  success(res, { config: cfg, pools, registered, attempts, open, now: Date.now() });
+  success(res, { config: cfg, pools, registered, attempts, open, email: email.configured(), now: Date.now() });
 };
 const updateSettings = async (req, res) => {
   const changes = { ...req.body };
@@ -367,4 +372,56 @@ const publish = async (req, res) => {
   success(res, publicConfig(await saveConfig({ resultsPublished: req.body.published }, req.user._id)));
 };
 
-module.exports = { home, live, clock, liveText, me, register, registerSchema, start, progress, progressSchema, finish, overview, updateSettings, settingsSchema, replaceTexts, textsSchema, people, updatePerson, personSchema, voidAttempt, lockFinalists, unlockFinalists, publish };
+/* ---- The first words of 2027 ---- */
+async function wall(cfg) {
+  const all = words.pieces(cfg.words), message = words.messageId(cfg.words);
+  const done = new Set((await EventWord.find({ message }).select('i').lean()).map((item) => item.i));
+  return { all, message, done };
+}
+const wordsState = async (req, res) => {
+  const cfg = await quickConfig(), open = Date.now() >= Date.parse(cfg.wordsOpen);
+  const { all, done } = await wall(cfg);
+  res.set('Cache-Control', 'public, max-age=0, s-maxage=3, stale-while-revalidate=5');
+  // Only typed pieces show their words; the rest stay a surprise.
+  success(res, { opens: cfg.wordsOpen, open, total: all.length, done: done.size, pieces: all.map((text, i) => (done.has(i) ? text : null)), now: Date.now() });
+};
+const wordNext = async (req, res) => {
+  const cfg = await quickConfig();
+  if (Date.now() < Date.parse(cfg.wordsOpen)) throw new AppError(425, 'TOO_EARLY', 'The message opens at midnight.');
+  const { all, done } = await wall(cfg);
+  const left = all.map((text, i) => i).filter((i) => !done.has(i));
+  const i = left[crypto.randomInt(left.length || 1)];
+  res.set('Cache-Control', 'no-store');
+  success(res, { piece: left.length ? { i, text: all[i] } : null });
+};
+const wordSchema = z.object({ i: z.number().int().min(0).max(600), typed: z.string().max(60) }).strict();
+const wordTyped = async (req, res) => {
+  const cfg = await quickConfig();
+  if (Date.now() < Date.parse(cfg.wordsOpen)) throw new AppError(425, 'TOO_EARLY', 'The message opens at midnight.');
+  const all = words.pieces(cfg.words);
+  if (req.body.typed.trim() !== all[req.body.i]) throw new AppError(400, 'NOT_THE_SAME', 'Type it exactly as shown, with the same capitals and marks.');
+  let first = true;
+  try { await EventWord.create({ message: words.messageId(cfg.words), i: req.body.i }); }
+  catch (error) { if (error.code !== 11000) throw error; first = false; }
+  success(res, { first });
+};
+
+/* ---- Reminder emails ---- */
+const unsubscribe = async (req, res) => {
+  const id = reminders.entryFromToken(req.body.token);
+  if (!id) throw new AppError(400, 'LINK', 'This link is no longer valid. Write to the organiser to stop the emails.');
+  await EventEntry.updateOne({ _id: id }, { $set: { reminders: false } });
+  success(res, { stopped: true });
+};
+const mailSchema = z.object({ kind: z.enum(['test', 'practice', 'race']) }).strict();
+const sendReminders = async (req, res) => {
+  if (!email.configured()) throw new AppError(503, 'EMAIL_NOT_CONFIGURED', 'Email is not set up on the server.');
+  const cfg = await config();
+  if (req.body.kind === 'test') {
+    await email.sendMail({ to: req.user.email, ...reminders.message('race', cfg, { _id: req.user._id, name: req.user.name }) });
+    return success(res, { sent: 1 });
+  }
+  success(res, await reminders.deliver(req.body.kind, { cfg }));
+};
+
+module.exports = { wordsState, wordNext, wordTyped, wordSchema, unsubscribe, sendReminders, mailSchema, home, live, clock, liveText, me, register, registerSchema, start, progress, progressSchema, finish, overview, updateSettings, settingsSchema, replaceTexts, textsSchema, people, updatePerson, personSchema, voidAttempt, lockFinalists, unlockFinalists, publish };

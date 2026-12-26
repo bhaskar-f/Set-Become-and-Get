@@ -14,7 +14,14 @@ const jsonOnly = (req, res, next) => (req.method === 'GET' || req.is('applicatio
 const oneOf = (...names) => (req, res, next) => (names.includes(req.params.round) ? next() : next(new AppError(404, 'NOT_FOUND', 'Round not found.')));
 const id = validate(z.object({ id: z.string().regex(/^[a-f\d]{24}$/i) }), 'params');
 
+// No account is needed for the shared message, so this limit is by address and generous.
+const perAddress = rateLimit({ windowMs: 60 * 1000, limit: 120, store: new MongoRateLimitStore('event-words'), standardHeaders: 'draft-7', legacyHeaders: false, message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many tries. Wait a minute.' } } });
+
 router.use(jsonOnly);
+router.get('/words', asyncHandler(c.wordsState));
+router.get('/words/next', asyncHandler(c.wordNext));
+router.post('/words', perAddress, validate(c.wordSchema), asyncHandler(c.wordTyped));
+router.post('/unsubscribe', validate(z.object({ token: z.string().max(600) }).strict()), asyncHandler(c.unsubscribe));
 router.get('/', asyncHandler(c.home));
 router.get('/clock', asyncHandler(c.clock));
 router.get('/live/:round/text', oneOf('practice', 'final'), asyncHandler(c.liveText));
@@ -27,6 +34,7 @@ router.post('/start/:round', oneOf('qualify', 'practice', 'final'), requireAuth,
 
 router.use('/admin', requireAuth, adminOnly);
 router.get('/admin', asyncHandler(c.overview));
+router.post('/admin/reminders', validate(c.mailSchema), asyncHandler(c.sendReminders));
 router.put('/admin/settings', validate(c.settingsSchema), asyncHandler(c.updateSettings));
 router.put('/admin/texts', validate(c.textsSchema), asyncHandler(c.replaceTexts));
 router.get('/admin/people', asyncHandler(c.people));

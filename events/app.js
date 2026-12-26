@@ -39,17 +39,27 @@ function countdown(element, until, onEnd) {
 const signIn = () => html`<a class="btn y" href="${signInUrl}">Sign in with Google</a>`;
 const whatsapp = (config) => config.whatsapp && html`<a class="btn w" href="${config.whatsapp}" target="_blank" rel="noopener">Get updates on WhatsApp</a>`;
 
+/* ---- A band of the stand, for the pages people watch from ---- */
+const stageHtml = () => html`<div class="stage" aria-hidden="true"><canvas></canvas><p class="wait">The crowd is taking their seats</p><div class="faces">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => html`<img src="${face(n)}" alt="" width="64" height="64">`)}</div></div>`;
+const band = (title, about) => html`<div class="hero short"><div class="wrap lead"><h1>${title}</h1><p>${about}</p></div>${stageHtml()}</div>`;
+
 /* ---- Home ---- */
 // The 3D stand is extra: it loads after the page, and the flat avatars stay if it cannot run.
 function crowd(canvas) {
-  const seated = () => dispatchEvent(new Event("start:crowd"));
-  if (navigator.connection?.saveData) return seated();
+  if (navigator.connection?.saveData) return;
   const stage = canvas.parentElement;
   stage.classList.add("loading");
   let stop, left = false;
-  clean.push(() => { left = true; stop?.(); });
-  import("/hero/stand.js").then(({ stand }) => stand(canvas, { still: matchMedia("(prefers-reduced-motion: reduce)").matches }))
-    .then((done) => { stop = done; if (left) done(); }).catch(() => {}).finally(() => { stage.classList.remove("loading"); seated(); });
+  const build = () => {
+    if (left) return;
+    import("/hero/stand.js").then(({ stand }) => stand(canvas, { still: matchMedia("(prefers-reduced-motion: reduce)").matches }))
+      .then((done) => { stop = done; if (left) done(); }).catch(() => {}).finally(() => stage.classList.remove("loading"));
+  };
+  clean.push(() => { left = true; stop?.(); removeEventListener("start:done", build); });
+  if (!document.querySelector("#start:not([hidden])")) return build();
+  // The start line is still typing: only download for now, so nothing interrupts it.
+  for (const file of ["stand.js", "three.module.min.js", "people.json", "people.bin"]) fetch(`/hero/${file}`).then((r) => r.arrayBuffer()).catch(() => {});
+  addEventListener("start:done", build, { once: true });
 }
 async function home() {
   const { config, entries } = await event();
@@ -62,7 +72,8 @@ async function home() {
     ${next ? html`<div class="clock" id="clock"></div><p style="margin-top:0">${next[1]}</p>` : ""}
     <div class="row"><a class="btn y" href="/race">${t > closes ? "My race" : t < opens ? "See how to enter" : "Join the race"}</a>${liveNow ? html`<a class="btn w" href="/live/${liveNow}">Watch ${ROUND[liveNow].toLowerCase()} now</a>` : ""}${whatsapp(config)}</div>
     ${joined ? html`<p>${joined} ${joined === 1 ? "person has" : "people have"} joined: ${entries.phone} on phones, ${entries.keyboard} on keyboards.</p>` : ""}
-    </div><div class="stage" aria-hidden="true"><canvas></canvas><p class="wait">The crowd is taking their seats</p><div class="faces">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => html`<img src="${face(n)}" alt="" width="64" height="64">`)}</div></div></div>
+    </div>${stageHtml()}</div>
+  <section class="shared"><div class="wrap"><h2>The first words of 2027</h2><p>Not here to race? At midnight, help type one message, a small piece at a time.</p><p><a class="btn" href="/words">See the wall</a></p></div></section>
   <section><div class="wrap cols"><div><h2>How it works</h2><dl class="when">
     <dt>Register</dt><dd>By ${day(closes)}, ${clock(closes)}</dd>
     <dt>${day(config.practiceStart)}</dt><dd>Live practice at ${clock(config.practiceStart)}, open to everyone registered</dd>
@@ -81,7 +92,8 @@ async function race() {
   const data = await mine();
   if (!data) {
     const { config } = await event();
-    show(html`<section class="narrow"><h1>Join the race</h1><p>Sign in with Google to enter. We use it only to keep one entry for each person and to contact winners.</p>${failed ? html`<p class="err">Google sign-in did not finish. Please try again.</p>` : ""}<div class="row">${signIn()}</div><p class="note">Registration is open from ${day(config.registrationOpen)} to ${day(config.registrationClose)}, ${clock(config.registrationClose)}. You can also <a href="/type/solo">try a one-minute practice</a> without signing in.</p></section>`);
+    main.innerHTML = html`${band("Join the race", "Your seat in the stand is waiting.")}<div class="wrap"><section class="narrow"><p>Sign in with Google to enter. We use it only to keep one entry for each person and to contact winners.</p>${failed ? html`<p class="err">Google sign-in did not finish. Please try again.</p>` : ""}<div class="row">${signIn()}</div><p class="note">Registration is open from ${day(config.registrationOpen)} to ${day(config.registrationClose)}, ${clock(config.registrationClose)}. You can also <a href="/type/solo">try a one-minute practice</a> without signing in.</p></section></div>`;
+    crowd($(".stage canvas"));
     return;
   }
   const { entry, config } = data;
@@ -131,6 +143,7 @@ function form(data) {
     <fieldset><legend>Your avatar</legend><div class="pick">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => html`<label><input type="radio" name="avatar" value="${n}" ${n === avatar ? "checked" : ""}><img src="${face(n)}" alt="Avatar ${n + 1}"></label>`)}</div></fieldset>
     <fieldset ${raced ? "disabled" : ""}><legend>What will you type on?</legend><div class="two">${[["phone", "Phone", "On-screen keys. You compete with other phones."], ["keyboard", "Keyboard", "Computer or laptop keys. You compete with other keyboards."]].map(([value, title, about]) => html`<label><input type="radio" name="device" value="${value}" ${value === device ? "checked" : ""}><span><b>${title}</b>${about}</span></label>`)}</div>${raced ? html`<p class="note">You have already raced, so this can no longer be changed.</p>` : html`<p class="note">You can change this until your first qualifying attempt.</p>`}</fieldset>
     ${entry ? "" : html`<label class="check"><input type="checkbox" id="age"><span>I am 13 or older. If I am under 18, my parent or guardian agrees to my entry.</span></label><label class="check"><input type="checkbox" id="rules"><span>I will type every letter myself and I agree to the <a href="/rules" target="_blank">rules</a>.</span></label>`}
+    <label class="check"><input type="checkbox" id="reminders" ${entry && !entry.reminders ? "" : "checked"}><span>Email me a reminder before the live practice and on race day.</span></label>
     <p class="err" id="problem" role="alert"></p><div class="row"><button type="submit">${entry ? "Save" : "Register"}</button>${entry ? html`<button type="button" class="w" id="back">Cancel</button>` : ""}</div></form></section>`);
   $("#back")?.addEventListener("click", race);
   $("#join").addEventListener("submit", async (e) => {
@@ -140,7 +153,7 @@ function form(data) {
     if ($("#name").value.trim().length < 2) { problem.textContent = "Write a name with at least 2 letters."; return $("#name").focus(); }
     if (!entry && (!$("#age").checked || !$("#rules").checked)) { problem.textContent = "Tick both boxes to register."; return; }
     button.disabled = true;
-    try { await api("/event/register", { method: "POST", body: { name: $("#name").value, avatar: Number(checked("avatar")), device: checked("device"), ageOk: true, rulesOk: true } }); sharedAt = 0; scrollTo(0, 0); await race(); } catch (error) { problem.textContent = error.message; button.disabled = false; }
+    try { await api("/event/register", { method: "POST", body: { name: $("#name").value, avatar: Number(checked("avatar")), device: checked("device"), ageOk: true, rulesOk: true, reminders: $("#reminders").checked } }); sharedAt = 0; scrollTo(0, 0); await race(); } catch (error) { problem.textContent = error.message; button.disabled = false; }
   });
 }
 
@@ -290,12 +303,14 @@ async function solo() {
 /* ---- Boards ---- */
 async function leaderboard() {
   let device = matchMedia("(pointer: coarse)").matches ? "phone" : "keyboard";
+  main.innerHTML = html`${band("Leaderboard", "The fastest so far, on phones and on keyboards.")}<div class="wrap" id="board"><p>Loading.</p></div>`;
+  crowd($(".stage canvas"));
   const draw = async () => {
     const { config, board, finalists } = await event(true), rows = board[device], t = now();
-    show(html`<section><h1>Leaderboard</h1><p>${t < at(config, "qualifyStart") ? `Qualifying runs on ${day(config.qualifyStart)}, ${clock(config.qualifyStart)} to ${clock(config.qualifyEnd)}. Results appear here as people finish.` : config.finalistsLocked ? "Qualifying is over and the finalists are chosen." : `The best ${config.finalistsPerDevice} on each device go to the final. Results are checked before they are confirmed.`}</p>
+    $("#board").innerHTML = html`<section><p>${t < at(config, "qualifyStart") ? `Qualifying runs on ${day(config.qualifyStart)}, ${clock(config.qualifyStart)} to ${clock(config.qualifyEnd)}. Results appear here as people finish.` : config.finalistsLocked ? "Qualifying is over and the finalists are chosen." : `The best ${config.finalistsPerDevice} on each device go to the final. Results are checked before they are confirmed.`}</p>
       ${config.finalistsLocked ? html`<div class="row"><a class="btn" href="/live/final">${config.resultsPublished ? "See the final result" : "The final"}</a></div>` : ""}
       <div class="tabs">${["phone", "keyboard"].map((d) => html`<button data-device="${d}" aria-pressed="${d === device}">${by(d)}s</button>`)}</div>
-      ${rows.length ? html`<div class="scroll"><table><thead><tr><th>Place</th><th>Name</th><th class="n">Words a minute</th><th class="n">Accuracy</th></tr></thead><tbody>${rows.map((r, i) => html`<tr><td>${i + 1}</td><td><img class="face" src="${face(r.avatar)}" alt="">${r.name}</td><td class="n"><b>${r.wpm}</b></td><td class="n">${r.accuracy}%</td></tr>`)}</tbody></table></div>` : html`<div class="box"><p>No results on ${device}s yet.</p></div>`}</section>`);
+      ${rows.length ? html`<div class="scroll"><table><thead><tr><th>Place</th><th>Name</th><th class="n">Words a minute</th><th class="n">Accuracy</th></tr></thead><tbody>${rows.map((r, i) => html`<tr><td>${i + 1}</td><td><img class="face" src="${face(r.avatar)}" alt="">${r.name}</td><td class="n"><b>${r.wpm}</b></td><td class="n">${r.accuracy}%</td></tr>`)}</tbody></table></div>` : html`<div class="box"><p>No results on ${device}s yet.</p></div>`}</section>`;
     main.querySelectorAll("[data-device]").forEach((b) => { b.onclick = () => { device = b.dataset.device; draw(); }; });
   };
   await draw(); every(20000, () => { if (!document.hidden) draw().catch(() => {}); });
@@ -308,12 +323,14 @@ async function live(round) {
     show(html`<section class="narrow"><h1>${ROUND[round]}</h1><p>Starts ${day(start)} at ${clock(start)}. This page shows it live.</p><div class="clock" id="clock"></div></section>`);
     return countdown($("#clock"), start, () => setTimeout(route, 1500));
   }
+  main.innerHTML = html`${band(ROUND[round], "Watch it as it happens.")}<div class="wrap" id="rows"><p>Loading.</p></div>`;
+  crowd($(".stage canvas"));
   const load = async () => {
     const { rows, end, published } = await api(`/event/live/${round}`, { account: false }), t = now(), left = Math.max(0, Math.ceil((end - t) / 1000)), over = t > end + 25000;
     const top = Math.max(1, ...rows.map((r) => r.score));
-    main.innerHTML = html`<div class="wrap"><section><h1>${ROUND[round]}</h1><p>${left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left. ` : ""}${over && round === "final" ? (published ? "These are the confirmed results." : "The race is over. Results are being checked and are not final yet.") : ""}</p>
+    $("#rows").innerHTML = html`<section><p>${left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left. ` : ""}${over && round === "final" ? (published ? "These are the confirmed results." : "The race is over. Results are being checked and are not final yet.") : ""}</p>
       ${rows.length ? rows.map((r, i) => html`<div class="live-row ${i < 3 ? "led" : ""}"><b>${i + 1}</b><img src="${face(r.avatar)}" alt=""><span>${r.name}<small>${by(r.device)}, ${r.wpm} wpm, ${r.accuracy}%</small></span><div class="track"><i style="width:${Math.round((r.score / top) * 100)}%"></i></div><b>${r.score}</b></div>`) : html`<div class="box"><p>${left ? "Waiting for the first words." : "Nobody raced in this round."}</p></div>`}
-      <p class="note">The number on the right is the race score, which lets phones and keyboards share one list. <a href="/rules">How it is worked out</a></p></section></div>`;
+      <p class="note">The number on the right is the race score, which lets phones and keyboards share one list. <a href="/rules">How it is worked out</a></p></section>`;
     return over;
   };
   let over = await load();
@@ -321,6 +338,14 @@ async function live(round) {
 }
 
 /* ---- Rules ---- */
+async function stopMail() {
+  const token = new URLSearchParams(location.search).get("t") || "";
+  show(html`<section class="narrow"><h1>Stop reminder emails</h1><p>You stay registered. Only the emails stop.</p><div class="row"><button id="stop">Stop the emails</button></div><p id="said" role="status"></p></section>`);
+  $("#stop").onclick = async () => {
+    try { await api("/event/unsubscribe", { method: "POST", body: { token }, account: false }); $("#said").textContent = "Done. You will not get more reminders."; $("#stop").disabled = true; }
+    catch (error) { $("#said").textContent = error.message; }
+  };
+}
 async function rules() {
   const { config } = await event(); const m = config.markers;
   show(html`<div class="narrow"><section><h1>Rules</h1><h2 style="margin-top:28px">Who can enter</h2><ul><li>Anyone aged 13 or above. Entry is free. If you are under 18, your parent or guardian must agree.</li><li>One entry for each person. Choose phone or keyboard; you cannot change it after your first qualifying attempt.</li><li>Phone entries use the on-screen keys. Do not connect a keyboard to the phone.</li></ul></section>
@@ -328,21 +353,21 @@ async function rules() {
     <section><h2>How speed is counted</h2><ul><li>Only fully correct words count. Five letters or spaces make one "word", over the full time.</li><li>A wrong word earns nothing and lowers your accuracy. You can fix a word until you press space.</li><li>Accuracy must be at least ${config.minAccuracy}% or the attempt does not count.</li><li>If two people have the same speed, higher accuracy goes first, then the earlier result.</li></ul><h3 style="margin-top:24px">Phones and keyboards in one final</h3><p>Keyboards are usually faster, so the final does not compare plain speed. On each device, the middle qualifying speed scores 100, and the speed that beats 9 in 10 people scores 200. Your score is where you land on your own device's scale. This makes the two much closer, though no method can make them perfectly equal.</p>${m ? html`<p>For this final: phones ${m.phone.mid} = 100 and ${m.phone.fast} = 200. Keyboards ${m.keyboard.mid} = 100 and ${m.keyboard.fast} = 200.</p>` : html`<p>The two speeds for each device are fixed and shown here when the finalists are chosen. If too few people qualify on a device, the organiser sets them.</p>`}</section>
     <section><h2>Fair play</h2><ul><li>Type every letter yourself. Pasting, voice typing, swipe typing, word suggestions, autocorrect, scripts and help from another person are not allowed.</li><li>The page blocks most of these and marks unusual attempts. A person checks them; the computer never removes anyone by itself.</li><li>The top three join a short video call and type a little before prizes are confirmed. Someone who cannot come close to their result, or does not reply within 48 hours, loses the place to the next person.</li><li>The organiser's decision is final. If something breaks for many people, a round may be repeated or moved, and this site will say so.</li></ul></section>
     <section><h2>Prizes</h2><p>1st: wired keyboard. 2nd: wired earphones. 3rd: keyboard keychain. All three also get an exclusive T-shirt. Everyone who finishes gets a result card and a certificate.</p></section>
-    <section id="privacy"><h2>What we store</h2><p>Your Google name and email, the name, avatar and device you choose, what you type in the race, and typing signs such as key timing and leaving the page, which we use only to check fairness. Your chosen name, avatar and results are public. Your email is seen only by the organiser, and we do not ask for a phone number.</p><p>To have your entry deleted, write to <a href="mailto:events.sbg@gmail.com">events.sbg@gmail.com</a>.</p></section></div>`);
+    <section id="privacy"><h2>What we store</h2><p>Your Google name and email, the name, avatar and device you choose, what you type in the race, and typing signs such as key timing and leaving the page, which we use only to check fairness. If you leave reminders ticked, we email you up to two of them, and every one has a link to stop them. The shared message stores only which pieces were typed, not who typed them. Your chosen name, avatar and results are public. Your email is seen only by the organiser, and we do not ask for a phone number.</p><p>To have your entry deleted, write to <a href="mailto:events.sbg@gmail.com">events.sbg@gmail.com</a>.</p></section></div>`);
 }
 
 /* ---- Pages ---- */
 async function route() {
   clean.forEach((stop) => stop()); clean = [];
   const path = location.pathname.replace(/\/$/, "") || "/";
-  const pages = { "/": home, "/race": race, "/leaderboard": leaderboard, "/rules": rules, "/live/practice": () => live("practice"), "/live/final": () => live("final"), "/type/solo": () => type("solo"), "/type/qualify": () => type("qualify"), "/type/practice": () => type("practice"), "/type/final": () => type("final"), "/admin": async () => (await import("./admin.js")).default({ main, api, mine, go, clean }) };
+  const pages = { "/": home, "/race": race, "/leaderboard": leaderboard, "/rules": rules, "/words": async () => (await import("./words.js")).default({ main, api, clean, countdown, band, crowd }), "/unsubscribe": stopMail, "/live/practice": () => live("practice"), "/live/final": () => live("final"), "/type/solo": () => type("solo"), "/type/qualify": () => type("qualify"), "/type/practice": () => type("practice"), "/type/final": () => type("final"), "/admin": async () => (await import("./admin.js")).default({ main, api, mine, go, clean }) };
   // Google sends people back to the front page; take them on to their race.
   const back = new URLSearchParams(location.search).get("auth");
   if (path === "/" && back) { history.replaceState(null, "", back === "success" ? "/race" : "/race?auth=failed"); return route(); }
   if (!location.hash) scrollTo(0, 0);
   try { await (pages[path] || (() => show(html`<section><h1>Page not found</h1><div class="row"><a class="btn" href="/">Go to the start</a></div></section>`)))(); if (location.hash) document.querySelector(location.hash)?.scrollIntoView(); } catch (error) {
     show(html`<section class="narrow"><h1>That did not load</h1><p class="err">${error.message || "Something went wrong."}</p><div class="row"><button id="retry">Try again</button></div></section>`); $("#retry").onclick = route;
-    dispatchEvent(new Event("start:crowd")); // nothing more is coming, so leave the start line
+    dispatchEvent(new Event("start:page")); // nothing more is coming, so leave the start line
     if (!error.status && error.code !== "OFFLINE") console.error(error);
   }
 }

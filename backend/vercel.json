@@ -28,6 +28,10 @@
       "schedule": "11 2 * * *"
     },
     {
+      "path": "/api/cron/event-reminders",
+      "schedule": "30 3 * * *"
+    },
+    {
       "path": "/api/cron/expire-jobs",
       "schedule": "17 1 * * *"
     }

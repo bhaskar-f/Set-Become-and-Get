@@ -19,10 +19,10 @@ test('split Vercel projects have independent static and Express roots with prote
   assert.deepEqual(backend.rewrites, [{ source: '/api/(.*)', destination: '/api/index' }]);
   assert.deepEqual(backend.crons.map(job => job.path), [
     '/api/cron/recruitment', '/api/cron/application-reminders',
-    '/api/cron/deadline-notifications', '/api/cron/expire-jobs',
+    '/api/cron/deadline-notifications', '/api/cron/event-reminders', '/api/cron/expire-jobs',
   ]);
   assert.deepEqual(backend.crons.map(job => job.schedule), [
-    '0 3 * * *', '41 2 * * *', '11 2 * * *', '17 1 * * *',
+    '0 3 * * *', '41 2 * * *', '11 2 * * *', '30 3 * * *', '17 1 * * *',
   ]);
   assert.ok(backend.crons.every(job => job.schedule.split(' ')[2] === '*'
     && job.schedule.split(' ')[4] === '*'

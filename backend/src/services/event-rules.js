@@ -7,6 +7,9 @@ const DEFAULTS = Object.freeze({
   qualifyStart: ist('2027-01-01T10:00:00'), qualifyEnd: ist('2027-01-01T18:00:00'), qualifyMinutes: 5, attempts: 3,
   finalStart: ist('2027-01-01T20:00:00'), finalMinutes: 10,
   minAccuracy: 90, finalistsPerDevice: 10,
+  // The first words of 2027: a shared message that anyone can help type, one small piece at a time.
+  wordsOpen: ist('2027-01-01T00:00:00'),
+  words: 'Hello 2027. We begin this year together. May we learn something new, finish what we start, be kind to each other, and keep going when it gets hard. Get set, and become what you hope to be.',
   finalistsLocked: false, resultsPublished: false, whatsapp: '',
   // Speeds that score 100 and 200 in the final, for each device. Set from qualifying when finalists are chosen.
   markers: { phone: { mid: 35, fast: 55 }, keyboard: { mid: 45, fast: 75 }, source: 'default' },
