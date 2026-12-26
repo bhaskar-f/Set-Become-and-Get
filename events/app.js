@@ -40,18 +40,29 @@ const signIn = () => html`<a class="btn y" href="${signInUrl}">Sign in with Goog
 const whatsapp = (config) => config.whatsapp && html`<a class="btn w" href="${config.whatsapp}" target="_blank" rel="noopener">Get updates on WhatsApp</a>`;
 
 /* ---- Home ---- */
+// The 3D stand is extra: it loads after the page, and the flat avatars stay if it cannot run.
+function crowd(canvas) {
+  const seated = () => dispatchEvent(new Event("start:crowd"));
+  if (navigator.connection?.saveData) return seated();
+  const stage = canvas.parentElement;
+  stage.classList.add("loading");
+  let stop, left = false;
+  clean.push(() => { left = true; stop?.(); });
+  import("/hero/stand.js").then(({ stand }) => stand(canvas, { still: matchMedia("(prefers-reduced-motion: reduce)").matches }))
+    .then((done) => { stop = done; if (left) done(); }).catch(() => {}).finally(() => { stage.classList.remove("loading"); seated(); });
+}
 async function home() {
   const { config, entries } = await event();
   const t = now(), opens = at(config, "registrationOpen"), closes = at(config, "registrationClose");
   const joined = entries.phone + entries.keyboard;
   const next = t < opens ? [opens, "until registration opens"] : t < at(config, "qualifyStart") ? [at(config, "qualifyStart"), "until the race begins"] : t < at(config, "finalStart") ? [at(config, "finalStart"), "until the final"] : null;
   const liveNow = ["practice", "final"].find((r) => t >= at(config, `${r}Start`) && t < at(config, `${r}Start`) + config[`${r}Minutes`] * 60000);
-  main.innerHTML = html`<div class="hero"><div class="wrap"><h1>Get Set Type</h1><p class="sub">The typing race, ${day(config.qualifyStart)} 2027</p>
+  main.innerHTML = html`<div class="hero"><div class="wrap lead"><h1>Get Set Type</h1><p class="sub">The typing race, ${day(config.qualifyStart)} 2027</p>
     <p>Free entry, ages 13 and above. Type on your phone or your keyboard, from anywhere. The best ten of each meet in one final.</p>
     ${next ? html`<div class="clock" id="clock"></div><p style="margin-top:0">${next[1]}</p>` : ""}
     <div class="row"><a class="btn y" href="/race">${t > closes ? "My race" : t < opens ? "See how to enter" : "Join the race"}</a>${liveNow ? html`<a class="btn w" href="/live/${liveNow}">Watch ${ROUND[liveNow].toLowerCase()} now</a>` : ""}${whatsapp(config)}</div>
     ${joined ? html`<p>${joined} ${joined === 1 ? "person has" : "people have"} joined: ${entries.phone} on phones, ${entries.keyboard} on keyboards.</p>` : ""}
-    <div class="faces" aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => html`<img src="${face(n)}" alt="" width="64" height="64">`)}</div></div></div>
+    </div><div class="stage" aria-hidden="true"><canvas></canvas><p class="wait">The crowd is taking their seats</p><div class="faces">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => html`<img src="${face(n)}" alt="" width="64" height="64">`)}</div></div></div>
   <section><div class="wrap cols"><div><h2>How it works</h2><dl class="when">
     <dt>Register</dt><dd>By ${day(closes)}, ${clock(closes)}</dd>
     <dt>${day(config.practiceStart)}</dt><dd>Live practice at ${clock(config.practiceStart)}, open to everyone registered</dd>
@@ -59,6 +70,8 @@ async function home() {
     <dt>${clock(config.finalStart)}</dt><dd>The final. The best ${config.finalistsPerDevice} on phones and ${config.finalistsPerDevice} on keyboards type the same text for ${config.finalMinutes} minutes</dd></dl>
     <p><a href="/rules">Read the rules and how scoring works</a></p></div>
     <div><h2>Top 3 prizes</h2><ul class="pz">${[["keyboard", "1st", "Wired keyboard"], ["earphones", "2nd", "Wired earphones"], ["keychain", "3rd", "Keyboard keychain"], ["tshirt", "All three", "Exclusive T-shirt"]].map(([file, place, name]) => html`<li><img src="/prize/${file}.png" alt="" loading="lazy"><span><b>${place}</b>${name}</span></li>`)}</ul><p class="note">Everyone who finishes gets a result card and a certificate.</p></div></div></section>`;
+  dispatchEvent(new Event("start:page"));
+  crowd($(".stage canvas"));
   if (next) countdown($("#clock"), next[0], () => setTimeout(async () => { await event(true); route(); }, 1500));
 }
 
@@ -329,6 +342,7 @@ async function route() {
   if (!location.hash) scrollTo(0, 0);
   try { await (pages[path] || (() => show(html`<section><h1>Page not found</h1><div class="row"><a class="btn" href="/">Go to the start</a></div></section>`)))(); if (location.hash) document.querySelector(location.hash)?.scrollIntoView(); } catch (error) {
     show(html`<section class="narrow"><h1>That did not load</h1><p class="err">${error.message || "Something went wrong."}</p><div class="row"><button id="retry">Try again</button></div></section>`); $("#retry").onclick = route;
+    dispatchEvent(new Event("start:crowd")); // nothing more is coming, so leave the start line
     if (!error.status && error.code !== "OFFLINE") console.error(error);
   }
 }
