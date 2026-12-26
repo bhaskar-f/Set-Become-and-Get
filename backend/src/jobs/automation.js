@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const sources = require('../services/source.service');
 const reminders = require('../services/reminder.service');
 const jobs = require('../services/job.service');
+const eventReminders = require('../services/event-reminders.service');
 const crypto = require('crypto');
 
 const TASKS = Object.freeze({
@@ -9,6 +10,7 @@ const TASKS = Object.freeze({
   'application-reminders': () => reminders.deliverApplicationReminders(),
   'deadline-notifications': () => reminders.deliverDeadlineNotifications(),
   'expire-jobs': () => jobs.fetchExpired(),
+  'event-reminders': () => eventReminders.deliver(),
 });
 
 async function withTaskLock(task, work, { connection = mongoose.connection, now = () => new Date(), leaseMs = 10 * 60 * 1000 } = {}) {
