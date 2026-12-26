@@ -16,8 +16,17 @@
 <script type="module" src="/app.js"></script>
 </head>
 <body>
+<div id="start" class="start" hidden>
+  <div class="start-in">
+    <img class="start-logo" src="/logo.png" alt="setbget" width="118" height="40">
+    <p class="start-line" aria-label="On your marks, get set, type!"></p>
+    <div class="start-track" aria-hidden="true"><i></i><img class="start-runner" src="/avatars/0.webp" alt=""></div>
+    <p class="start-small"><span class="start-count">0%</span><span>Tap to skip</span></p>
+  </div>
+</div>
+<script src="/loader.js"></script>
 <header class="top"><a class="logo" href="/"><img src="/logo.png" alt="setbget" width="118" height="40"></a><nav aria-label="Main"><a href="/leaderboard">Leaderboard</a><a href="/rules">Rules</a><a href="/race" class="go" id="nav-race">Join</a></nav></header>
-<main id="main" tabindex="-1"><p class="wrap">Loading.</p></main>
+<main id="main" tabindex="-1"><div class="loader" role="status"><div aria-hidden="true"><i></i><i></i><i></i></div>Get ready</div></main>
 <footer><div class="wrap"><strong>Get Set Type</strong><p>The typing race by <a href="https://www.setbget.in">Set Become Get</a>. All times are India time.</p><p>Contact the organiser: <a href="tel:+918515957599">+91 85159 57599</a> (call or WhatsApp), <a style="margin:0" href="mailto:events.sbg@gmail.com">events.sbg@gmail.com</a></p><p><a href="/rules">Rules</a> <a href="/rules#privacy">What we store</a></p></div></footer>
 <noscript><p class="wrap">This site needs JavaScript to run the typing race.</p></noscript>
 </body>
