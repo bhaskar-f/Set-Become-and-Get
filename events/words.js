@@ -1,10 +1,10 @@
 // The first words of 2027: a wall of cards that turns into one message as people type it, piece by piece.
 import { html, day, clock, now } from "./api.js";
 
-export default async function words({ main, api, clean, countdown, band, crowd }) {
-  main.innerHTML = html`${band("The first words of 2027", "Not here to race? Type one small piece of a shared message. Each piece turns a card, until everyone can read it.")}
+export default async function words({ main, api, clean, countdown, band, moving }) {
+  main.innerHTML = html`${band("The first words of 2027", "Not here to race? Type one small piece of a shared message. Each piece turns a card, until everyone can read it.", "final")}
     <div class="wrap"><section id="play"><p>Loading the wall.</p></section><section><div id="wall" class="wall"></div></section></div>`;
-  crowd(main.querySelector(".stage canvas"));
+  moving();
   const $ = (s) => main.querySelector(s);
   let state, piece, playing = false;
   // The wall is cached for a few seconds, so after typing we ask for a fresh copy, and a card that is up stays up.

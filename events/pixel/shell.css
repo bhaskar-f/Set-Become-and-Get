@@ -1,0 +1,83 @@
+/* Shared by every page: colours, letters, buttons, the top bar, the banner and the footer. */
+@font-face{font-family:"Jersey stand-in";src:local("Arial"),local("Roboto"),local("Helvetica");size-adjust:74%}
+:root{--ink:#241a3d;--coral:#ff5c6c;--neon:#e9f542;--teal:#28b5a4;--violet:#a98bf0;--road:#6d6885;--big:"Jersey 10","Jersey stand-in",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:18px/1.45 "Atkinson Hyperlegible Next",system-ui,sans-serif}
+canvas{image-rendering:pixelated;display:block}
+p{margin:0}
+a{color:inherit}
+h1,h2,h3,.btn,button,.shops b{font-family:var(--big);font-weight:400;margin:0;line-height:.9}
+h2{font-size:clamp(50px,7vw,84px);text-align:center}
+h3{font-size:34px}
+:focus-visible{outline:4px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 3px #fff}
+.btn,button{display:inline-block;background:var(--ink);color:#fff;font-size:32px;padding:11px 22px 13px;border:0;text-decoration:none;cursor:pointer;box-shadow:0 5px 0 #0f0a1f;transition:transform .08s,box-shadow .08s}
+.btn:hover,button:hover{background:#3b2f66}
+.btn:active,button:active{transform:translateY(5px);box-shadow:none}
+header{background:#8fd0dc;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px max(20px,calc((100% - 1180px)/2))}
+.logo img{display:block;height:40px;width:auto}
+header nav{display:flex;align-items:center;gap:26px}
+header nav a{font:400 27px/1 var(--big);text-decoration:none}
+header nav a:hover{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+header .go{background:var(--ink);color:#fff;padding:9px 17px 11px}
+body{position:relative;overflow-x:clip}
+header,.title{transition:opacity .25s,visibility .25s}
+footer{background:#3a2b63;color:#fff}
+.sky{position:relative}
+#night{width:100%;height:430px}
+.wish{position:absolute;left:0;right:0;top:56px;text-align:center;pointer-events:none}
+.wish a{pointer-events:auto;background:var(--neon);color:var(--ink);box-shadow:0 5px 0 #8d9420}
+.wish a:hover{background:#f6ff7a}
+.wish p{margin:10px 0 18px;font-weight:700}
+.shops{display:grid;grid-template-columns:repeat(6,1fr);border-top:6px solid var(--ink)}
+.shops a{--a:var(--coral);position:relative;text-decoration:none;text-align:center;padding:50px 10px 24px;background:#4d3d7d;border-right:4px solid var(--ink);display:block}
+.shops a:nth-child(3n+2){--a:var(--teal)}
+.shops a:nth-child(3n){--a:#ff8a3d}
+.shops i{position:absolute;left:0;right:0;top:0;height:30px;background:repeating-linear-gradient(90deg,var(--a) 0 18px,#fff 18px 36px);border-bottom:4px solid var(--ink);clip-path:polygon(0 0,100% 0,100% 100%,0 100%);transition:height .12s steps(3)}
+.shops a:hover i,.shops a:focus-visible i{height:40px}
+.shops canvas{width:72px;height:72px;margin:8px auto 12px;transition:transform .12s steps(2)}
+.shops a:hover canvas{transform:translateY(-4px)}
+.shops b{display:block;font-size:32px}
+.shops span{display:block;font-size:16px;margin-top:5px;color:#e4dcff;overflow-wrap:anywhere}
+.shops a:hover{background:#5d4c8e}
+.shops :focus-visible,footer :focus-visible{outline-color:var(--neon)}
+#walk{width:100%;height:200px}
+.end{background:#3b3160;text-align:center;font-size:16px;padding:14px 20px 24px}
+header{position:relative;min-height:64px}
+header [aria-current]{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:6px}
+.small{display:none;gap:8px}
+.small .go,#menu{font:400 27px/1 var(--big);padding:9px 14px 11px;text-decoration:none;box-shadow:none;min-height:46px}
+#menu{display:grid;place-content:center;gap:5px;width:50px;padding:0;background:#fff}
+#menu:hover{background:#e9f7f8}
+#menu i{width:26px;height:4px;background:var(--ink);transition:transform .18s steps(4),opacity .1s}
+[aria-expanded=true]#menu i:nth-child(1){transform:translateY(9px) rotate(45deg)}
+[aria-expanded=true]#menu i:nth-child(2){opacity:0}
+[aria-expanded=true]#menu i:nth-child(3){transform:translateY(-9px) rotate(-45deg)}
+@media(prefers-reduced-motion:reduce){#menu i{transition:none}}
+.menu header{z-index:20}
+#sheet{position:absolute;left:0;right:0;top:100%;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--ink);align-items:stretch}
+#sheet[hidden]{display:none}
+#sheet a,#more a{display:flex;align-items:center;gap:12px;background:#4d3d7d;color:#fff;text-decoration:none;padding:14px 12px;font:400 16px/1.2 "Atkinson Hyperlegible Next",system-ui,sans-serif}
+#sheet a:hover,#more a:hover,#sheet [aria-current]{background:#5d4c8e;text-decoration:none}
+#sheet canvas,#more canvas{width:48px;height:48px;flex:none}
+#sheet b,#more b{display:block;font:400 28px/1 var(--big);color:var(--neon);margin-bottom:3px}
+#sheet :focus-visible,#more :focus-visible{outline-color:var(--neon);outline-offset:-4px}
+.top{position:relative;overflow:hidden}
+.top canvas{width:100%;height:400px}
+.top>div{position:absolute;top:26px;left:0;right:0;text-align:center;padding:0 16px}
+.top h1{font-size:clamp(76px,10vw,128px);margin:0}
+.top p{display:inline-block;background:#fff;padding:6px 14px 7px;margin-top:12px;font-weight:700;font-size:20px;box-shadow:0 4px 0 #cdb9cf}
+.top.dark h1{color:#fff}
+h2{padding:0 14px}
+@media(max-width:820px){.wide{display:none!important}.small{display:flex}.top canvas{height:360px}}
+@media(max-width:640px){#sheet a{flex-direction:column;align-items:flex-start;gap:8px}.top p{font-size:18px}}
+@media(max-width:900px){.shops{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){.shops{grid-template-columns:1fr 1fr}.wish{top:40px}#night{height:380px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media(max-width:380px){header{padding-left:14px;padding-right:14px;gap:8px}.logo img{height:34px}.small{gap:6px}.small .go{font-size:24px;padding:9px 11px 11px}}
+.home:not(.past) header .go{display:none}
+.past header{position:sticky;top:0;z-index:20;background:#8fd0dc;box-shadow:0 4px 0 var(--ink)}
+.home.past header{animation:bar .22s steps(6)}
+@keyframes bar{from{transform:translateY(-100%)}}
+.past{scroll-padding-top:80px}
+@media(prefers-reduced-motion:reduce){.home.past header{animation:none}}

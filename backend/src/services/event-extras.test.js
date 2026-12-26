@@ -15,14 +15,14 @@ test('the shared message is cut into short pieces that join back into it', () =>
 
 test('reminders are due only on the practice day and on race day, in India time', () => {
   const cfg = rules.settings();
-  assert.equal(reminders.due(cfg, Date.parse('2026-12-30T09:00:00+05:30')), 'practice');
+  assert.equal(reminders.due(cfg, Date.parse('2026-12-31T09:00:00+05:30')), 'practice');
   assert.equal(reminders.due(cfg, Date.parse('2027-01-01T09:00:00+05:30')), 'race');
-  assert.equal(reminders.due(cfg, Date.parse('2026-12-31T09:00:00+05:30')), null);
+  assert.equal(reminders.due(cfg, Date.parse('2026-12-30T09:00:00+05:30')), null);
 });
 
 test('a reminder says when to come and how to stop, and only its own link stops it', () => {
   const mail = reminders.message('practice', rules.settings(), { _id: 'abc', name: 'Asha' });
-  assert.match(mail.text, /8:00 pm/);
+  assert.match(mail.text, /9:00 pm/);
   const token = decodeURIComponent(mail.text.split('unsubscribe?t=')[1]);
   assert.equal(reminders.entryFromToken(token), 'abc');
   assert.equal(reminders.entryFromToken('nonsense'), null);
