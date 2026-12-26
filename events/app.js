@@ -1,4 +1,5 @@
 import { api, signInUrl, setClock, now, html, clock, day } from "./api.js";
+import { tryHtml, tryOut } from "./try.js";
 import { typingBox, score, picture, savePicture } from "./typing.js";
 
 const main = document.getElementById("main");
@@ -67,12 +68,14 @@ async function home() {
   const joined = entries.phone + entries.keyboard;
   const next = t < opens ? [opens, "until registration opens"] : t < at(config, "qualifyStart") ? [at(config, "qualifyStart"), "until the race begins"] : t < at(config, "finalStart") ? [at(config, "finalStart"), "until the final"] : null;
   const liveNow = ["practice", "final"].find((r) => t >= at(config, `${r}Start`) && t < at(config, `${r}Start`) + config[`${r}Minutes`] * 60000);
-  main.innerHTML = html`<div class="hero"><div class="wrap lead"><h1>Get Set Type</h1><p class="sub">The typing race, ${day(config.qualifyStart)} 2027</p>
-    <p>Free entry, ages 13 and above. Type on your phone or your keyboard, from anywhere. The best ten of each meet in one final.</p>
-    ${next ? html`<div class="clock" id="clock"></div><p style="margin-top:0">${next[1]}</p>` : ""}
-    <div class="row"><a class="btn y" href="/race">${t > closes ? "My race" : t < opens ? "See how to enter" : "Join the race"}</a>${liveNow ? html`<a class="btn w" href="/live/${liveNow}">Watch ${ROUND[liveNow].toLowerCase()} now</a>` : ""}${whatsapp(config)}</div>
+  const join = t > closes ? "My race" : t < opens ? "See how to enter" : "Join the race";
+  main.innerHTML = html`<div class="hero home"><div class="wrap lead"><div class="intro"><div><h1>Get Set Type</h1><p class="sub">The typing race, ${day(config.qualifyStart)} 2027</p>
+    <p>Free entry, ages 13 and above. Type on your phone or your keyboard, from anywhere. The best ten of each meet in one final.</p></div>
+    <div class="side">${next ? html`<div class="clock" id="clock"></div><p style="margin-top:0">${next[1]}</p>` : ""}
+    <div class="row"><a class="btn y" href="/race">${join}</a>${liveNow ? html`<a class="btn w" href="/live/${liveNow}">Watch ${ROUND[liveNow].toLowerCase()} now</a>` : ""}${whatsapp(config)}</div>
     ${joined ? html`<p>${joined} ${joined === 1 ? "person has" : "people have"} joined: ${entries.phone} on phones, ${entries.keyboard} on keyboards.</p>` : ""}
-    </div>${stageHtml()}</div>
+    </div></div>${tryHtml(join)}</div></div>
+  <div class="hero seats"><div class="wrap"><h2>Your seat is in this stand</h2><p>Pick your avatar, take your place, and race on ${day(config.qualifyStart)}.</p></div>${stageHtml()}</div>
   <section class="shared"><div class="wrap"><h2>The first words of 2027</h2><p>Not here to race? At midnight, help type one message, a small piece at a time.</p><p><a class="btn" href="/words">See the wall</a></p></div></section>
   <section><div class="wrap cols"><div><h2>How it works</h2><dl class="when">
     <dt>Register</dt><dd>By ${day(closes)}, ${clock(closes)}</dd>
@@ -82,7 +85,10 @@ async function home() {
     <p><a href="/rules">Read the rules and how scoring works</a></p></div>
     <div><h2>Top 3 prizes</h2><ul class="pz">${[["keyboard", "1st", "Wired keyboard"], ["earphones", "2nd", "Wired earphones"], ["keychain", "3rd", "Keyboard keychain"], ["tshirt", "All three", "Exclusive T-shirt"]].map(([file, place, name]) => html`<li><img src="/prize/${file}.png" alt="" loading="lazy"><span><b>${place}</b>${name}</span></li>`)}</ul><p class="note">Everyone who finishes gets a result card and a certificate.</p></div></div></section>`;
   dispatchEvent(new Event("start:page"));
-  crowd($(".stage canvas"));
+  clean.push(tryOut(main));
+  // The crowd is a big download, so it waits until its part of the page is near.
+  const near = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { near.disconnect(); crowd($(".stage canvas")); } }, { rootMargin: "300px" });
+  near.observe($(".stage")); clean.push(() => near.disconnect());
   if (next) countdown($("#clock"), next[0], () => setTimeout(async () => { await event(true); route(); }, 1500));
 }
 
