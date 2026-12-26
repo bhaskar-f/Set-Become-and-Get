@@ -40,8 +40,17 @@ function countdown(element, until, onEnd) {
   };
   const id = setInterval(draw, 1000); clean.push(() => clearInterval(id)); draw();
 }
-const signIn = () => html`<a class="btn y" href="${signInUrl}">Sign in with Google</a>`;
-const whatsapp = (config) => config.whatsapp && html`<a class="btn w" href="${config.whatsapp}" target="_blank" rel="noopener">Get updates on WhatsApp</a>`;
+// Google refuses sign-in inside the built-in browser of apps like Instagram, so people are sent to a real browser first.
+const inApp = /FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|Snapchat|MicroMessenger|Line\/|; wv\)/.test(navigator.userAgent);
+const signIn = () => inApp ? html`<div class="box y"><h3>Open this page in your browser</h3><p>Google does not allow sign-in inside this app. ${/Android/.test(navigator.userAgent) ? "Open it in Chrome, or copy the link." : "Copy the link and paste it in Safari."}</p><div class="row">${/Android/.test(navigator.userAgent) ? html`<a class="btn" href="intent://${location.host}/race#Intent;scheme=https;package=com.android.chrome;end">Open in Chrome</a>` : ""}<button type="button" class="w" id="copy">Copy the link</button></div></div>` : html`<a class="btn google logoed" href="${signInUrl}"><img src="/google.svg" alt="" width="26" height="26">Sign in with Google</a>`;
+async function invite() {
+  const text = "A free typing race on 1 January, with prizes. Join me:", url = location.origin;
+  if (navigator.share) { try { await navigator.share({ text, url }); } catch { /* closed without sharing */ } return; }
+  window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener");
+}
+const whatsapp = (config, label = "Get updates on WhatsApp") => config.whatsapp && html`<a class="btn wa logoed" href="${config.whatsapp}" target="_blank" rel="noopener"><img src="/whatsapp.svg" alt="" width="30" height="30">${label}</a>`;
+// We cannot see who follows the channel, so we remember that this person pressed the button.
+const tappedChannel = () => { try { return localStorage.getItem("gst-channel") === "1"; } catch { return false; } };
 
 /* ---- A moving picture across the top, for the pages people watch from ---- */
 const band = (title, about, scene) => html`<section class="top ${scene === "final" ? "dark" : ""}"><canvas data-scene="${scene}" aria-hidden="true"></canvas><div><h1>${title}</h1><p>${about}</p></div></section>`;
@@ -57,7 +66,8 @@ async function race() {
   const data = await mine();
   if (!data) {
     const { config } = await event();
-    main.innerHTML = html`${band("Join the race", "Free, for ages 13 and above.", "signup")}<div class="wrap"><section class="narrow"><p>Sign in with Google to enter. We use it only to keep one entry for each person and to contact winners.</p>${failed ? html`<p class="err">Google sign-in did not finish. Please try again.</p>` : ""}<div class="row">${signIn()}</div><p class="note">Registration is open from ${day(config.registrationOpen)} to ${day(config.registrationClose)}, ${clock(config.registrationClose)}. You can also <a href="/type/solo">try a one-minute practice</a> without signing in.</p></section></div>`;
+    main.innerHTML = html`${band("Join the race", "Free, for ages 13 and above.", "signup")}<div class="wrap"><section class="narrow"><p>Sign in with Google to enter. We use it only to keep one entry for each person and to contact winners.</p>${failed ? html`<p class="err">Google sign-in did not finish. Please try again.</p>` : ""}<div class="row">${signIn()}</div><p class="note">Registration ${now() > at(config, "registrationClose") ? "closed" : "closes"} <mark>${day(config.registrationClose)}, ${clock(config.registrationClose)}</mark>.</p><div class="try-first"><div class="go-runner" aria-hidden="true"></div><h2>Try a one-minute race</h2><p>No sign-in needed. Type against the computer and see your speed.</p><a class="btn y" href="/type/solo">Start practice</a></div></section></div>`;
+    $("#copy")?.addEventListener("click", async (e) => { const link = `${location.origin}/race`; try { await navigator.clipboard.writeText(link); e.target.textContent = "Copied"; } catch { e.target.textContent = link; } });
     moving();
     return;
   }
@@ -75,12 +85,18 @@ async function race() {
   else if (used.some((a) => !a.finishedAt && Date.parse(a.endsAt) > t)) action = html`<div class="box y"><h2>Your attempt is still running</h2><p>The clock has not stopped. Go back now and continue where you left off.</p><button id="begin">Continue attempt ${used.length}</button></div>`;
   else if (t <= lastStart && left > 0) action = html`<div class="box y"><h2>Qualifying is open</h2><p>You have ${left} of ${config.attempts} attempts left. Start by ${clock(lastStart)}. Once an attempt starts, it is used, even if you close the page.</p><button id="begin">Start attempt ${used.length + 1}</button></div>`;
   else action = html`<div class="box"><h2>${left > 0 ? "Qualifying is over" : "All attempts used"}</h2><p>${config.finalistsLocked ? (t < finalEnd ? html`The finalists are chosen. <a href="/live/final">Watch the final at ${clock(config.finalStart)}</a>.` : html`<a href="/live/final">See the final</a>.`) : `Finalists are announced before ${clock(config.finalStart)}, after the results are checked.`}</p></div>`;
-  show(html`<section><div class="who"><img src="${face(entry.avatar)}" alt=""><div><h1>${entry.name}</h1><p style="margin:4px 0 0">${by(entry.device)} entry. You are registered.</p></div></div>${action}
-    ${config.whatsapp && entry.status === "active" ? html`<div class="box"><h3>Next: follow the race on WhatsApp</h3><p>Start times, finalists and results are posted on our channel. Other followers do not see your number.</p><a class="btn" href="${config.whatsapp}" target="_blank" rel="noopener">Follow the channel</a></div>` : ""}
-    <div class="row"><a class="btn w" href="/type/solo">Practise alone</a>${!config.finalistsLocked && entry.status === "active" ? html`<button class="w" id="edit">Change my details</button>` : ""}</div></section>
+  // Until they have pressed it, joining the channel is the first thing on the page. During a round, racing comes first.
+  const active = config.whatsapp && entry.status === "active", first = active && !tappedChannel() && t < starts && !(entry.finalist && t < finalEnd);
+  const join = !active ? "" : tappedChannel() ? html`<div class="row">${whatsapp(config, "WhatsApp channel")}</div>` : html`<div class="join-wa"><p class="step">One more step</p><h2><img src="/whatsapp.svg" alt="" width="48" height="48">Join our WhatsApp channel for updates</h2><p>Race times, finalists, results and any <mark>further notices</mark> are posted there.</p>${whatsapp(config, "Join the channel")}<p class="note">Other followers do not see your number.</p></div>`;
+  document.body.classList.add("entered"); clean.push(() => document.body.classList.remove("entered"));
+  show(html`<section><div class="who"><img src="${face(entry.avatar)}" alt=""><div><h1>${entry.name}</h1><p style="margin:4px 0 0">${by(entry.device)} entry. You are registered.</p></div></div>${first ? join : ""}${action}
+${join && !first ? join : ""}
+    <div class="row">${entry.status === "active" && t <= at(config, "registrationClose") ? html`<button type="button" id="invite">Invite a friend</button>` : ""}<a class="btn w" href="/type/solo">Practise alone</a>${!config.finalistsLocked && entry.status === "active" ? html`<button class="w" id="edit">Change my details</button>` : ""}</div></section>
     ${entry.best ? html`<section><h2>Your best attempt</h2><div class="stats"><div><b class="num">${entry.best.wpm}</b>words a minute</div><div><b class="num">${entry.best.accuracy}%</b>accuracy</div>${entry.rank ? html`<div><b class="num">${entry.rank}</b>place on ${entry.device === "phone" ? "phones" : "keyboards"}</div>` : ""}</div><p class="note">Places can change until ${clock(config.qualifyEnd)}, and after checking.</p><div class="row"><button id="card">Get result card</button>${t > finalEnd ? html`<button class="w" id="cert">Get certificate</button>` : ""}</div><div id="picture"></div></section>` : ""}
     ${used.length ? html`<section><h2>Your attempts</h2><div class="scroll"><table><thead><tr><th>Attempt</th><th class="n">Speed</th><th class="n">Accuracy</th><th>Status</th></tr></thead><tbody>${used.map((a) => html`<tr><td>${a.number}, ${clock(a.startsAt)}</td><td class="n">${a.finishedAt ? a.wpm : ""}</td><td class="n">${a.finishedAt ? `${a.accuracy}%` : ""}</td><td>${!a.finishedAt ? (Date.parse(a.endsAt) > t ? "Running" : "Being scored") : a.voided ? "Removed by the organiser" : a.accuracy < config.minAccuracy ? `Not counted, below ${config.minAccuracy}%` : "Counted"}</td></tr>`)}</tbody></table></div></section>` : ""}`);
   if ($("#clock")) countdown($("#clock"), entry.finalist ? at(config, "finalStart") : t < practiceEnd ? at(config, "practiceStart") : starts, () => t < starts && t >= practiceEnd && setTimeout(route, 1000));
+  $("#invite")?.addEventListener("click", invite);
+  $(".join-wa a")?.addEventListener("click", () => { try { localStorage.setItem("gst-channel", "1"); } catch { /* storage is off: the box simply stays */ } setTimeout(route, 600); });
   $("#begin")?.addEventListener("click", () => go("/type/qualify"));
   $("#edit")?.addEventListener("click", () => form(data));
   const make = (kind) => async () => {
@@ -261,8 +277,9 @@ async function solo() {
   }
   if (stopped) return;
   const result = score(text, box.value(), minutes); box.close(); document.body.classList.remove("racing");
-  show(html`<section class="narrow"><h1>${result.wpm} words a minute</h1><p>${result.accuracy}% accuracy. ${result.accuracy < 90 ? "In the race, accuracy must be at least 90% to count." : "This would count in the race."}</p><div class="row"><button id="again">Practise again</button><a class="btn w" href="/race">My race</a></div></section>`);
+  show(html`<section class="narrow"><h1>${result.wpm} words a minute</h1><p>${result.accuracy}% accuracy. ${result.accuracy < 90 ? "In the race, accuracy must be at least 90% to count." : "This would count in the race."}</p><div class="row"><a class="btn y" href="/race" id="next">Join the race</a><button class="w" id="again">Practise again</button></div></section>`);
   $("#again").onclick = () => route(); scrollTo(0, 0);
+  mine().then((data) => { if (data?.entry && $("#next")) $("#next").textContent = "My race"; }, () => {});
 }
 
 /* ---- Boards ---- */

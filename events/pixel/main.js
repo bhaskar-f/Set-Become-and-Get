@@ -1,5 +1,5 @@
 import { NEED, hero } from "./hero.js";
-import "./shell.js";
+import { fonts } from "./shell.js";
 import { DAY, device, podium, prize, rule, skyline } from "./art.js";
 import { pixel, stage, still } from "./px.js";
 import { now } from "/api.js";
@@ -63,7 +63,7 @@ $("#hint").textContent = phone ? "Tap and type to outrun the computer" : "Start 
 // The sky is always tall enough for the title, so words never sit on top of the crowd.
 const tall = () => { $("#stadium").style.height = Math.max($(".title").offsetHeight + 12 + NEED * pixel(), Math.min(660, innerHeight - 300)) + "px"; }; tall(); new ResizeObserver(tall).observe($(".title")); addEventListener("resize", tall);
 try { race = hero($("#stadium"), { length: LINES[0].length, message }); } catch (e) { console.error(e); }
-document.fonts.load('40px "Jersey 10"').catch(() => 0).then(() => Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))])).then(() => {
+fonts.then(() => document.fonts.load('40px "Jersey 10"')).catch(() => 0).then(() => Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))])).then(() => {
   // Everything you see first has loaded, so the keyboard may download now. It is built only after the start line has gone.
   for (const f of ["three.module.min.js", "board.js"]) document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href: "/pixel/" + f }));
   dispatchEvent(new Event("start:page")); // the start line may finish now
