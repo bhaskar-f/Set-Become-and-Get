@@ -7,6 +7,10 @@
 <meta name="description" content="A free typing race by Set Become Get on Friday 1 January 2027. Ages 13 and above, on a phone or a computer.">
 <meta property="og:title" content="Get Set Type: the typing race, 1 January 2027">
 <meta property="og:description" content="Friday 1 January 2027. Free entry, ages 13 and above. Race on your phone or computer.">
+<meta property="og:image" content="https://events.setbget.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#8fd0dc">
 <link rel="icon" href="/favicon.png">
 <link rel="preconnect" href="https://api.setbget.in">
@@ -20,7 +24,7 @@
 <link rel="modulepreload" href="/pixel/hero.js">
 <link rel="modulepreload" href="/pixel/when.js">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Jersey+10&display=swap">
+<link rel="preload" as="style" id="fonts" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Jersey+10&display=swap">
 <link rel="stylesheet" href="/pixel/shell.css">
 <link rel="stylesheet" href="/pixel/pages.css">
 </head>
@@ -48,7 +52,7 @@
   <div class="both"><article><canvas data-device="phone" aria-hidden="true"></canvas><h3>On a phone</h3><p>Type with the keys on your screen. You race other phones.</p></article><article><canvas data-device="keyboard" aria-hidden="true"></canvas><h3>On a computer</h3><p>Type on a laptop or a plugged-in keyboard. You race other keyboards.</p></article></div>
   <p class="then">The 10 fastest from each side meet in one final.</p><div class="scale" style="margin-bottom:30px"><h3>Same skill, same points</h3><p>Typing on a phone is slower for everyone. So in the final, you are measured against people on your own device.</p><ul><li><h4>Average speed</h4><span><canvas data-icon="mobile" aria-hidden="true"></canvas><b data-mark="phone.mid">35</b> on a phone</span><i>=</i><span><canvas data-icon="keys" aria-hidden="true"></canvas><b data-mark="keyboard.mid">45</b> on a computer</span><strong>100 points</strong></li><li><h4>Very fast</h4><span><canvas data-icon="mobile" aria-hidden="true"></canvas><b data-mark="phone.fast">55</b> on a phone</span><i>=</i><span><canvas data-icon="keys" aria-hidden="true"></canvas><b data-mark="keyboard.fast">75</b> on a computer</span><strong>200 points</strong></li></ul><small data-example>Speeds are words a minute, shown as an example. The real scale is set from qualifying on race day.</small></div><a class="btn" href="/how">How to play</a></section>
 <section id="day"><h2>How race day goes</h2>
-  <ol class="day"><li><canvas data-day="signup" aria-hidden="true"></canvas><h3>Get your number</h3><b data-when="signup">Now until 31 December</b><p>Sign in with Google and pick phone or computer.</p></li><li><canvas data-day="warm" aria-hidden="true"></canvas><h3>Warm up together</h3><b data-when="practice">31 December, 9 pm</b><p>A live practice. It does not count.</p></li><li><canvas data-day="race" aria-hidden="true"></canvas><h3>Run your race</h3><b data-when="qualify">1 January, 5 pm to 8 pm</b><p>Five minutes. Three tries, and your best one counts.</p></li><li><canvas data-day="final" aria-hidden="true"></canvas><h3>Reach the final</h3><b data-when="final">1 January, 9 pm</b><p>The top 10 phones and top 10 keyboards, live.</p></li><li><canvas data-day="win" aria-hidden="true"></canvas><h3>Take the podium</h3><b>After a video check</b><p>Everyone who finishes gets a certificate.</p></li></ol><p class="go-on dark" id="channel" hidden><a class="btn" target="_blank" rel="noopener">Get updates on WhatsApp</a></p></section>
+  <ol class="day"><li><canvas data-day="signup" aria-hidden="true"></canvas><h3>Get your number</h3><b data-when="signup">Now until 31 December</b><p>Sign in with Google and pick phone or computer.</p></li><li><canvas data-day="warm" aria-hidden="true"></canvas><h3>Warm up together</h3><b data-when="practice">31 December, 9 pm</b><p>A live practice. It does not count.</p></li><li><canvas data-day="race" aria-hidden="true"></canvas><h3>Run your race</h3><b data-when="qualify">1 January, 5 pm to 8 pm</b><p>Five minutes. Three tries, and your best one counts.</p></li><li><canvas data-day="final" aria-hidden="true"></canvas><h3>Reach the final</h3><b data-when="final">1 January, 9 pm</b><p>The top 10 phones and top 10 keyboards, live.</p></li><li><canvas data-day="win" aria-hidden="true"></canvas><h3>Take the podium</h3><b>After a video check</b><p>Everyone who finishes gets a certificate.</p></li></ol><p class="go-on dark" id="channel" hidden><a class="btn wa logoed" target="_blank" rel="noopener"><img src="/whatsapp.svg" alt="" width="30" height="30">Get updates on WhatsApp</a></p></section>
 <section id="prizes"><div class="show"><canvas id="skyline" aria-hidden="true"></canvas><h2>What you can win</h2>
   <canvas id="podium" role="img" aria-label="A podium. First, a full-size black wired keyboard. Second, white wired earphones. Third, a keychain with four clear keyboard keys."></canvas></div>
   <ol class="won"><li><span class="hide">2nd place: </span>Wired earphones</li><li><span class="hide">1st place: </span>Wired keyboard</li><li><span class="hide">3rd place: </span>Keyboard keychain</li></ol>

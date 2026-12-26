@@ -2,6 +2,13 @@
 import { home, icon, night } from "./art.js";
 const JOIN = "/race", here = location.pathname.replace(/\/$/, "") || "/";
 export const PAGES = [["/how", "How to play", "keys", "Phone or computer"], ["/prizes", "Prizes", "cup", "What you can win"], ["/rules", "Rules", "book", "What is fair"], ["/points", "Points", "medal", "How you are scored"]];
+// Fonts are added from here, so that a slow or blocked font server never stops the rest of the page from working.
+export const fonts = new Promise((done) => {
+  const early = document.getElementById("fonts");
+  if (!early) return done();
+  document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: early.href, onload: done, onerror: done }));
+  setTimeout(done, 2500);
+});
 const BOARD = ["/leaderboard", "Leaderboard", "people", "Fastest so far"];
 const join = `<a class="go" href="${JOIN}">Join</a>`;
 const link = ([url, name]) => `<a href="${url}"${url === here ? ' aria-current="page"' : ""}>${name}</a>`;

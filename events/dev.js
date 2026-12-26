@@ -1,6 +1,6 @@
 // Shows the event site on this computer: node events/dev.js, then open http://localhost:5600
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
-const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".json": "application/json", ".bin": "application/octet-stream" };
+const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".json": "application/json", ".bin": "application/octet-stream" };
 // The same safety rules as online, so a blocked file shows up here first.
 const safe = JSON.parse(fs.readFileSync(path.join(__dirname, "vercel.json"))).headers[0].headers.find((h) => h.key === "Content-Security-Policy").value.replace("https://api.setbget.in", "http://localhost:3000");
 http.createServer((req, res) => {
