@@ -42,14 +42,20 @@ const whatsapp = (config) => config.whatsapp && html`<a class="btn w" href="${co
 /* ---- Home ---- */
 // The 3D stand is extra: it loads after the page, and the flat avatars stay if it cannot run.
 function crowd(canvas) {
-  const seated = () => dispatchEvent(new Event("start:crowd"));
-  if (navigator.connection?.saveData) return seated();
+  if (navigator.connection?.saveData) return;
   const stage = canvas.parentElement;
   stage.classList.add("loading");
   let stop, left = false;
-  clean.push(() => { left = true; stop?.(); });
-  import("/hero/stand.js").then(({ stand }) => stand(canvas, { still: matchMedia("(prefers-reduced-motion: reduce)").matches }))
-    .then((done) => { stop = done; if (left) done(); }).catch(() => {}).finally(() => { stage.classList.remove("loading"); seated(); });
+  const build = () => {
+    if (left) return;
+    import("/hero/stand.js").then(({ stand }) => stand(canvas, { still: matchMedia("(prefers-reduced-motion: reduce)").matches }))
+      .then((done) => { stop = done; if (left) done(); }).catch(() => {}).finally(() => stage.classList.remove("loading"));
+  };
+  clean.push(() => { left = true; stop?.(); removeEventListener("start:done", build); });
+  if (!document.querySelector("#start:not([hidden])")) return build();
+  // The start line is still typing: only download for now, so nothing interrupts it.
+  for (const file of ["stand.js", "three.module.min.js", "people.json", "people.bin"]) fetch(`/hero/${file}`).then((r) => r.arrayBuffer()).catch(() => {});
+  addEventListener("start:done", build, { once: true });
 }
 async function home() {
   const { config, entries } = await event();
@@ -342,7 +348,7 @@ async function route() {
   if (!location.hash) scrollTo(0, 0);
   try { await (pages[path] || (() => show(html`<section><h1>Page not found</h1><div class="row"><a class="btn" href="/">Go to the start</a></div></section>`)))(); if (location.hash) document.querySelector(location.hash)?.scrollIntoView(); } catch (error) {
     show(html`<section class="narrow"><h1>That did not load</h1><p class="err">${error.message || "Something went wrong."}</p><div class="row"><button id="retry">Try again</button></div></section>`); $("#retry").onclick = route;
-    dispatchEvent(new Event("start:crowd")); // nothing more is coming, so leave the start line
+    dispatchEvent(new Event("start:page")); // nothing more is coming, so leave the start line
     if (!error.status && error.code !== "OFFLINE") console.error(error);
   }
 }
