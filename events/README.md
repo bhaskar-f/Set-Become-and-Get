@@ -1,6 +1,7 @@
 # Get Set Type, the event site
 
-Plain pages with no build step. The API is in `backend/src/routes/event.routes.js`; the rules and scoring are in
+Plain pages with no build step. `index.html` and `how`, `prizes`, `rules` and `points` are pages of their own, drawn by
+`pixel/`. Every other address opens `app.html` and `app.js`. The API is in `backend/src/routes/event.routes.js`; the rules and scoring are in
 `backend/src/services/event-rules.js`, tested with the other backend tests.
 
 - On this computer: run the API, then `node events/dev.js` and open http://localhost:5600.

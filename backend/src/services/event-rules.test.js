@@ -51,7 +51,7 @@ test('names keep Bengali and Hindi letters and drop markup', () => {
 });
 test('the last start leaves time to finish before qualifying ends', () => {
   const at = (value) => Date.parse(`2027-01-01T${value}+05:30`);
-  assert.equal(rules.phase(rules.DEFAULTS, at('09:59:00')).qualify, 'before');
-  assert.equal(rules.phase(rules.DEFAULTS, at('17:55:00')).qualify, 'open');
-  assert.equal(rules.phase(rules.DEFAULTS, at('17:55:01')).qualify, 'closed');
+  assert.equal(rules.phase(rules.DEFAULTS, at('16:59:00')).qualify, 'before');
+  assert.equal(rules.phase(rules.DEFAULTS, at('19:55:00')).qualify, 'open');
+  assert.equal(rules.phase(rules.DEFAULTS, at('19:55:01')).qualify, 'closed');
 });

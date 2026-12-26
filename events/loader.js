@@ -1,5 +1,9 @@
 // The start line: the words get typed as the home page loads. Shown once per visit, never on a race screen.
 (() => {
+  // Google sends people back to the front page; take them on to their race.
+  const back = new URLSearchParams(location.search).get("auth");
+  if (back) return location.replace(back === "success" ? "/race" : "/race?auth=failed");
+
   const box = document.getElementById("start");
   const home = location.pathname === "/" && !location.search;
   let seen = false;
@@ -13,8 +17,8 @@
   box.hidden = false;
   document.documentElement.style.overflow = "hidden";
 
-  // One letter at a time, like someone typing. The 3D crowd is built only after this screen has gone,
-  // because building it freezes the page for a moment and the typing would jump.
+  // One letter at a time, like someone typing. The 3D keyboard is built only after this screen has gone,
+  // because building it can freeze the page for a moment and the typing would jump.
   let typed = 0, drawn = false, done = false, timer;
   const show = () => {
     letters.forEach((l, i) => { l.className = i < typed ? "ok" : ""; });

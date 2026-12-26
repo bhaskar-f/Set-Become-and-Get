@@ -4,30 +4,53 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Get Set Type: the typing race, 1 January 2027</title>
-<meta name="description" content="A free typing race by Set Become Get on Friday 1 January 2027. Ages 13 and above, on a phone or a keyboard.">
-<meta property="og:title" content="Get Set Type: the typing race">
-<meta property="og:description" content="Friday 1 January 2027. Free entry, ages 13 and above. Race on your phone or keyboard.">
-<meta name="theme-color" content="#0b1b66">
+<meta name="description" content="A free typing race by Set Become Get on Friday 1 January 2027. Ages 13 and above, on a phone or a computer.">
+<meta property="og:title" content="Get Set Type: the typing race, 1 January 2027">
+<meta property="og:description" content="Friday 1 January 2027. Free entry, ages 13 and above. Race on your phone or computer.">
+<meta name="theme-color" content="#8fd0dc">
 <link rel="icon" href="/favicon.png">
-<link rel="preconnect" href="https://api.setbget.in" crossorigin="use-credentials">
+<link rel="preconnect" href="https://api.setbget.in">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@800&family=Instrument+Sans:wght@400;600&display=swap">
-<link rel="stylesheet" href="/style.css">
-<script type="module" src="/app.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Jersey+10&display=swap">
+<link rel="stylesheet" href="/pixel/shell.css">
+<link rel="stylesheet" href="/pixel/pages.css">
+<link rel="modulepreload" href="/pixel/three.module.min.js">
 </head>
 <body>
 <div id="start" class="start" hidden>
   <div class="start-in">
-    <img class="start-logo" src="/logo.png" alt="setbget" width="118" height="40">
+    <img src="/logo.png" alt="setbget" width="118" height="40">
     <p class="start-line" aria-label="On your marks, get set, type!"></p>
-    <div class="start-track" aria-hidden="true"><i></i><img class="start-runner" src="/avatars/0.webp" alt=""></div>
+    <div class="start-track" aria-hidden="true"><i></i><b class="start-runner"></b></div>
     <p class="start-small"><span class="start-count">0%</span><span>Tap to skip</span></p>
   </div>
 </div>
 <script src="/loader.js"></script>
-<header class="top"><a class="logo" href="/"><img src="/logo.png" alt="setbget" width="118" height="40"></a><nav aria-label="Main"><a href="/leaderboard">Leaderboard</a><a href="/rules">Rules</a><a href="/race" class="go" id="nav-race">Join</a></nav></header>
-<main id="main" tabindex="-1"><div class="loader" role="status"><div aria-hidden="true"><i></i><i></i><i></i></div>Get ready</div></main>
-<footer><div class="wrap"><strong>Get Set Type</strong><p>The typing race by <a href="https://www.setbget.in">Set Become Get</a>. All times are India time.</p><p>Contact the organiser: <a href="tel:+918515957599">+91 85159 57599</a> (call or WhatsApp), <a style="margin:0" href="mailto:events.sbg@gmail.com">events.sbg@gmail.com</a></p><p><a href="/rules">Rules</a> <a href="/rules#privacy">What we store</a> <a href="/words">The first words of 2027</a></p></div></footer>
-<noscript><p class="wrap">This site needs JavaScript to run the typing race.</p></noscript>
+<canvas id="keys" aria-hidden="true"></canvas>
+<header></header>
+<main>
+<section class="hero"><canvas id="stadium" aria-hidden="true"></canvas>
+  <div class="title"><h1>Get Set Type</h1><ul class="facts"><li><canvas data-icon="date"></canvas>1 January 2027</li><li><canvas data-icon="ticket"></canvas>Free</li><li><canvas data-icon="people"></canvas>Ages 13+</li></ul><div class="act"><a class="btn" href="/race" id="join">Join the race</a><div id="clock" role="timer" aria-live="off"></div></div></div>
+</section>
+<section class="try"><p id="line"></p><input id="box" type="text" aria-label="Try your speed: type the line shown" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="done">
+  <div class="under"><p id="hint"></p><p id="live"></p><div id="result" role="status" hidden><span id="said"></span><span id="ask"></span><button type="button" id="again">Run again</button></div></div>
+  <div id="slot"></div></section>
+<div class="kerb"></div>
+<section id="play"><h2>Phone or computer, both can play</h2>
+  <div class="both"><article><canvas data-device="phone" aria-hidden="true"></canvas><h3>On a phone</h3><p>Type with the keys on your screen. You race other phones.</p></article><article><canvas data-device="keyboard" aria-hidden="true"></canvas><h3>On a computer</h3><p>Type on a laptop or a plugged-in keyboard. You race other keyboards.</p></article></div>
+  <p class="then">The 10 fastest from each side meet in one final.</p><div class="scale" style="margin-bottom:30px"><h3>Same skill, same points</h3><p>Typing on a phone is slower for everyone. So in the final, you are measured against people on your own device.</p><ul><li><h4>Average speed</h4><span><canvas data-icon="mobile" aria-hidden="true"></canvas><b data-mark="phone.mid">35</b> on a phone</span><i>=</i><span><canvas data-icon="keys" aria-hidden="true"></canvas><b data-mark="keyboard.mid">45</b> on a computer</span><strong>100 points</strong></li><li><h4>Very fast</h4><span><canvas data-icon="mobile" aria-hidden="true"></canvas><b data-mark="phone.fast">55</b> on a phone</span><i>=</i><span><canvas data-icon="keys" aria-hidden="true"></canvas><b data-mark="keyboard.fast">75</b> on a computer</span><strong>200 points</strong></li></ul><small data-example>Speeds are words a minute, shown as an example. The real scale is set from qualifying on race day.</small></div><a class="btn" href="/how">How to play</a></section>
+<section id="day"><h2>How race day goes</h2>
+  <ol class="day"><li><canvas data-day="signup" aria-hidden="true"></canvas><h3>Get your number</h3><b data-when="signup">Now until 31 December</b><p>Sign in with Google and pick phone or computer.</p></li><li><canvas data-day="warm" aria-hidden="true"></canvas><h3>Warm up together</h3><b data-when="practice">31 December, 9 pm</b><p>A live practice. It does not count.</p></li><li><canvas data-day="race" aria-hidden="true"></canvas><h3>Run your race</h3><b data-when="qualify">1 January, 5 pm to 8 pm</b><p>Five minutes. Three tries, and your best one counts.</p></li><li><canvas data-day="final" aria-hidden="true"></canvas><h3>Reach the final</h3><b data-when="final">1 January, 9 pm</b><p>The top 10 phones and top 10 keyboards, live.</p></li><li><canvas data-day="win" aria-hidden="true"></canvas><h3>Take the podium</h3><b>After a video check</b><p>Everyone who finishes gets a certificate.</p></li></ol><p class="go-on dark" id="channel" hidden><a class="btn" target="_blank" rel="noopener">Get updates on WhatsApp</a></p></section>
+<section id="prizes"><div class="show"><canvas id="skyline" aria-hidden="true"></canvas><h2>What you can win</h2>
+  <canvas id="podium" role="img" aria-label="A podium. First, a full-size black wired keyboard. Second, white wired earphones. Third, a keychain with four clear keyboard keys."></canvas></div>
+  <ol class="won"><li><span class="hide">2nd place: </span>Wired earphones</li><li><span class="hide">1st place: </span>Wired keyboard</li><li><span class="hide">3rd place: </span>Keyboard keychain</li></ol>
+  <div class="tee"><canvas id="tee" role="img" aria-label="Coral Get Set Type T-shirt"></canvas><h3>All three winners also get the <span class="keep">T-shirt</span></h3></div><p class="or">Do not want the item? Winners can take cash instead.</p><p class="go-on"><a class="btn" href="/prizes">See every prize</a></p></section>
+<section id="fair"><h2>Your hands only</h2>
+  <div class="rules"><figure class="yes"><canvas data-rule="hands" aria-hidden="true"></canvas><figcaption><b>Yes</b>Type every letter yourself</figcaption></figure><figure><canvas data-rule="paste" aria-hidden="true"></canvas><figcaption><b>No</b>Pasting</figcaption></figure><figure><canvas data-rule="voice" aria-hidden="true"></canvas><figcaption><b>No</b>Voice typing</figcaption></figure><figure><canvas data-rule="suggest" aria-hidden="true"></canvas><figcaption><b>No</b>Word suggestions</figcaption></figure><figure><canvas data-rule="swipe" aria-hidden="true"></canvas><figcaption><b>No</b>Swipe typing</figcaption></figure><figure><canvas data-rule="helper" aria-hidden="true"></canvas><figcaption><b>No</b>Help from a friend</figcaption></figure></div>
+  <div class="count"><div><p class="words"><span class="good">fast</span> <span class="good">hands</span> <span class="bad">wni</span></p><p>Only correct words count. Fix a word before you press space.</p></div><div><div class="bar" aria-hidden="true"><i></i><em></em></div><p>Stay at 90% correct or better, or the try does not count.</p></div></div>
+  <p class="go-on"><a class="btn" href="/rules">Read the full rules</a> <a class="btn" href="/points">How points work</a></p></section>
+</main>
+<footer></footer>
+<script type="module" src="/pixel/main.js"></script><noscript><p style="padding:20px">This site needs JavaScript to run the typing race.</p></noscript>
 </body>
 </html>

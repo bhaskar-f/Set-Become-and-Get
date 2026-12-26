@@ -92,12 +92,12 @@ export function typingBox(root, { text, typed = "", onChange }) {
   };
 }
 
-const FACES = (n) => `/avatars/${n}.webp`;
+const FACES = (n) => `/runners/${n}.png`;
 /** A picture to share: a result card, or a certificate. Drawn on the person's own device. */
 export async function picture({ kind, name, avatar, wpm, accuracy, device, place, round }) {
   const wide = kind === "certificate", c = document.createElement("canvas");
   c.width = wide ? 1600 : 1080; c.height = wide ? 1130 : 1350; c.className = "card";
-  const x = c.getContext("2d"), W = c.width, head = (size) => `800 ${size}px "Bricolage Grotesque",sans-serif`, body = (size, weight = 400) => `${weight} ${size}px "Instrument Sans",sans-serif`;
+  const x = c.getContext("2d"), W = c.width, head = (size) => `${Math.round(size * 1.3)}px "Jersey 10",sans-serif`, body = (size, weight = 400) => `${weight} ${size}px "Atkinson Hyperlegible Next",sans-serif`;
   await Promise.all([document.fonts.load(head(40)), document.fonts.load(body(40))]).catch(() => {});
   const image = (src) => new Promise((resolve) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => resolve(null); i.src = src; });
   const [face, logo] = await Promise.all([image(FACES(avatar)), image("/logo.png")]);
@@ -106,18 +106,18 @@ export async function picture({ kind, name, avatar, wpm, accuracy, device, place
   x.textAlign = "center";
   const on = device === "phone" ? "on a phone" : "on a keyboard";
   if (wide) {
-    x.fillStyle = "#fff"; x.fillRect(0, 0, W, c.height); x.strokeStyle = "#0b1b66"; x.lineWidth = 14; x.strokeRect(40, 40, W - 80, c.height - 80); x.fillStyle = "#ffc81f"; x.fillRect(47, 47, W - 94, 24);
+    x.fillStyle = "#fff"; x.fillRect(0, 0, W, c.height); x.strokeStyle = "#241a3d"; x.lineWidth = 14; x.strokeRect(40, 40, W - 80, c.height - 80); x.fillStyle = "#e9f542"; x.fillRect(47, 47, W - 94, 24);
     if (logo) x.drawImage(logo, W / 2 - 150, 110, 300, 300 * logo.height / logo.width);
-    line("Certificate", 310, head(84), "#0b1b66"); line(place ? "awarded to" : "This certificate is given to", 385, body(34), "#4a5590");
-    fit(name, 110, W - 300, head); x.fillStyle = "#2447dd"; x.fillText(name, W / 2, 525);
-    line(place ? `for finishing number ${place} in the final of` : "for taking part in", 620, body(34), "#4a5590"); line("Get Set Type: the typing race", 700, head(56), "#0b1b66");
-    line(`${wpm} words a minute, ${accuracy}% accuracy, ${on}`, 785, body(38, 600), "#0b1b66"); line("1 January 2027", 850, body(34), "#4a5590"); line("Set Become Get, events.setbget.in", 1000, body(30), "#4a5590");
+    line("Certificate", 310, head(84), "#241a3d"); line(place ? "awarded to" : "This certificate is given to", 385, body(34), "#5b5378");
+    fit(name, 110, W - 300, head); x.fillStyle = "#b81f3a"; x.fillText(name, W / 2, 525);
+    line(place ? `for finishing number ${place} in the final of` : "for taking part in", 620, body(34), "#5b5378"); line("Get Set Type: the typing race", 700, head(56), "#241a3d");
+    line(`${wpm} words a minute, ${accuracy}% accuracy, ${on}`, 785, body(38, 700), "#241a3d"); line("1 January 2027", 850, body(34), "#5b5378"); line("Set Become Get, events.setbget.in", 1000, body(30), "#5b5378");
   } else {
-    x.fillStyle = "#0b1b66"; x.fillRect(0, 0, W, c.height); x.fillStyle = "#ffc81f"; x.fillRect(0, 0, W, 26);
+    x.fillStyle = "#241a3d"; x.fillRect(0, 0, W, c.height); x.fillStyle = "#e9f542"; x.fillRect(0, 0, W, 26);
     line("Get Set Type", 150, head(84), "#fff"); if (face) x.drawImage(face, W / 2 - 170, 200, 340, 340);
     fit(name, 76, W - 160, head); x.fillStyle = "#fff"; x.fillText(name, W / 2, 640);
-    line(String(wpm), 900, head(260), "#ffc81f"); line("words a minute", 970, body(44, 600), "#fff"); line(`${accuracy}% accuracy, ${on}`, 1040, body(38), "#d5ddff");
-    line(round, 1130, body(38), "#d5ddff"); line("1 January 2027, events.setbget.in", 1270, body(36, 600), "#fff");
+    line(String(wpm), 900, head(260), "#e9f542"); line("words a minute", 970, body(44, 700), "#fff"); line(`${accuracy}% accuracy, ${on}`, 1040, body(38), "#cbc5e2");
+    line(round, 1130, body(38), "#cbc5e2"); line("1 January 2027, events.setbget.in", 1270, body(36, 700), "#fff");
   }
   c.setAttribute("role", "img"); c.setAttribute("aria-label", `${name}, ${wpm} words a minute, ${accuracy}% accuracy`);
   return c;

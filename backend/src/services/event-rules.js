@@ -2,10 +2,10 @@
 // The review limits here are only wide defaults; the organiser sets the real ones in the admin page.
 const ist = (value) => new Date(`${value}+05:30`).toISOString();
 const DEFAULTS = Object.freeze({
-  registrationOpen: ist('2026-12-27T00:00:00'), registrationClose: ist('2026-12-31T23:59:59'),
-  practiceStart: ist('2026-12-30T20:00:00'), practiceMinutes: 5,
-  qualifyStart: ist('2027-01-01T10:00:00'), qualifyEnd: ist('2027-01-01T18:00:00'), qualifyMinutes: 5, attempts: 3,
-  finalStart: ist('2027-01-01T20:00:00'), finalMinutes: 10,
+  registrationOpen: ist('2026-12-26T13:00:00'), registrationClose: ist('2026-12-31T23:59:59'),
+  practiceStart: ist('2026-12-31T21:00:00'), practiceMinutes: 5,
+  qualifyStart: ist('2027-01-01T17:00:00'), qualifyEnd: ist('2027-01-01T20:00:00'), qualifyMinutes: 5, attempts: 3,
+  finalStart: ist('2027-01-01T21:00:00'), finalMinutes: 10,
   minAccuracy: 90, finalistsPerDevice: 10,
   // The first words of 2027: a shared message that anyone can help type, one small piece at a time.
   wordsOpen: ist('2027-01-01T00:00:00'),
