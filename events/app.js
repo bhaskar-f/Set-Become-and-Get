@@ -30,7 +30,7 @@ async function mine() {
 }
 function countdown(element, until, onEnd) {
   const draw = () => {
-    const left = Math.max(0, until - now()), s = Math.floor(left / 1000);
+    const left = Math.max(0, (typeof until === "function" ? until() : until) - now()), s = Math.floor(left / 1000);
     element.innerHTML = html`${[[Math.floor(s / 86400), "days"], [Math.floor(s / 3600) % 24, "hours"], [Math.floor(s / 60) % 60, "min"], [s % 60, "sec"]].map(([n, word]) => html`<div><b class="num">${String(n).padStart(2, "0")}</b><span>${word}</span></div>`)}`;
     if (!left) { clearInterval(id); onEnd?.(); }
   };
@@ -138,29 +138,51 @@ async function type(round) {
   if (!data?.entry) return go("/race");
   let stopped = false; clean.push(() => { stopped = true; });
   const { config, entry } = data;
-  if (round !== "qualify") {
+  let attempt;
+  const live = round !== "qualify";
+  const start = async () => { const sent = Date.now(); const got = await api(`/event/start/${round}`, { method: "POST" }); setClock(got.now, sent); return got; };
+  if (live) {
     if (round === "final" && !entry.finalist) return go("/live/final");
-    const start = at(config, `${round}Start`), end = start + config[`${round}Minutes`] * 60000;
-    if (now() >= end) return go(`/live/${round}`);
-    if (now() < start - 3500) {
-      show(html`<section class="narrow"><h1>${ROUND[round]}</h1><p>Starts ${day(start)} at ${clock(start)}. Keep this page open: the text appears by itself, a few seconds before the start.</p><div class="clock" id="clock"></div><p class="note">Turn on "Do not disturb" and keep your screen awake.</p></section>`);
-      countdown($("#clock"), start);
+    const begins = () => at(config, `${round}Start`), text = () => begins() - 3500;
+    if (now() >= begins() + config[`${round}Minutes`] * 60000) return go(`/live/${round}`);
+    if (now() < text()) {
+      show(html`<section class="narrow"><h1>${ROUND[round]}</h1><p>Starts ${day(begins())} at ${clock(begins())}. Keep this page open: the text appears by itself, a few seconds before the start.</p><div class="clock" id="clock"></div><p class="note" id="place" role="status"></p><p class="note">Turn on "Do not disturb" and keep your screen awake.</p></section>`);
+      countdown($("#clock"), begins);
       await keepAwake();
-      // Ask for the time again shortly before the start, so every screen agrees.
-      while (!stopped && now() < start - 3500) { const left = start - 3500 - now(); await wait(Math.min(left, 20000)); if (!stopped && left > 20000) await mine().catch(() => {}); }
+      // Places open five minutes before. People take them at different moments, so nobody waits in a queue at the start.
+      let join = Math.max(now(), begins() - 280000); join += Math.random() * Math.max(0, Math.min(120000, begins() - 20000 - join));
+      let asked = now();
+      while (!stopped && now() < text()) {
+        if (!attempt && now() >= join) {
+          try { attempt = await start(); if (!stopped) $("#place").textContent = "Your place is ready."; } catch (error) {
+            if (stopped) return;
+            if (!["TOO_EARLY", "OFFLINE"].includes(error.code) && error.status < 500) return show(html`<section class="narrow"><h1>${ROUND[round]}</h1><p class="err">${error.message}</p><div class="row"><a class="btn" href="/race">Back to my race</a></div></section>`);
+            join = now() + 3000 + Math.random() * 4000;
+          }
+        }
+        if (now() - asked > 20000) {
+          asked = now();
+          // The organiser may move the start, and every screen must agree on the time.
+          try { const sent = Date.now(), fresh = await api("/event/clock", { account: false }); setClock(fresh.now, sent); Object.assign(config, { practiceStart: fresh.practiceStart, finalStart: fresh.finalStart }); } catch { /* asked again soon */ }
+        }
+        await wait(Math.max(50, Math.min(1000, text() - now())));
+      }
       await wait(Math.random() * 400);
       if (stopped) return;
     }
   }
   show(html`<p>Getting your text.</p>`);
-  let attempt;
-  for (let tries = 0; !attempt; tries++) {
-    const sent = Date.now();
-    try { attempt = await api(`/event/start/${round}`, { method: "POST" }); setClock(attempt.now, sent); } catch (error) {
+  for (let tries = 0; !attempt?.text; tries++) {
+    try {
+      if (attempt) Object.assign(attempt, await api(`/event/live/${round}/text`, { account: false }));
+      else attempt = await start();
+    } catch (error) {
       if (stopped) return;
-      if ((error.code === "TOO_EARLY" || error.code === "OFFLINE") && tries < 20) { await wait(700); continue; }
+      if ((["TOO_EARLY", "OFFLINE"].includes(error.code) || error.status >= 500) && tries < 20) { await wait(700); continue; }
       return show(html`<section class="narrow"><h1>${ROUND[round]}</h1><p class="err">${error.message}</p><div class="row"><a class="btn" href="/race">Back to my race</a></div></section>`);
     }
+    if (stopped) return;
+    if (!attempt.text) await wait(400);
   }
   if (!stopped) run(attempt, config, () => stopped);
 }
@@ -208,6 +230,7 @@ async function run(attempt, config, stopped) {
   over = true;
   const last = body(); box.close(); removeEventListener("beforeunload", warn);
   state.textContent = "Time is up. Sending your result.";
+  if (attempt.round === "practice") await wait(Math.random() * 3000); // everyone stops together, so results go out one after another
   let result;
   while (!result && !stopped()) {
     try { result = await api("/event/finish", { method: "POST", body: last, account: false, timeout: 8000 }); } catch (error) {
