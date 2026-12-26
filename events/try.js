@@ -10,7 +10,7 @@ const codeFor = (c) => (c === " " ? "Space" : /[a-z]/i.test(c) ? `Key${c.toUpper
 export const tryHtml = (join) => html`<div class="try${touch() ? " run" : ""}">
   <p class="line" id="line"></p>
   <input id="box" type="text" aria-label="Try your speed: type the line shown" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="done">
-  <div class="under"><p id="hint">${touch() ? "Tap here and type to run. Just for fun." : "Try your speed: just start typing. This does not count."}</p><p id="live"></p>
+  <div class="under"><p id="hint">${touch() ? "Tap here and type to outrun the computer." : "Try your speed: just start typing. This does not count."}</p><p id="live"></p>
     <div id="result" role="status" hidden><span id="said"></span><a class="btn y" href="/race">${join}</a><button type="button" class="plain" id="again">Another line</button></div></div>
   <canvas id="board" aria-hidden="true"></canvas></div>`;
 

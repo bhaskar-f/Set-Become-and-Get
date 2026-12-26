@@ -118,8 +118,8 @@ export function track(canvas, { length, still = false }) {
   const view = canvas.getContext("2d"), page = document.createElement("canvas"), x = page.getContext("2d");
   const sheets = Object.fromEntries(Object.entries(KITS).map(([id, kit]) => [id, { run: Array.from({ length: FRAMES }, (_, i) => sprite(kit, "run", i / FRAMES)), wait: Array.from({ length: 4 }, (_, i) => sprite(kit, "wait", i / 4)), cheer: Array.from({ length: 6 }, (_, i) => sprite(kit, "cheer", i / 6)) }]));
   const runner = (id, name, wpm) => ({ id, name, wpm, at: 0, gone: 0, speed: 0, done: 0 });
-  // Lanes from far to near. The three others are computer runners, and say so.
-  const others = [runner("fast", "Fast bot", 42), runner("steady", "Steady bot", 28), runner("slow", "Slow bot", 17)], you = runner("you", "You", 0), all = [...others, you];
+  // Lanes from far to near. The three others are computer runners; the line above the track says so.
+  const others = [runner("fast", "Last Bus", 42), runner("steady", "Daily Jog", 28), runner("slow", "Chai Break", 17)], you = runner("you", "You", 0), all = [...others, you];
   let chars = length, typed = 0, began = 0, camera = -999, frame = 0, last = 0, seen = true, w = 0, h = 0, crowd = [], clock = 0, trip = 0;
   const TRACK = 64, LANE = 14, BOARD = 11, SLANT = 1.15; // the lines slant, so lanes start level but runners do not overlap
 
